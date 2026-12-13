@@ -154,6 +154,10 @@
     margin-inline: -3px 0;
     mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
   }
+  /* A chip that has keyboard focus must never sit inside the fade. */
+  .again:focus-within {
+    mask-image: none;
+  }
   .chip {
     display: inline-flex;
     align-items: center;

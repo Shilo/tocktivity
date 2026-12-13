@@ -116,7 +116,7 @@ function metaRows(doc: InvoiceDocument): [string, string][] {
 function header(doc: InvoiceDocument): Content {
   const f = doc.from;
   const second = f.contactName && f.contactName !== f.name ? f.contactName : '';
-  const contact = [f.contactName && f.contactName !== f.name ? f.contactName : '', f.email].filter(Boolean);
+  const contact = [f.email].filter(Boolean); // the line under the name is drawn with the name, above
   const mark = statusMark(doc);
   const meta: ContentTable = {
     table: {

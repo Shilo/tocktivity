@@ -272,7 +272,11 @@ dims rather than freezes while it loads. The budget is therefore restated as: **
 worker claims the open page on its first activation (`clientsClaim`), because without it a screen not yet opened
 failed to load if the connection dropped before the first reload (found by the offline end-to-end test); and
 updates still wait for the person to press "Reload to update" (`skipWaiting` stays off), so a new version never
-replaces the page under a form being filled in. The PDF generator and its fonts are in the precache, so invoices
+replaces the page under a form being filled in. The final code review objected to `clientsClaim`: a page that no
+worker controls (one that was force-reloaded) can be claimed by a new version mid-session, after which an old
+lazily loaded screen may fail to load. The lead kept it: that failure needs an unusual sequence and already ends in
+a "Reload" prompt with no data at risk, whereas without the setting a first visit that goes offline cannot open
+screens it has not yet opened. The PDF generator and its fonts are in the precache, so invoices
 can be exported offline. Cost: three development packages (`vite-plugin-pwa` and `workbox-build` run at build time; a small part of
 `workbox-window` is bundled to register the worker) and `npm audit` advisories in the build-only dependencies,
 recorded in `limitations.md`.

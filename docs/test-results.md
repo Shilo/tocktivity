@@ -7,7 +7,7 @@ Edge (Chromium). Every number below came from a command in this repository; noth
 |---|---|---|
 | Types and Svelte | `npm run check` | 0 errors, 0 warnings in 496 files |
 | Unit tests | `npm test` | **242 passed**, 0 failed, 12 files |
-| End-to-end tests | `npm run test:e2e` | **16 passed**, 0 failed |
+| End-to-end tests | `npm run test:e2e` | **16 passed**, 0 failed, on the final code; two earlier runs each had one failure, explained below |
 | Accessibility sweep | `node scripts/a11y.mjs` | 0 findings on 9 screens × 3 widths × 2 themes |
 | Performance budgets | `node scripts/perf.mjs` | all four budgets met; one figure outside them, explained below |
 | Production build | `npm run build` | succeeds; 35 files precached for offline use |
@@ -56,6 +56,23 @@ waiting.
 | Issuing asks for a business name first | An invoice cannot go out without a sender |
 | After one visit the app loads, tracks time and makes a PDF with no network | Offline use |
 
+### Two failed runs before the passing one
+
+Stated because a green table alone would hide it. After the last small changes, the full suite was run three times:
+
+1. **15 passed, 1 timed out.** "An entry can be corrected…" waited 30 s on a click of the History link, with the page
+   otherwise complete. The same test passed in 2 s when its file was run alone straight afterwards.
+2. **15 passed, 1 failed.** "Paid, unpaid, then void…" failed on a fault **in the test**: it looked for the words
+   "Paid on", which appear twice once the invoice page has redrawn (in the status line and on the invoice). Whether
+   the test saw one or two depended on timing. The assertion now names the status line only.
+3. **16 passed.**
+
+The timeout in run 1 was not reproduced and its cause is **not established**. What is known: during runs 1 and 2
+the browser itself had become slow on the test machine (a bare headless Edge took 23 s to start and exit, against
+under a second earlier in the day, and the suite took 2.5 minutes instead of 15–18 s); an identical stall happened
+once before, in another slow run, on a different test at the same kind of step; and the data-layer and unit tests
+were unaffected. That points to the machine rather than the app, but it is an inference, not a proof.
+
 ## Performance
 
 Measured by `scripts/perf.mjs` on a build that contains generated data (`vite build --mode demo`); the first-load
@@ -98,6 +115,7 @@ nothing. Raw output: [`test-results/accessibility.json`](test-results/accessibil
 | Data layer | GPT 6.2 Sol | 12 defects found, 12 fixed |
 | Interface code | GPT 6.2 Sol | 18 findings; 14 fixed, 1 partly, 3 declined with reasons |
 | Finished design | Design-review sub-agent | 8 findings; 7 fixed, 1 partly accepted |
+| Changes made after those reviews | GPT 6.2 Sol | 4 findings; 2 fixed, 1 kept as a recorded trade-off, 1 declined with reason |
 
 ## What was not tested
 

@@ -28,8 +28,11 @@
         <p class="title">{L.title}</p>
         {#if mark}<p class="mark" data-void={doc.status === 'void'}>{mark}</p>{/if}
         <dl>
-          <dt>{L.number}</dt>
-          <dd>{doc.number ?? 'Assigned when issued'}</dd>
+          <!-- As in the PDF: a draft has no number yet, so it prints no number row. -->
+          {#if doc.number}
+            <dt>{L.number}</dt>
+            <dd>{doc.number}</dd>
+          {/if}
           <dt>{L.issueDate}</dt>
           <dd>{doc.issueDate}</dd>
           <dt>{L.dueDate}</dt>
@@ -67,8 +70,8 @@
         {#each doc.lines as line}
           <tr>
             <td>{line.description || '—'}</td>
-            <td class="n">{line.kind === 'charge' ? '' : line.hours}</td>
-            <td class="n">{line.kind === 'charge' ? '' : line.rate}</td>
+            <td class="n">{line.kind === 'charge' ? '—' : line.hours}</td>
+            <td class="n">{line.kind === 'charge' ? '—' : line.rate}</td>
             <td class="n">{line.amount}</td>
           </tr>
         {:else}
@@ -78,8 +81,11 @@
     </table>
 
     <dl class="totals">
-      <dt>{L.subtotal}</dt>
-      <dd>{doc.subtotal}</dd>
+      <!-- As in the PDF: a subtotal is only worth a row when a discount or tax changes it. -->
+      {#if doc.discount || doc.tax}
+        <dt>{L.subtotal}</dt>
+        <dd>{doc.subtotal}</dd>
+      {/if}
       {#if doc.discount}
         <dt>{doc.discount.label}</dt>
         <dd>{doc.discount.amount}</dd>
@@ -88,8 +94,8 @@
         <dt>{doc.tax.label}</dt>
         <dd>{doc.tax.amount}</dd>
       {/if}
-      <dt class="grand">{L.total} ({doc.currency})</dt>
-      <dd class="grand">{doc.total}</dd>
+      <dt class="grand" class:alone={!doc.discount && !doc.tax}>{L.total} ({doc.currency})</dt>
+      <dd class="grand" class:alone={!doc.discount && !doc.tax}>{doc.total}</dd>
     </dl>
 
     {#if doc.paymentInstructions.length}
@@ -300,6 +306,12 @@
     border-top: 1.5px solid var(--p-ink);
     font-weight: 700;
     color: var(--p-ink);
+  }
+  /* As in the PDF: no rule when Total is the only row, because the table's closing rule is right above it. */
+  .totals .grand.alone {
+    border-top-color: transparent;
+    margin-top: 0;
+    padding-top: 0;
   }
   .totals dt.grand {
     justify-content: flex-start;

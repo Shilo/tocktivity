@@ -82,7 +82,8 @@ test('paid, unpaid, then void: the number is kept and the time can be invoiced a
   await issue(page);
 
   await page.getByRole('button', { name: 'Mark as paid' }).click();
-  await expect(page.getByText(/^Paid on /)).toBeVisible();
+  // The status line under the heading ends with a full stop; the same words on the invoice page do not.
+  await expect(page.getByText(/^Paid on .+\.$/)).toBeVisible();
   await page.getByRole('button', { name: 'Mark as unpaid' }).click();
 
   await page.getByRole('button', { name: 'Void this invoice…' }).click();

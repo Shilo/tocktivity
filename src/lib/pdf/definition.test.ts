@@ -113,7 +113,7 @@ describe('invoiceDefinition', () => {
   it('prints the line under the business name, unless it only repeats the name', () => {
     const base = makeDoc();
     const withLine = printed(invoiceDefinition({ ...base, from: { ...base.from, name: 'Mara Lindqvist', contactName: 'Design & Development' } }));
-    expect(withLine).toContain('Design & Development');
+    expect(withLine.filter((t) => t.includes('Design & Development'))).toHaveLength(1); // once, not also in the contact block
     const repeated = joinedText(invoiceDefinition({ ...base, from: { ...base.from, name: 'Mara Lindqvist', contactName: 'Mara Lindqvist' } }));
     expect(repeated.split('Mara Lindqvist').length - 1).toBe(joinedText(invoiceDefinition({ ...base, from: { ...base.from, name: 'Mara Lindqvist', contactName: '' } })).split('Mara Lindqvist').length - 1);
   });

@@ -21,7 +21,7 @@ The reviewer asked for these to be left alone, and they were:
 
 | # | Finding | Response |
 |---|---|---|
-| 1 | **A business detail never printed.** Settings had a field called "Second line" under the words "These print on every invoice", but neither the on-screen paper nor the PDF drew it. | **Fixed.** It prints under the business name in both, unless it only repeats the name. The field is now "Line under your name". A unit test covers the PDF. |
+| 1 | **A business detail never printed.** Settings had a field called "Second line" under the words "These print on every invoice", but the on-screen paper did not draw it. (The reviewer had not read the PDF source; the PDF did print it, in the contact block.) | **Fixed.** It prints once, under the business name, on the page and in the PDF, unless it only repeats the name. The field is now "Line under your name". A unit test covers the PDF. See `final-changes-gpt.md` for a duplicate this fix briefly introduced. |
 | 2 | **A timer left running overnight lost its warning** when many timers were shown on a phone, because that layout hides the second line. | **Fixed.** A long-running timer keeps a line of its own in the compact layout ("Running for 112 h. Still working?"). The link wording was shortened so it never truncates. |
 | 3 | **Phone density inverted.** Five to eight timers used two-row lanes and scrolled further than twelve timers in the compact layout. | **Fixed.** On phones, five or more timers use one row each: eight timers now fit one screen. |
 | 4 | **iOS zooms the page** when a focused field's text is under 16 px. | **Fixed.** Fields are 16 px on touch devices. |
@@ -35,3 +35,14 @@ read) and `InvoiceView.svelte`'s source.
 
 After the fixes the screens were captured again (`docs/design/final/shots/`), the accessibility sweep and the
 end-to-end suite were re-run, and both passed (`docs/test-results.md`).
+
+## Found afterwards, while recording the design system
+
+The sub-agent that wrote `DESIGN.md` from the code compared the on-screen invoice page with the PDF and found
+places where they differed, against the rule that the page shows what will print. The page now follows the PDF in
+each: a Subtotal row appears only when a discount or tax changes it; a draft prints no "Invoice number" row; a
+charge line shows a dash under Hours and Hourly Rate; and a Total that stands alone has no second rule above it.
+
+Left as they are, and recorded here rather than hidden: the page and the PDF still differ slightly in font weight
+(700 on screen, SemiBold in the PDF) and in the size ratios between headings and body text; the select arrow uses a
+fixed grey rather than a token; the browser `theme-color` is a hex approximation of the page background.

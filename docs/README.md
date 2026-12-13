@@ -30,5 +30,5 @@ every delegated result before accepting it. Sub-agents ran on the two models the
 available: **Claude Opus 5.5 at high effort** (market research, an architecture proposal, a cross-review, design
 critiques, the data layer, the PDF spike and port, the Clients and Settings screens) and **GPT 6.2
 Sol at medium effort** through the Codex CLI (an architecture proposal, a cross-review, a design critique, and the
-adversarial reviews of the data layer and the interface code). The finished design was reviewed by a separate
+adversarial reviews of the data layer, the interface code and the final changes). The finished design was reviewed by a separate
 design-review sub-agent. No author was the only reviewer of their own work.

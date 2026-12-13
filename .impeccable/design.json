@@ -1,0 +1,1116 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-13T20:12:41.757Z",
+  "title": "Design System: Tocktivity",
+  "extensions": {
+    "colorMeta": {
+      "bg": {
+        "role": "neutral",
+        "displayName": "Tile White",
+        "canonical": "oklch(0.985 0.005 215)",
+        "tonalRamp": [
+          "oklch(0.15 0.003 215)",
+          "oklch(0.27 0.005 215)",
+          "oklch(0.39 0.005 215)",
+          "oklch(0.51 0.005 215)",
+          "oklch(0.63 0.005 215)",
+          "oklch(0.75 0.004 215)",
+          "oklch(0.86 0.002 215)",
+          "oklch(0.95 0.001 215)"
+        ],
+        "cssVar": "--bg",
+        "theme": "light"
+      },
+      "bg-dark": {
+        "role": "neutral",
+        "displayName": "Tile White (dark theme)",
+        "canonical": "oklch(0.185 0.02 238)",
+        "tonalRamp": [
+          "oklch(0.15 0.01 238)",
+          "oklch(0.27 0.018 238)",
+          "oklch(0.39 0.02 238)",
+          "oklch(0.51 0.02 238)",
+          "oklch(0.63 0.02 238)",
+          "oklch(0.75 0.017 238)",
+          "oklch(0.86 0.009 238)",
+          "oklch(0.95 0.005 238)"
+        ],
+        "cssVar": "--bg",
+        "theme": "dark"
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "canonical": "oklch(1 0 0)",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.27 0 0)",
+          "oklch(0.39 0 0)",
+          "oklch(0.51 0 0)",
+          "oklch(0.63 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.86 0 0)",
+          "oklch(0.95 0 0)"
+        ],
+        "cssVar": "--surface",
+        "theme": "light"
+      },
+      "surface-dark": {
+        "role": "neutral",
+        "displayName": "Surface (dark theme)",
+        "canonical": "oklch(0.225 0.022 238)",
+        "tonalRamp": [
+          "oklch(0.15 0.011 238)",
+          "oklch(0.27 0.02 238)",
+          "oklch(0.39 0.022 238)",
+          "oklch(0.51 0.022 238)",
+          "oklch(0.63 0.022 238)",
+          "oklch(0.75 0.018 238)",
+          "oklch(0.86 0.01 238)",
+          "oklch(0.95 0.005 238)"
+        ],
+        "cssVar": "--surface",
+        "theme": "dark"
+      },
+      "sunk": {
+        "role": "neutral",
+        "displayName": "Sunk Tile",
+        "canonical": "oklch(0.958 0.009 218)",
+        "tonalRamp": [
+          "oklch(0.15 0.004 218)",
+          "oklch(0.27 0.008 218)",
+          "oklch(0.39 0.009 218)",
+          "oklch(0.51 0.009 218)",
+          "oklch(0.63 0.009 218)",
+          "oklch(0.75 0.007 218)",
+          "oklch(0.86 0.004 218)",
+          "oklch(0.95 0.002 218)"
+        ],
+        "cssVar": "--sunk",
+        "theme": "light"
+      },
+      "sunk-dark": {
+        "role": "neutral",
+        "displayName": "Sunk Tile (dark theme)",
+        "canonical": "oklch(0.262 0.025 238)",
+        "tonalRamp": [
+          "oklch(0.15 0.013 238)",
+          "oklch(0.27 0.023 238)",
+          "oklch(0.39 0.025 238)",
+          "oklch(0.51 0.025 238)",
+          "oklch(0.63 0.025 238)",
+          "oklch(0.75 0.021 238)",
+          "oklch(0.86 0.012 238)",
+          "oklch(0.95 0.006 238)"
+        ],
+        "cssVar": "--sunk",
+        "theme": "dark"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Deep-Water Navy",
+        "canonical": "oklch(0.24 0.035 238)",
+        "tonalRamp": [
+          "oklch(0.15 0.018 238)",
+          "oklch(0.27 0.032 238)",
+          "oklch(0.39 0.035 238)",
+          "oklch(0.51 0.035 238)",
+          "oklch(0.63 0.035 238)",
+          "oklch(0.75 0.029 238)",
+          "oklch(0.86 0.016 238)",
+          "oklch(0.95 0.009 238)"
+        ],
+        "cssVar": "--ink",
+        "theme": "light"
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Deep-Water Navy (dark theme)",
+        "canonical": "oklch(0.95 0.008 215)",
+        "tonalRamp": [
+          "oklch(0.15 0.004 215)",
+          "oklch(0.27 0.007 215)",
+          "oklch(0.39 0.008 215)",
+          "oklch(0.51 0.008 215)",
+          "oklch(0.63 0.008 215)",
+          "oklch(0.75 0.007 215)",
+          "oklch(0.86 0.004 215)",
+          "oklch(0.95 0.002 215)"
+        ],
+        "cssVar": "--ink",
+        "theme": "dark"
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Secondary Ink",
+        "canonical": "oklch(0.42 0.03 236)",
+        "tonalRamp": [
+          "oklch(0.15 0.015 236)",
+          "oklch(0.27 0.027 236)",
+          "oklch(0.39 0.03 236)",
+          "oklch(0.51 0.03 236)",
+          "oklch(0.63 0.03 236)",
+          "oklch(0.75 0.025 236)",
+          "oklch(0.86 0.014 236)",
+          "oklch(0.95 0.007 236)"
+        ],
+        "cssVar": "--ink-2",
+        "theme": "light"
+      },
+      "ink-2-dark": {
+        "role": "neutral",
+        "displayName": "Secondary Ink (dark theme)",
+        "canonical": "oklch(0.8 0.015 222)",
+        "tonalRamp": [
+          "oklch(0.15 0.007 222)",
+          "oklch(0.27 0.014 222)",
+          "oklch(0.39 0.015 222)",
+          "oklch(0.51 0.015 222)",
+          "oklch(0.63 0.015 222)",
+          "oklch(0.75 0.013 222)",
+          "oklch(0.86 0.007 222)",
+          "oklch(0.95 0.004 222)"
+        ],
+        "cssVar": "--ink-2",
+        "theme": "dark"
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Tertiary Ink",
+        "canonical": "oklch(0.52 0.025 234)",
+        "tonalRamp": [
+          "oklch(0.15 0.013 234)",
+          "oklch(0.27 0.023 234)",
+          "oklch(0.39 0.025 234)",
+          "oklch(0.51 0.025 234)",
+          "oklch(0.63 0.025 234)",
+          "oklch(0.75 0.021 234)",
+          "oklch(0.86 0.012 234)",
+          "oklch(0.95 0.006 234)"
+        ],
+        "cssVar": "--ink-3",
+        "theme": "light"
+      },
+      "ink-3-dark": {
+        "role": "neutral",
+        "displayName": "Tertiary Ink (dark theme)",
+        "canonical": "oklch(0.69 0.018 226)",
+        "tonalRamp": [
+          "oklch(0.15 0.009 226)",
+          "oklch(0.27 0.016 226)",
+          "oklch(0.39 0.018 226)",
+          "oklch(0.51 0.018 226)",
+          "oklch(0.63 0.018 226)",
+          "oklch(0.75 0.015 226)",
+          "oklch(0.86 0.008 226)",
+          "oklch(0.95 0.004 226)"
+        ],
+        "cssVar": "--ink-3",
+        "theme": "dark"
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Lane Rule",
+        "canonical": "oklch(0.905 0.009 222)",
+        "tonalRamp": [
+          "oklch(0.15 0.004 222)",
+          "oklch(0.27 0.008 222)",
+          "oklch(0.39 0.009 222)",
+          "oklch(0.51 0.009 222)",
+          "oklch(0.63 0.009 222)",
+          "oklch(0.75 0.007 222)",
+          "oklch(0.86 0.004 222)",
+          "oklch(0.95 0.002 222)"
+        ],
+        "cssVar": "--rule",
+        "theme": "light"
+      },
+      "rule-dark": {
+        "role": "neutral",
+        "displayName": "Lane Rule (dark theme)",
+        "canonical": "oklch(0.3 0.022 236)",
+        "tonalRamp": [
+          "oklch(0.15 0.011 236)",
+          "oklch(0.27 0.02 236)",
+          "oklch(0.39 0.022 236)",
+          "oklch(0.51 0.022 236)",
+          "oklch(0.63 0.022 236)",
+          "oklch(0.75 0.018 236)",
+          "oklch(0.86 0.01 236)",
+          "oklch(0.95 0.005 236)"
+        ],
+        "cssVar": "--rule",
+        "theme": "dark"
+      },
+      "edge": {
+        "role": "neutral",
+        "displayName": "Control Edge",
+        "canonical": "oklch(0.6 0.022 232)",
+        "tonalRamp": [
+          "oklch(0.15 0.011 232)",
+          "oklch(0.27 0.02 232)",
+          "oklch(0.39 0.022 232)",
+          "oklch(0.51 0.022 232)",
+          "oklch(0.63 0.022 232)",
+          "oklch(0.75 0.018 232)",
+          "oklch(0.86 0.01 232)",
+          "oklch(0.95 0.005 232)"
+        ],
+        "cssVar": "--edge",
+        "theme": "light"
+      },
+      "edge-dark": {
+        "role": "neutral",
+        "displayName": "Control Edge (dark theme)",
+        "canonical": "oklch(0.56 0.025 232)",
+        "tonalRamp": [
+          "oklch(0.15 0.013 232)",
+          "oklch(0.27 0.023 232)",
+          "oklch(0.39 0.025 232)",
+          "oklch(0.51 0.025 232)",
+          "oklch(0.63 0.025 232)",
+          "oklch(0.75 0.021 232)",
+          "oklch(0.86 0.012 232)",
+          "oklch(0.95 0.006 232)"
+        ],
+        "cssVar": "--edge",
+        "theme": "dark"
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Water Blue",
+        "canonical": "oklch(0.5 0.14 248)",
+        "tonalRamp": [
+          "oklch(0.15 0.07 248)",
+          "oklch(0.27 0.126 248)",
+          "oklch(0.39 0.14 248)",
+          "oklch(0.51 0.14 248)",
+          "oklch(0.63 0.14 248)",
+          "oklch(0.75 0.117 248)",
+          "oklch(0.86 0.065 248)",
+          "oklch(0.95 0.035 248)"
+        ],
+        "cssVar": "--accent",
+        "theme": "light"
+      },
+      "accent-dark": {
+        "role": "primary",
+        "displayName": "Water Blue (dark theme)",
+        "canonical": "oklch(0.78 0.1 235)",
+        "tonalRamp": [
+          "oklch(0.15 0.05 235)",
+          "oklch(0.27 0.09 235)",
+          "oklch(0.39 0.1 235)",
+          "oklch(0.51 0.1 235)",
+          "oklch(0.63 0.1 235)",
+          "oklch(0.75 0.083 235)",
+          "oklch(0.86 0.047 235)",
+          "oklch(0.95 0.025 235)"
+        ],
+        "cssVar": "--accent",
+        "theme": "dark"
+      },
+      "accent-soft": {
+        "role": "primary",
+        "displayName": "Water Blue Tint",
+        "canonical": "oklch(0.93 0.035 235)",
+        "tonalRamp": [
+          "oklch(0.15 0.018 235)",
+          "oklch(0.27 0.032 235)",
+          "oklch(0.39 0.035 235)",
+          "oklch(0.51 0.035 235)",
+          "oklch(0.63 0.035 235)",
+          "oklch(0.75 0.029 235)",
+          "oklch(0.86 0.016 235)",
+          "oklch(0.95 0.009 235)"
+        ],
+        "cssVar": "--accent-soft",
+        "theme": "light"
+      },
+      "accent-soft-dark": {
+        "role": "primary",
+        "displayName": "Water Blue Tint (dark theme)",
+        "canonical": "oklch(0.33 0.055 242)",
+        "tonalRamp": [
+          "oklch(0.15 0.028 242)",
+          "oklch(0.27 0.05 242)",
+          "oklch(0.39 0.055 242)",
+          "oklch(0.51 0.055 242)",
+          "oklch(0.63 0.055 242)",
+          "oklch(0.75 0.046 242)",
+          "oklch(0.86 0.026 242)",
+          "oklch(0.95 0.014 242)"
+        ],
+        "cssVar": "--accent-soft",
+        "theme": "dark"
+      },
+      "alarm": {
+        "role": "secondary",
+        "displayName": "Alarm Red",
+        "canonical": "oklch(0.52 0.19 28)",
+        "tonalRamp": [
+          "oklch(0.15 0.095 28)",
+          "oklch(0.27 0.171 28)",
+          "oklch(0.39 0.19 28)",
+          "oklch(0.51 0.19 28)",
+          "oklch(0.63 0.19 28)",
+          "oklch(0.75 0.158 28)",
+          "oklch(0.86 0.089 28)",
+          "oklch(0.95 0.048 28)"
+        ],
+        "cssVar": "--alarm",
+        "theme": "light"
+      },
+      "alarm-dark": {
+        "role": "secondary",
+        "displayName": "Alarm Red (dark theme)",
+        "canonical": "oklch(0.76 0.14 28)",
+        "tonalRamp": [
+          "oklch(0.15 0.07 28)",
+          "oklch(0.27 0.126 28)",
+          "oklch(0.39 0.14 28)",
+          "oklch(0.51 0.14 28)",
+          "oklch(0.63 0.14 28)",
+          "oklch(0.75 0.117 28)",
+          "oklch(0.86 0.065 28)",
+          "oklch(0.95 0.035 28)"
+        ],
+        "cssVar": "--alarm",
+        "theme": "dark"
+      },
+      "alarm-soft": {
+        "role": "secondary",
+        "displayName": "Alarm Tint",
+        "canonical": "oklch(0.955 0.025 28)",
+        "tonalRamp": [
+          "oklch(0.15 0.013 28)",
+          "oklch(0.27 0.023 28)",
+          "oklch(0.39 0.025 28)",
+          "oklch(0.51 0.025 28)",
+          "oklch(0.63 0.025 28)",
+          "oklch(0.75 0.021 28)",
+          "oklch(0.86 0.012 28)",
+          "oklch(0.95 0.006 28)"
+        ],
+        "cssVar": "--alarm-soft",
+        "theme": "light"
+      },
+      "alarm-soft-dark": {
+        "role": "secondary",
+        "displayName": "Alarm Tint (dark theme)",
+        "canonical": "oklch(0.3 0.06 28)",
+        "tonalRamp": [
+          "oklch(0.15 0.03 28)",
+          "oklch(0.27 0.054 28)",
+          "oklch(0.39 0.06 28)",
+          "oklch(0.51 0.06 28)",
+          "oklch(0.63 0.06 28)",
+          "oklch(0.75 0.05 28)",
+          "oklch(0.86 0.028 28)",
+          "oklch(0.95 0.015 28)"
+        ],
+        "cssVar": "--alarm-soft",
+        "theme": "dark"
+      },
+      "float-0": {
+        "role": "tertiary",
+        "displayName": "Float 0, blue",
+        "canonical": "oklch(0.6 0.15 248)",
+        "tonalRamp": [
+          "oklch(0.15 0.075 248)",
+          "oklch(0.27 0.135 248)",
+          "oklch(0.39 0.15 248)",
+          "oklch(0.51 0.15 248)",
+          "oklch(0.63 0.15 248)",
+          "oklch(0.75 0.125 248)",
+          "oklch(0.86 0.07 248)",
+          "oklch(0.95 0.037 248)"
+        ],
+        "cssVar": "--float-0",
+        "theme": "light"
+      },
+      "float-0-dark": {
+        "role": "tertiary",
+        "displayName": "Float 0, blue (dark theme)",
+        "canonical": "oklch(0.74 0.12 248)",
+        "tonalRamp": [
+          "oklch(0.15 0.06 248)",
+          "oklch(0.27 0.108 248)",
+          "oklch(0.39 0.12 248)",
+          "oklch(0.51 0.12 248)",
+          "oklch(0.63 0.12 248)",
+          "oklch(0.75 0.1 248)",
+          "oklch(0.86 0.056 248)",
+          "oklch(0.95 0.03 248)"
+        ],
+        "cssVar": "--float-0",
+        "theme": "dark"
+      },
+      "float-1": {
+        "role": "tertiary",
+        "displayName": "Float 1, teal",
+        "canonical": "oklch(0.62 0.11 200)",
+        "tonalRamp": [
+          "oklch(0.15 0.055 200)",
+          "oklch(0.27 0.099 200)",
+          "oklch(0.39 0.11 200)",
+          "oklch(0.51 0.11 200)",
+          "oklch(0.63 0.11 200)",
+          "oklch(0.75 0.092 200)",
+          "oklch(0.86 0.051 200)",
+          "oklch(0.95 0.028 200)"
+        ],
+        "cssVar": "--float-1",
+        "theme": "light"
+      },
+      "float-1-dark": {
+        "role": "tertiary",
+        "displayName": "Float 1, teal (dark theme)",
+        "canonical": "oklch(0.76 0.1 200)",
+        "tonalRamp": [
+          "oklch(0.15 0.05 200)",
+          "oklch(0.27 0.09 200)",
+          "oklch(0.39 0.1 200)",
+          "oklch(0.51 0.1 200)",
+          "oklch(0.63 0.1 200)",
+          "oklch(0.75 0.083 200)",
+          "oklch(0.86 0.047 200)",
+          "oklch(0.95 0.025 200)"
+        ],
+        "cssVar": "--float-1",
+        "theme": "dark"
+      },
+      "float-2": {
+        "role": "tertiary",
+        "displayName": "Float 2, green",
+        "canonical": "oklch(0.62 0.14 155)",
+        "tonalRamp": [
+          "oklch(0.15 0.07 155)",
+          "oklch(0.27 0.126 155)",
+          "oklch(0.39 0.14 155)",
+          "oklch(0.51 0.14 155)",
+          "oklch(0.63 0.14 155)",
+          "oklch(0.75 0.117 155)",
+          "oklch(0.86 0.065 155)",
+          "oklch(0.95 0.035 155)"
+        ],
+        "cssVar": "--float-2",
+        "theme": "light"
+      },
+      "float-2-dark": {
+        "role": "tertiary",
+        "displayName": "Float 2, green (dark theme)",
+        "canonical": "oklch(0.76 0.13 155)",
+        "tonalRamp": [
+          "oklch(0.15 0.065 155)",
+          "oklch(0.27 0.117 155)",
+          "oklch(0.39 0.13 155)",
+          "oklch(0.51 0.13 155)",
+          "oklch(0.63 0.13 155)",
+          "oklch(0.75 0.108 155)",
+          "oklch(0.86 0.061 155)",
+          "oklch(0.95 0.033 155)"
+        ],
+        "cssVar": "--float-2",
+        "theme": "dark"
+      },
+      "float-3": {
+        "role": "tertiary",
+        "displayName": "Float 3, olive",
+        "canonical": "oklch(0.64 0.13 110)",
+        "tonalRamp": [
+          "oklch(0.15 0.065 110)",
+          "oklch(0.27 0.117 110)",
+          "oklch(0.39 0.13 110)",
+          "oklch(0.51 0.13 110)",
+          "oklch(0.63 0.13 110)",
+          "oklch(0.75 0.108 110)",
+          "oklch(0.86 0.061 110)",
+          "oklch(0.95 0.033 110)"
+        ],
+        "cssVar": "--float-3",
+        "theme": "light"
+      },
+      "float-3-dark": {
+        "role": "tertiary",
+        "displayName": "Float 3, olive (dark theme)",
+        "canonical": "oklch(0.78 0.12 110)",
+        "tonalRamp": [
+          "oklch(0.15 0.06 110)",
+          "oklch(0.27 0.108 110)",
+          "oklch(0.39 0.12 110)",
+          "oklch(0.51 0.12 110)",
+          "oklch(0.63 0.12 110)",
+          "oklch(0.75 0.1 110)",
+          "oklch(0.86 0.056 110)",
+          "oklch(0.95 0.03 110)"
+        ],
+        "cssVar": "--float-3",
+        "theme": "dark"
+      },
+      "float-4": {
+        "role": "tertiary",
+        "displayName": "Float 4, amber",
+        "canonical": "oklch(0.66 0.14 75)",
+        "tonalRamp": [
+          "oklch(0.15 0.07 75)",
+          "oklch(0.27 0.126 75)",
+          "oklch(0.39 0.14 75)",
+          "oklch(0.51 0.14 75)",
+          "oklch(0.63 0.14 75)",
+          "oklch(0.75 0.117 75)",
+          "oklch(0.86 0.065 75)",
+          "oklch(0.95 0.035 75)"
+        ],
+        "cssVar": "--float-4",
+        "theme": "light"
+      },
+      "float-4-dark": {
+        "role": "tertiary",
+        "displayName": "Float 4, amber (dark theme)",
+        "canonical": "oklch(0.8 0.12 75)",
+        "tonalRamp": [
+          "oklch(0.15 0.06 75)",
+          "oklch(0.27 0.108 75)",
+          "oklch(0.39 0.12 75)",
+          "oklch(0.51 0.12 75)",
+          "oklch(0.63 0.12 75)",
+          "oklch(0.75 0.1 75)",
+          "oklch(0.86 0.056 75)",
+          "oklch(0.95 0.03 75)"
+        ],
+        "cssVar": "--float-4",
+        "theme": "dark"
+      },
+      "float-5": {
+        "role": "tertiary",
+        "displayName": "Float 5, pink",
+        "canonical": "oklch(0.62 0.17 345)",
+        "tonalRamp": [
+          "oklch(0.15 0.085 345)",
+          "oklch(0.27 0.153 345)",
+          "oklch(0.39 0.17 345)",
+          "oklch(0.51 0.17 345)",
+          "oklch(0.63 0.17 345)",
+          "oklch(0.75 0.142 345)",
+          "oklch(0.86 0.079 345)",
+          "oklch(0.95 0.043 345)"
+        ],
+        "cssVar": "--float-5",
+        "theme": "light"
+      },
+      "float-5-dark": {
+        "role": "tertiary",
+        "displayName": "Float 5, pink (dark theme)",
+        "canonical": "oklch(0.76 0.13 345)",
+        "tonalRamp": [
+          "oklch(0.15 0.065 345)",
+          "oklch(0.27 0.117 345)",
+          "oklch(0.39 0.13 345)",
+          "oklch(0.51 0.13 345)",
+          "oklch(0.63 0.13 345)",
+          "oklch(0.75 0.108 345)",
+          "oklch(0.86 0.061 345)",
+          "oklch(0.95 0.033 345)"
+        ],
+        "cssVar": "--float-5",
+        "theme": "dark"
+      },
+      "float-6": {
+        "role": "tertiary",
+        "displayName": "Float 6, violet",
+        "canonical": "oklch(0.58 0.17 305)",
+        "tonalRamp": [
+          "oklch(0.15 0.085 305)",
+          "oklch(0.27 0.153 305)",
+          "oklch(0.39 0.17 305)",
+          "oklch(0.51 0.17 305)",
+          "oklch(0.63 0.17 305)",
+          "oklch(0.75 0.142 305)",
+          "oklch(0.86 0.079 305)",
+          "oklch(0.95 0.043 305)"
+        ],
+        "cssVar": "--float-6",
+        "theme": "light"
+      },
+      "float-6-dark": {
+        "role": "tertiary",
+        "displayName": "Float 6, violet (dark theme)",
+        "canonical": "oklch(0.74 0.13 305)",
+        "tonalRamp": [
+          "oklch(0.15 0.065 305)",
+          "oklch(0.27 0.117 305)",
+          "oklch(0.39 0.13 305)",
+          "oklch(0.51 0.13 305)",
+          "oklch(0.63 0.13 305)",
+          "oklch(0.75 0.108 305)",
+          "oklch(0.86 0.061 305)",
+          "oklch(0.95 0.033 305)"
+        ],
+        "cssVar": "--float-6",
+        "theme": "dark"
+      },
+      "float-7": {
+        "role": "tertiary",
+        "displayName": "Float 7, slate (default)",
+        "canonical": "oklch(0.56 0.03 240)",
+        "tonalRamp": [
+          "oklch(0.15 0.015 240)",
+          "oklch(0.27 0.027 240)",
+          "oklch(0.39 0.03 240)",
+          "oklch(0.51 0.03 240)",
+          "oklch(0.63 0.03 240)",
+          "oklch(0.75 0.025 240)",
+          "oklch(0.86 0.014 240)",
+          "oklch(0.95 0.007 240)"
+        ],
+        "cssVar": "--float-7",
+        "theme": "light"
+      },
+      "float-7-dark": {
+        "role": "tertiary",
+        "displayName": "Float 7, slate (default) (dark theme)",
+        "canonical": "oklch(0.72 0.03 240)",
+        "tonalRamp": [
+          "oklch(0.15 0.015 240)",
+          "oklch(0.27 0.027 240)",
+          "oklch(0.39 0.03 240)",
+          "oklch(0.51 0.03 240)",
+          "oklch(0.63 0.03 240)",
+          "oklch(0.75 0.025 240)",
+          "oklch(0.86 0.014 240)",
+          "oklch(0.95 0.007 240)"
+        ],
+        "cssVar": "--float-7",
+        "theme": "dark"
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Invoice Paper",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.27 0 0)",
+          "oklch(0.39 0 0)",
+          "oklch(0.51 0 0)",
+          "oklch(0.63 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.86 0 0)",
+          "oklch(0.95 0 0)"
+        ],
+        "fixed": "Same in both themes; shared with src/lib/pdf/definition.ts"
+      },
+      "paper-ink": {
+        "role": "neutral",
+        "displayName": "Invoice Ink",
+        "canonical": "#0e1f29",
+        "tonalRamp": [
+          "oklch(0.15 0.015 236)",
+          "oklch(0.27 0.027 236)",
+          "oklch(0.39 0.03 236)",
+          "oklch(0.51 0.03 236)",
+          "oklch(0.63 0.03 236)",
+          "oklch(0.75 0.025 236)",
+          "oklch(0.86 0.014 236)",
+          "oklch(0.95 0.007 236)"
+        ],
+        "fixed": "Same in both themes; shared with src/lib/pdf/definition.ts"
+      },
+      "paper-ink-2": {
+        "role": "neutral",
+        "displayName": "Invoice Muted",
+        "canonical": "#4a5d66",
+        "tonalRamp": [
+          "oklch(0.15 0.013 228)",
+          "oklch(0.27 0.024 228)",
+          "oklch(0.39 0.027 228)",
+          "oklch(0.51 0.027 228)",
+          "oklch(0.63 0.027 228)",
+          "oklch(0.75 0.022 228)",
+          "oklch(0.86 0.013 228)",
+          "oklch(0.95 0.007 228)"
+        ],
+        "fixed": "Same in both themes; shared with src/lib/pdf/definition.ts"
+      },
+      "paper-rule": {
+        "role": "neutral",
+        "displayName": "Invoice Rule",
+        "canonical": "#b9c6cb",
+        "tonalRamp": [
+          "oklch(0.15 0.008 223)",
+          "oklch(0.27 0.014 223)",
+          "oklch(0.39 0.016 223)",
+          "oklch(0.51 0.016 223)",
+          "oklch(0.63 0.016 223)",
+          "oklch(0.75 0.013 223)",
+          "oklch(0.86 0.007 223)",
+          "oklch(0.95 0.004 223)"
+        ],
+        "fixed": "Same in both themes; shared with src/lib/pdf/definition.ts"
+      },
+      "paper-accent": {
+        "role": "neutral",
+        "displayName": "Invoice Business Name",
+        "canonical": "#013441",
+        "tonalRamp": [
+          "oklch(0.15 0.027 221)",
+          "oklch(0.27 0.049 221)",
+          "oklch(0.39 0.054 221)",
+          "oklch(0.51 0.054 221)",
+          "oklch(0.63 0.054 221)",
+          "oklch(0.75 0.045 221)",
+          "oklch(0.86 0.025 221)",
+          "oklch(0.95 0.013 221)"
+        ],
+        "fixed": "Same in both themes; shared with src/lib/pdf/definition.ts"
+      }
+    },
+    "typographyMeta": {
+      "digits": {
+        "displayName": "Digits",
+        "purpose": "Live timer durations in Archivo Digits (condensed, tabular). Size follows board density: 4.5rem, 2.75rem, 2.125rem, 1.625rem; on phones 3.5rem, 2.25rem, 1.75rem, 1.5rem."
+      },
+      "page-title": {
+        "displayName": "Page title",
+        "purpose": "h1, one per screen (--t-xl, 22px)."
+      },
+      "section-title": {
+        "displayName": "Section title",
+        "purpose": "h2: Settings sections, panel titles, empty states (--t-lg, 17px)."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default text (--t-md, 15px, line-height 1.5)."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Buttons, segmented control, top navigation (--t-sm, 14px, weight 500)."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, hints, tags (--t-xs, 13px). Sentence case, never uppercase."
+      }
+    },
+    "typeScale": [
+      {
+        "name": "--t-xs",
+        "value": "0.8125rem",
+        "px": 13
+      },
+      {
+        "name": "--t-sm",
+        "value": "0.875rem",
+        "px": 14
+      },
+      {
+        "name": "--t-md",
+        "value": "0.9375rem",
+        "px": 15
+      },
+      {
+        "name": "--t-lg",
+        "value": "1.0625rem",
+        "px": 17
+      },
+      {
+        "name": "--t-xl",
+        "value": "1.375rem",
+        "px": 22
+      },
+      {
+        "name": "--t-2xl",
+        "value": "1.75rem",
+        "px": 28,
+        "note": "Defined; no use found."
+      }
+    ],
+    "fonts": [
+      {
+        "family": "Red Hat Text Variable",
+        "cssVar": "--font",
+        "source": "@fontsource-variable/red-hat-text/wght.css, imported in src/main.ts",
+        "use": "All interface words."
+      },
+      {
+        "family": "Archivo Digits",
+        "cssVar": "--font-digits",
+        "source": "src/assets/fonts/archivo-digits.woff2 via @font-face in src/styles/tokens.css (weights 400 to 700, width 88, glyphs 0123456789:.,-+ hms)",
+        "use": "Durations only (.dur)."
+      },
+      {
+        "family": "RedHatText (Regular, SemiBold TTF) with NotoSans Greek/Cyrillic fallback",
+        "source": "src/assets/fonts/pdf/",
+        "use": "PDF worker only."
+      }
+    ],
+    "shadows": [
+      {
+        "name": "shadow-pop",
+        "value": "0 1px 2px oklch(0.2 0.03 238 / 0.08), 0 10px 30px -8px oklch(0.2 0.03 238 / 0.24)",
+        "purpose": "Toasts, side panels, modals, the start field suggestion list."
+      },
+      {
+        "name": "shadow-paper",
+        "value": "0 1px 2px oklch(0.2 0.03 238 / 0.06), 0 14px 44px -14px oklch(0.2 0.03 238 / 0.2)",
+        "purpose": "The invoice sheet only."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The single easing curve for every transition and entrance."
+      },
+      {
+        "name": "dur",
+        "value": "180ms",
+        "purpose": "Colour, border and background transitions; toast and modal entrance."
+      },
+      {
+        "name": "enter (literal, not a token)",
+        "value": "220ms",
+        "purpose": "New lane entrance, side panel slide-in, phone sheet entrance."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "@media (prefers-reduced-motion: reduce) { animation-duration: 0.01ms; transition-duration: 0.01ms; scroll-behavior: auto }",
+        "purpose": "Applied to every element."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "(max-width: 39.99rem)",
+        "purpose": "Bottom tab bar, two-line ledger rows, bottom sheets, phone lane layouts."
+      },
+      {
+        "name": "stack-invoice",
+        "value": "(max-width: 59.99rem)",
+        "purpose": "Invoice builder and invoice view become one column."
+      },
+      {
+        "name": "touch",
+        "value": "(pointer: coarse)",
+        "purpose": "--hit becomes 2.75rem; field text becomes 1rem."
+      }
+    ],
+    "sizes": [
+      {
+        "name": "--column",
+        "value": "47.5rem",
+        "purpose": "Page column (760px). .page.wide overrides to 66rem."
+      },
+      {
+        "name": "--bar",
+        "value": "3.5rem",
+        "purpose": "Top bar and phone tab bar height."
+      },
+      {
+        "name": "--hit",
+        "value": "2.25rem",
+        "purpose": "Control height; 2.75rem under pointer: coarse."
+      }
+    ],
+    "density": [
+      {
+        "name": "solo",
+        "timers": "0-1",
+        "digits": "4.5rem",
+        "pad": "2rem",
+        "name_size": "--t-xl",
+        "phoneDigits": "3.5rem"
+      },
+      {
+        "name": "few",
+        "timers": "2-4",
+        "digits": "2.75rem",
+        "pad": "1.125rem",
+        "name_size": "--t-lg",
+        "phoneDigits": "2.25rem"
+      },
+      {
+        "name": "some",
+        "timers": "5-8",
+        "digits": "2.125rem",
+        "pad": "0.75rem",
+        "name_size": "--t-md",
+        "phoneDigits": "1.75rem",
+        "change": "Icon-only controls; one row per timer on phones."
+      },
+      {
+        "name": "many",
+        "timers": "9+",
+        "digits": "1.625rem",
+        "pad": "0.5rem",
+        "name_size": "--t-md",
+        "phoneDigits": "1.5rem",
+        "change": "One line per timer; only Paused is shown as state."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "The default outlined control. Hover sinks the ground; pressed uses the rule colour.",
+      "html": "<button class=\"ds-btn\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 20 20\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M5.5 4h2.6a.5.5 0 0 1 .5.5v11a.5.5 0 0 1-.5.5H5.5a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5Zm6.4 0h2.6a.5.5 0 0 1 .5.5v11a.5.5 0 0 1-.5.5h-2.6a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5Z\"/></svg>Pause</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: var(--hit); padding: 0 0.875rem; border: 1px solid var(--edge); border-radius: var(--r-sm); background: transparent; color: var(--ink); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: var(--t-sm); font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease); } .ds-btn:hover { background: var(--sunk); border-color: var(--ink-2); } .ds-btn:active { background: var(--rule); } .ds-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-btn:disabled { opacity: 0.5; cursor: not-allowed; }"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ink-filled main action of a view or form. When disabled it becomes an outline, not a grey slab.",
+      "html": "<button class=\"ds-btn-primary\">Start</button> <button class=\"ds-btn-primary\" disabled>Save</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: var(--hit); padding: 0 0.875rem; border: 1px solid var(--edge); border-radius: var(--r-sm); background: transparent; color: var(--ink); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: var(--t-sm); font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease); background: var(--ink); border-color: var(--ink); color: var(--on-ink); } .ds-btn-primary:hover { background: color-mix(in oklch, var(--ink) 86%, var(--bg)); border-color: transparent; } .ds-btn-primary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-btn-primary:disabled { border-color: var(--rule); background: transparent; color: var(--ink-3); cursor: not-allowed; }"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Borderless secondary action: Stop, Pause all, Cancel, Keep, the Settings gear.",
+      "html": "<button class=\"ds-btn-quiet\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 20 20\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M5.6 4.5h8.8a1.1 1.1 0 0 1 1.1 1.1v8.8a1.1 1.1 0 0 1-1.1 1.1H5.6a1.1 1.1 0 0 1-1.1-1.1V5.6a1.1 1.1 0 0 1 1.1-1.1Z\"/></svg>Stop</button>",
+      "css": ".ds-btn-quiet { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: var(--hit); padding: 0 0.875rem; border: 1px solid var(--edge); border-radius: var(--r-sm); background: transparent; color: var(--ink); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: var(--t-sm); font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease); border-color: transparent; color: var(--ink-2); } .ds-btn-quiet:hover { background: var(--sunk); color: var(--ink); } .ds-btn-quiet:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Confirms a destructive act. Alarm text on the normal outline; alarm border and tint on hover.",
+      "html": "<button class=\"ds-btn-danger\">Delete</button>",
+      "css": ".ds-btn-danger { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: var(--hit); padding: 0 0.875rem; border: 1px solid var(--edge); border-radius: var(--r-sm); background: transparent; color: var(--ink); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: var(--t-sm); font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease); color: var(--alarm); } .ds-btn-danger:hover { border-color: var(--alarm); background: var(--alarm-soft); } .ds-btn-danger:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Label above, outlined field on the surface colour, hint or error beneath. Focus turns the border to the accent with a flush ring.",
+      "html": "<div class=\"ds-field\"><label class=\"ds-label\" for=\"ds-rate\">Hourly rate</label><input class=\"ds-input\" id=\"ds-rate\" type=\"text\" placeholder=\"0.00\"><span class=\"ds-hint\">Used when a project has no rate of its own.</span></div>",
+      "css": ".ds-field { display: grid; gap: var(--s1); max-width: 16rem; font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; } .ds-label { font-size: var(--t-xs); font-weight: 500; color: var(--ink-2); } .ds-hint { font-size: var(--t-xs); color: var(--ink-3); } .ds-input { width: 100%; min-height: var(--hit); padding: 0 0.625rem; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--t-md); transition: border-color var(--dur) var(--ease); } .ds-input::placeholder { color: var(--ink-3); opacity: 1; } .ds-input:hover { border-color: var(--ink-2); } .ds-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); } .ds-input[aria-invalid='true'] { border-color: var(--alarm); }"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "custom",
+      "refersTo": "segmented-selected",
+      "description": "A small exclusive choice: Day, Week, Month; paper size; theme.",
+      "html": "<div class=\"ds-seg\" role=\"group\" aria-label=\"Total by\"><button aria-pressed=\"true\">Day</button><button aria-pressed=\"false\">Week</button><button aria-pressed=\"false\">Month</button></div>",
+      "css": ".ds-seg { display: inline-flex; padding: 2px; border: 1px solid var(--edge); border-radius: var(--r-sm); } .ds-seg button { min-height: calc(var(--hit) - 6px); padding: 0 0.75rem; border: 0; border-radius: 4px; background: transparent; color: var(--ink-2); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: var(--t-sm); font-weight: 500; cursor: pointer; } .ds-seg button:hover { color: var(--ink); } .ds-seg button[aria-pressed='true'] { background: var(--ink); color: var(--on-ink); } .ds-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }"
+    },
+    {
+      "name": "Start Field",
+      "kind": "input",
+      "refersTo": "start-field",
+      "description": "The one field that starts every timer: a combobox with the primary Start button inside it. Focus is drawn on the box.",
+      "html": "<div class=\"ds-start\"><span class=\"ds-start-lead\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 20 20\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M6.5 4.3v11.4a.6.6 0 0 0 .9.5l9.3-5.7a.6.6 0 0 0 0-1L7.4 3.8a.6.6 0 0 0-.9.5Z\"/></svg></span><input type=\"text\" placeholder=\"Start a timer: client or project\" aria-label=\"Start a timer: client or project\"><button class=\"ds-start-go\">Start</button></div>",
+      "css": ".ds-start { display: flex; align-items: center; gap: var(--s2); height: 3.25rem; padding: 0 0.4375rem 0 var(--s4); border: 1px solid var(--edge); border-radius: var(--r-md); background: var(--surface); transition: border-color var(--dur) var(--ease); } .ds-start:hover { border-color: var(--ink-2); } .ds-start:focus-within { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: -1px; } .ds-start-lead { display: flex; color: var(--ink-3); } .ds-start input { flex: 1; min-width: 0; height: 100%; padding: 0 var(--s1); border: 0; background: none; color: var(--ink); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: var(--t-lg); } .ds-start input::placeholder { color: var(--ink-3); opacity: 1; } .ds-start input:focus-visible { outline: none; } .ds-start-go { min-height: 2.375rem; padding: 0 1.125rem; border: 1px solid var(--ink); border-radius: var(--r-sm); background: var(--ink); color: var(--on-ink); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: var(--t-md); font-weight: 500; cursor: pointer; } .ds-start-go:hover { background: color-mix(in oklch, var(--ink) 86%, var(--bg)); }"
+    },
+    {
+      "name": "Quick-start Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "A recent client and project pairing with no active timer; one press starts it.",
+      "html": "<button class=\"ds-chip\"><span class=\"ds-chip-float\"></span><span>Halden &amp; Co<span class=\"ds-chip-proj\">Website redesign</span></span></button>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; gap: var(--s2); max-width: 18rem; min-height: 2rem; padding: 0 0.75rem 0 0.625rem; border: 1px solid var(--rule); border-radius: var(--r-full); background: transparent; color: var(--ink-2); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: var(--t-sm); cursor: pointer; transition: border-color var(--dur) var(--ease), color var(--dur) var(--ease), background-color var(--dur) var(--ease); } .ds-chip:hover { border-color: var(--edge); background: var(--surface); color: var(--ink); } .ds-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-chip-float { flex: none; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--float-0); } .ds-chip-proj::before { content: '·'; margin-inline: 0.35em; color: var(--ink-3); }"
+    },
+    {
+      "name": "Timer Lane",
+      "kind": "custom",
+      "refersTo": "digits",
+      "description": "The signature row at the two-to-four density: float, client and project, note, digits with quiet seconds over the state line, then Pause and Stop.",
+      "html": "<div class=\"ds-lane\"><div class=\"ds-lane-who\"><div class=\"ds-lane-name\"><span class=\"ds-lane-float\"></span><b>Halden &amp; Co</b><span class=\"ds-lane-proj\">Website redesign</span></div><div class=\"ds-lane-note\">Homepage copy pass</div></div><div class=\"ds-lane-time\"><span class=\"ds-lane-digits\">1:42<span class=\"ds-lane-ss\">:07</span></span><span class=\"ds-lane-state\">since 10:22 AM</span></div><div class=\"ds-lane-ctl\"><button class=\"ds-lane-btn\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 20 20\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M5.5 4h2.6a.5.5 0 0 1 .5.5v11a.5.5 0 0 1-.5.5H5.5a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5Zm6.4 0h2.6a.5.5 0 0 1 .5.5v11a.5.5 0 0 1-.5.5h-2.6a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5Z\"/></svg>Pause</button><button class=\"ds-lane-btn ds-lane-quiet\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 20 20\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M5.6 4.5h8.8a1.1 1.1 0 0 1 1.1 1.1v8.8a1.1 1.1 0 0 1-1.1 1.1H5.6a1.1 1.1 0 0 1-1.1-1.1V5.6a1.1 1.1 0 0 1 1.1-1.1Z\"/></svg>Stop</button></div></div>",
+      "css": ".ds-lane { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: var(--s4); align-items: center; padding-block: 1.125rem; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); color: var(--ink); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; } .ds-lane-name { display: flex; align-items: center; font-size: var(--t-lg); line-height: 1.3; } .ds-lane-name b { font-weight: 600; } .ds-lane-float { flex: none; width: 0.625rem; height: 0.625rem; margin-right: 0.75rem; border-radius: 50%; background: var(--float-0); } .ds-lane-proj { color: var(--ink-2); } .ds-lane-proj::before { content: '·'; margin-inline: 0.4em; color: var(--ink-3); } .ds-lane-note { padding-left: 1.375rem; font-size: var(--t-sm); color: var(--ink-2); } .ds-lane-time { display: grid; justify-items: end; gap: 0.125rem; } .ds-lane-digits { font-family: 'Archivo Digits', 'Red Hat Text Variable', system-ui, sans-serif; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; white-space: nowrap; font-size: 2.75rem; font-weight: 500; line-height: 1; letter-spacing: -0.01em; } .ds-lane-ss { margin-left: 0.06em; font-size: 0.5em; color: var(--ink-3); } .ds-lane-state { font-size: var(--t-xs); line-height: 1.2; color: var(--ink-3); white-space: nowrap; } .ds-lane-ctl { display: flex; gap: var(--s3); } .ds-lane-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: var(--hit); padding: 0 0.875rem; border: 1px solid var(--edge); border-radius: var(--r-sm); background: transparent; color: var(--ink); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: var(--t-sm); font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease); } .ds-lane-btn:first-child { min-width: 6.5rem; } .ds-lane-btn:hover { background: var(--sunk); border-color: var(--ink-2); } .ds-lane-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-lane-quiet { border-color: transparent; color: var(--ink-2); } .ds-lane-quiet:hover { border-color: transparent; color: var(--ink); }"
+    },
+    {
+      "name": "Top Navigation",
+      "kind": "nav",
+      "refersTo": "control",
+      "description": "Wordmark and four destinations. The current one is ink with a 2px underline; a count badge appears beside Timers on other screens.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Main\"><a class=\"ds-nav-mark\" href=\"#\">Tocktivity</a><a href=\"#\">Timers<span class=\"ds-nav-count\">4</span></a><a href=\"#\" aria-current=\"page\">History</a><a href=\"#\">Invoices</a><a href=\"#\">Clients</a></nav>",
+      "css": ".ds-nav { display: flex; align-items: center; gap: var(--s1); height: var(--bar); padding-inline: var(--s5); border-bottom: 1px solid var(--rule); background: var(--bg); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; } .ds-nav a { display: inline-flex; align-items: center; gap: 0.4em; height: 2.25rem; padding-inline: 0.75rem; border-radius: var(--r-sm); color: var(--ink-2); font-size: var(--t-sm); font-weight: 500; text-decoration: none; transition: color var(--dur) var(--ease), background-color var(--dur) var(--ease); } .ds-nav a:hover { color: var(--ink); background: var(--sunk); } .ds-nav a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-nav a[aria-current='page'] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--ink); border-radius: var(--r-sm) var(--r-sm) 0 0; } .ds-nav a.ds-nav-mark { margin-right: var(--s4); padding: 0; color: var(--ink); font-size: var(--t-lg); font-weight: 700; letter-spacing: -0.015em; } .ds-nav a.ds-nav-mark:hover { background: none; } .ds-nav-count { display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding-inline: 0.3rem; border-radius: var(--r-full); background: var(--ink); color: var(--on-ink); font-size: 0.75rem; font-weight: 600; line-height: 1; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Pool-Deck Timing Board",
+    "overview": "A timing board, not a dashboard. Every running job is an equal lane in one column, and every duration ends on the same right-hand edge, so one glance down that edge reads the whole day. The ground is tile white with a faint aqua cast, the ink is deep-water navy, and lanes are separated by hairline rules. The interface is glanced at far more than it is operated, so it stays still: nothing on the Timers screen is a metric, and the only thing that moves is the seconds.\n\nThe same restraint carries to History, Invoices, Clients and Settings: ruled ledger rows instead of cards, one type family for words, one condensed digit face for durations, and outlined controls with an ink-filled primary. The invoice is the one object that leaves the app, so it is a white page with its own fixed palette in both themes.",
+    "keyCharacteristics": [
+      "One centred column (`--column: 47.5rem`, 760px); the invoice builder and invoice view widen to 66rem for a form beside a page.",
+      "Durations right-aligned in one shared grid column, set in condensed tabular digits.",
+      "Hue only on the client float (a 10px disc), the water-blue focus/selection/link colour, and the red kept for overdue and errors.",
+      "Structure by hairline rules, not boxes. Boxes are reserved for the start field, fields, banners and floating layers.",
+      "Timers are equals: row size follows how many timers there are, never which one it is.",
+      "No charts, tiles, hero metrics, sidebars or eyebrow labels. One quiet line gives today's total.",
+      "Sentence-case labels and plain verbs; controls name what they act on."
+    ],
+    "rules": [
+      {
+        "name": "The Float-Only Hue Rule",
+        "body": "Hue appears in three places and nowhere else: a client's float, the water-blue accent for focus, selection and links, and the red alarm for overdue and errors. Buttons, headings, rows and statuses other than \"Overdue\" are ink on ground.",
+        "section": "colors"
+      },
+      {
+        "name": "The Alarm Band Rule",
+        "body": "No client colour has a hue between 15 and 45. Nothing decorative can be mistaken for an alarm.",
+        "section": "colors"
+      },
+      {
+        "name": "The Not-Colour-Alone Rule",
+        "body": "State is carried by a word and a control change as well as colour: a paused lane dims its digits to `--ink-3`, says \"Paused\" in weight 600, and its button becomes Resume with a play icon. A void invoice is struck through; overdue is red and weight 600.",
+        "section": "colors"
+      },
+      {
+        "name": "The Quiet Seconds Rule",
+        "body": "Hours and minutes are loud; seconds are small and muted. On a lane, `.ss` is 0.5em of the digits (0.42em for a single timer, 0.62em at nine or more), weight 500, `--ink-3`. Everywhere else, `.dur .qs` is `max(0.68em, 0.6875rem)` (never under 11px), weight 400, `--ink-2`. The colon never blinks. A preference (\"Show seconds on running timers\") can hide lane seconds.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "`body` sets `font-variant-numeric: tabular-nums`; `.dur` adds `font-feature-settings: 'tnum'` and `white-space: nowrap`; `.num` does the same for money in the interface font. A figure never changes width as it ticks and never wraps.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Edge Rule",
+        "body": "Durations are right-aligned in a shared column and nothing sits to their right except that row's controls. Ledger rows follow the same habit: the figure column is last.",
+        "section": "layout"
+      },
+      {
+        "name": "The Equal Lanes Rule",
+        "body": "There is one row component. Its size is a function of the count, never of which timer it is. Rows do not reorder while running; a new lane opens at the top.",
+        "section": "layout"
+      },
+      {
+        "name": "The Sums Add Up Rule",
+        "body": "A total is shown in the same format and precision as the rows above it.",
+        "section": "layout"
+      },
+      {
+        "name": "The White Page Rule",
+        "body": "The invoice never takes app tokens or the dark theme. Its four colours are literals shared with the PDF.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "Do put a new screen in the 47.5rem column and separate its rows with 1px `--rule` hairlines.",
+      "Do right-align durations and money in the last column, in `.dur` or `.num`, so figures share an edge.",
+      "Do show seconds quietly (`.dur .qs`) wherever rows are summed, and `h:mm` where a figure stands alone.",
+      "Do use `--ink-2` for secondary text and `--ink-3` only on `--bg`, `--surface` or `--sunk`.",
+      "Do give every state a word and a control change as well as any colour.",
+      "Do keep controls at `--hit` and inline text controls at 24px or more.",
+      "Do write labels in sentence case and buttons as verbs that name their object.",
+      "Do build floating layers on native `<dialog>` with `--shadow-pop`."
+    ],
+    "donts": [
+      "Don't add a second column, sidebar, or hero timer. One column; timers are equals.",
+      "Don't use hue outside the client float, the accent (focus, selection, links) and the alarm (overdue, errors).",
+      "Don't give a client a colour with a hue between 15 and 45.",
+      "Don't use cards as structure. Lists are ruled rows; boxes are for fields, banners and floating layers.",
+      "Don't add charts, tiles, KPI figures or hero metrics. Today's total is one quiet line.",
+      "Don't add eyebrow labels, uppercase or letter-spaced text.",
+      "Don't set durations in the interface font or in a monospaced face.",
+      "Don't put a shadow on anything at rest in the column.",
+      "Don't theme the invoice paper, or label its columns Quantity or Unit Price.",
+      "Don't let a total use a different precision from the rows it sums.",
+      "Don't blink the colon or animate anything that is not a state change."
+    ]
+  }
+}
