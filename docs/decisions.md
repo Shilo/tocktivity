@@ -120,12 +120,19 @@ same prompt and leaves any typed text on screen. On IndexedDB `versionchange` an
 for a reload. Safari keeps separate storage for a Home Screen app and a tab: the install hint says so and points to
 backup and restore.
 
-## D8 / D15. Invoice PDF — Decided in principle, library pending the measured spike
+## D8 / D15. Invoice PDF — Decided (pdfmake)
 
 - A real PDF generated in the browser, lazily loaded, in a Web Worker, with selectable text and embedded fonts.
   No print-dialog workflow.
-- Candidates **pdfmake 0.3** and **jsPDF + AutoTable**, built against the same fixtures by an Opus agent; the lead
-  picks from measured bytes, timings and the rendered pages (`docs/architecture/spike-pdf.md`).
+- **Library: pdfmake 0.3.** Both candidates (pdfmake and jsPDF 4 + AutoTable 5) were built against the same four
+  fixtures by an Opus agent (`docs/architecture/spike-pdf.md`, pages in `spikes/pdf/out/`). jsPDF was smaller
+  (263 KiB against 393 KiB gzip on first export) and faster (92 ms against 223 ms cold for a short invoice), but
+  needed an 88-line text engine of our own, custom-drawn table cells and build-time number fonts, and it prints
+  garbled Helvetica without an error when handed a WOFF font. pdfmake does tabular figures, kerning, font fallback,
+  line breaking and rows taller than a page itself. The lead chose the larger, slower library because it is the one
+  with less of our own code to be wrong on a client-facing document; its cost is paid only when exporting, inside a
+  worker, and never on the main thread (no task over 50 ms measured). Red Hat Text has no Greek or Cyrillic, so a
+  Noto Sans fallback loads only when a document needs it.
 - One projection `toInvoiceDocument(invoice)` produces every label and formatted number; the on-screen preview and
   the PDF both render that object. Neither renderer does arithmetic.
 - PDFs are **regenerated from the frozen snapshot**, not stored. The snapshot therefore freezes every input to the
@@ -199,6 +206,12 @@ kept them, with Opus and the market research, because without them a fixed fee f
 - **Days:** an entry belongs to the local day on which it started, in the device's time zone; a day's total is the sum
   of its rows, so the sheet adds up, and a row that ends on another day says so. Invoice date ranges use the same rule,
   so an entry is in exactly one month.
+- **Seconds are shown quietly wherever rows are summed** (History rows and totals, the invoice picker). *Revised
+  during the build:* the first version printed finished time as h:mm rounded down, and a day of seven timer entries
+  showed rows adding to 10:08 under a total of 10:11. A sheet that visibly fails to add up costs more trust than
+  three extra small digits, so each duration is written `2:19` with `:50` beside it at two-thirds size in the
+  secondary colour, the same treatment as a running timer. Totals are sums of exact seconds; nothing is rounded
+  until an invoice line converts to hundredths of an hour (D10).
 - Week start follows the locale and can be changed in Settings. Issue and due dates are calendar dates, not instants.
 - In the app durations read `h:mm` (live timers `h:mm:ss`); invoices use decimal hours to two places. Stated in Settings.
 

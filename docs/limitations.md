@@ -1,0 +1,59 @@
+# Known limitations
+
+Stated plainly so nobody discovers them the hard way.
+
+## Your data is in one browser on one device
+
+- There is no server and no sync. Another browser, another device, a private window, or an installed copy on iOS
+  (Safari keeps separate storage for a Home Screen app) each start empty. Move data with a backup file.
+- Browsers may clear site storage: when the user clears browsing data, and in some cases when the device runs low on
+  space. Tocktivity asks the browser to mark its storage as persistent the first time a timer is started; the answer
+  is shown in Settings. Safari can also remove script-written storage for sites not opened for seven days unless the
+  app is installed to the Home Screen.
+- **The only protection against these is a backup file.** The app reminds you after a week of unsaved changes, but it
+  cannot make the backup for you or store it elsewhere.
+- Restore replaces everything; it does not merge. Restoring an older backup removes invoices issued since (the
+  preview lists them by number), though their numbers are never handed out again.
+
+## Timers
+
+- The time shown is as correct as the device clock. If the clock is changed while a timer runs, the timer follows
+  it; the app never lets a segment end before it starts, but it cannot know the true time.
+- A forgotten timer keeps running. There is a hint after ten hours and a "Stop at a time" correction, not an
+  automatic stop.
+- No idle detection, no reminders, no notifications.
+- Two tabs stay in step through a broadcast channel and a re-read on focus. A command sent from a tab showing an
+  out-of-date timer is refused with a message rather than applied.
+
+## Invoices
+
+- One currency for the whole business, fixed after the first invoice.
+- One tax rate and one discount per invoice; no per-line tax, no compound tax, no tax-inclusive pricing.
+- An issued invoice cannot be edited, only voided and replaced. There are no credit notes.
+- Invoice wording is English. Number and date formats follow the chosen locale.
+- The PDF embeds Red Hat Text, with Noto Sans for Greek and Cyrillic. Other scripts (Arabic, Hebrew, CJK, Thai,
+  Indic) are not supported in the PDF and would print missing glyphs.
+- The PDF library and its fonts are about 400 kB compressed, loaded the first time a PDF is made.
+- Invoices are not emailed and payments are not collected; you download the PDF and send it yourself.
+- Hours on a line are tracked seconds converted to hundredths of an hour, rounded half up; there are no 6- or
+  15-minute rounding rules.
+
+## Days and time zones
+
+- An entry belongs to the local day it started on, in the device's current time zone. Travelling can move old
+  entries to a neighbouring day in History. Issued invoices are unaffected because their dates are frozen.
+
+## Scale
+
+- Designed for one person: tens of clients, tens of thousands of entries. History loads the entries of the chosen
+  period into memory and draws them in pages.
+
+## Browsers
+
+- Current and previous major versions of Chrome, Edge, Firefox and Safari. Automated end-to-end tests ran in Edge
+  (Chromium) only; Firefox and Safari were not exercised in this build.
+
+## Build tooling
+
+- `npm audit` reports moderate advisories in `glob` and `minimatch`, pulled in by the service-worker build tool
+  (`workbox-build`). They run only at build time on this project's own files and are not shipped to the browser.

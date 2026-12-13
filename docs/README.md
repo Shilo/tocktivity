@@ -1,0 +1,33 @@
+# Guide to the documents
+
+Read in this order if you are new to the project.
+
+| Document | What it answers |
+|---|---|
+| [`requirements.md`](requirements.md) | What was asked for, restated as numbered requirements. |
+| [`../PRODUCT.md`](../PRODUCT.md) | Who it is for, the tone, and what it must never become. |
+| [`research/01-market-landscape.md`](research/01-market-landscape.md) | About 55 existing trackers: what they do with parallel timers and invoices, and the gap. |
+| [`research/02-open-source-implementations.md`](research/02-open-source-implementations.md) | How open-source trackers model timers and invoices, with licences. |
+| [`research/03-ux-and-invoice-design.md`](research/03-ux-and-invoice-design.md) | Interface and invoice patterns worth keeping or avoiding. |
+| [`decisions.md`](decisions.md) | **The decision log.** Every material choice, who argued what, and what was rejected. |
+| [`architecture/`](architecture) | Two independent proposals, two cross-reviews of the draft decisions, the data-layer specification, and the measured PDF spike. |
+| [`design/concepts/`](design/concepts) | Three different interface concepts as working HTML, with screenshots. |
+| [`design/critique/`](design/critique) | Three independent critiques of the concepts. |
+| [`design/design-decisions.md`](design/design-decisions.md) | Which concept won, what was taken from the others, and the ten rules of the interface. |
+| [`../DESIGN.md`](../DESIGN.md) | The design system as built: colour, type, spacing, components. |
+| [`design/final/shots/`](design/final/shots) | Screenshots of the finished app, taken from the running product. |
+| [`reviews/`](reviews) | Independent reviews of the data layer, the interface code and the finished design, each with the response. |
+| [`test-results.md`](test-results.md) | What was tested, how, and the results, including measured performance. |
+| [`features.md`](features.md) | Everything the app does. |
+| [`limitations.md`](limitations.md) | What it does not do, and the risks you should know. |
+| [`git-history.md`](git-history.md) | The commits in order, with what each one added. |
+
+## Who did what
+
+The lead agent (Claude Fable 5.2) acted as project manager and design engineer: wrote the requirements, the decision
+log, the three concepts, the design system, the app shell, Timers, History and the invoicing screens, and verified
+every delegated result before accepting it. Sub-agents ran on the two models the brief named, both of which were
+available: **Claude Opus 5.5 at high effort** (market research, an architecture proposal, a cross-review, design
+critiques, the data layer, the PDF spike and port, the Clients and Settings screens, the finish review) and **GPT 6.2
+Sol at medium effort** through the Codex CLI (an architecture proposal, a cross-review, a design critique, and the
+adversarial reviews of the data layer and the interface code). No author was the only reviewer of their own work.
