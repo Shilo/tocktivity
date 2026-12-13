@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Type specimen — Tocktivity</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..110,400..700&family=Atkinson+Hyperlegible+Mono:wght@400;500&family=Atkinson+Hyperlegible+Next:wght@400;600&family=Mona+Sans:wdth,wght@75..125,400..700&family=Onest:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&family=Red+Hat+Text:wght@400;500;600&family=Schibsted+Grotesk:wght@400;500;600&family=Sofia+Sans:wght@400;500;600&family=Sofia+Sans+Semi+Condensed:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:oklch(0.985 0.006 210);--ink:oklch(0.24 0.035 232);--ink-2:oklch(0.43 0.03 228);--ink-3:oklch(0.52 0.028 226);--line:oklch(0.89 0.014 215)}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);padding:28px 40px;font:15px/1.45 system-ui;display:grid;grid-template-columns:1fr 1fr;gap:0 48px}
+section{padding:22px 0;border-bottom:1px solid var(--line);font-family:var(--t);font-variant-numeric:tabular-nums lining-nums}
+h2{font:600 12px/1 system-ui;color:var(--ink-3);margin-bottom:14px}
+.hero{font-family:var(--d);font-size:72px;font-weight:var(--dw,500);line-height:1;letter-spacing:var(--ls,0);font-stretch:var(--st,100%)}
+.hero small,.row .dig small{font-size:55%;color:var(--ink-2);margin-left:.12em;font-weight:var(--dw,500)}
+.row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:20px;padding:14px 0 6px}
+.row b{font-weight:600}.row span{color:var(--ink-2)}.row p{font-size:13.5px;color:var(--ink-2)}
+.dig{font-family:var(--d);font-size:32px;font-weight:var(--dw,500);letter-spacing:var(--ls,0);font-stretch:var(--st,100%)}
+.dig.p{color:var(--ink-3)}
+.txt{margin-top:8px;color:var(--ink-2);font-size:13.5px}
+.txt b{color:var(--ink);font-weight:600;font-size:15px}
+</style>
+</head>
+<body>
+<script>
+const fonts = [
+  ['Atkinson Hyperlegible Next + Mono', "'Atkinson Hyperlegible Next'", "'Atkinson Hyperlegible Mono'", {}],
+  ['Archivo (digits at 88% width)', 'Archivo', 'Archivo', { st: '88%' }],
+  ['Red Hat Text + Red Hat Mono', "'Red Hat Text'", "'Red Hat Mono'", {}],
+  ['Mona Sans (digits at 90% width)', "'Mona Sans'", "'Mona Sans'", { st: '90%' }],
+  ['Schibsted Grotesk', "'Schibsted Grotesk'", "'Schibsted Grotesk'", {}],
+  ['Sofia Sans + Semi Condensed digits', "'Sofia Sans'", "'Sofia Sans Semi Condensed'", {}],
+  ['Onest', 'Onest', 'Onest', {}],
+  ['Red Hat Text (proportional, tabular)', "'Red Hat Text'", "'Red Hat Text'", {}],
+];
+for (const [name, text, digits, o] of fonts) {
+  document.body.insertAdjacentHTML('beforeend', `
+  <section style="--t:${text};--d:${digits};--st:${o.st ?? '100%'}">
+    <h2>${name}</h2>
+    <div class="hero">1:42<small>07</small></div>
+    <div class="row"><div><b>Halden &amp; Co</b> <span>· Website redesign</span><p>Pricing page layout</p></div><div class="dig">0:36<small>51</small></div></div>
+    <div class="row"><div><b>Brightwater Clinic</b> <span>· Booking app</span><p>Paused</p></div><div class="dig p">10:58<small>20</small></div></div>
+    <p class="txt"><b>Start a timer: client or project</b> — Wednesday 11 Nov · 18.50 h × $95.00 = $1,757.50 · INV-0042 · 0123456789 Il1 O0</p>
+  </section>`);
+}
+</script>
+</body>
+</html>
