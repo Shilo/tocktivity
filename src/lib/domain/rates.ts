@@ -1,5 +1,6 @@
 // Rate resolution (D9, R7): project rate → client rate → none. Pure.
 
+import { isMoney } from './money';
 import type { Minor, RateSource } from './types';
 
 export interface ResolvedRate {
@@ -46,6 +47,7 @@ export function rateForDraft(
   return null;
 }
 
+/** A rate shares the cap of every stored amount (MAX_MINOR). */
 export function isValidRate(rate: unknown): rate is Minor {
-  return typeof rate === 'number' && Number.isSafeInteger(rate) && rate >= 0 && rate <= 1_000_000_000_000;
+  return isMoney(rate);
 }

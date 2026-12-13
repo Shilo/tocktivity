@@ -9,6 +9,16 @@
 
 import type { Discount, Line, Minor, Tax, Totals } from './types';
 
+/**
+ * The largest amount or rate stored anywhere, in minor units (10,000,000,000.00 in a two-digit
+ * currency). Every figure written is checked against it, so totals stay far inside the safe range.
+ */
+export const MAX_MINOR = 1_000_000_000_000;
+
+export function isMoney(v: unknown): v is Minor {
+  return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= MAX_MINOR;
+}
+
 function assertNonNegInt(n: number, what: string): void {
   if (!Number.isSafeInteger(n) || n < 0) throw new RangeError(`${what} must be a non-negative safe integer, got ${n}`);
 }
@@ -63,6 +73,29 @@ export function computeTotals(lines: readonly Pick<Line, 'amount'>[], discount: 
   const d = discountAmount(subtotal, discount);
   const t = taxAmount(subtotal - d, tax);
   return { subtotal, discount: d, tax: t, total: subtotal - d + t };
+}
+
+/**
+ * Totals for storage: computes them and checks every line amount and every total against MAX_MINOR.
+ * Arithmetic that leaves the safe range is reported, never thrown.
+ */
+export function checkedTotals(
+  lines: readonly Pick<Line, 'amount'>[],
+  discount: Discount | null,
+  tax: Tax | null,
+): { ok: true; totals: Totals } | { ok: false; issue: string } {
+  const tooLarge = { ok: false as const, issue: 'An amount on this invoice is too large.' };
+  if (!lines.every((l) => isMoney(l.amount))) return tooLarge;
+  let totals: Totals;
+  try {
+    totals = computeTotals(lines, discount, tax);
+  } catch (e) {
+    if (e instanceof RangeError) return tooLarge;
+    throw e;
+  }
+  if (!isMoney(totals.subtotal) || !isMoney(totals.discount) || !isMoney(totals.tax) || !isMoney(totals.total))
+    return tooLarge;
+  return { ok: true, totals };
 }
 
 // ---------------------------------------------------------------------------

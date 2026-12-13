@@ -10,6 +10,7 @@ import {
   formatMoney,
   formatPercent,
   hundredthsFromSeconds,
+  isMoney,
 } from './money';
 import { entrySeconds } from './time';
 import type {
@@ -38,6 +39,17 @@ import type {
 } from './types';
 
 export const TEMPLATE_VERSION = 1;
+
+/** True when both lists hold the same ids, each once. */
+export function sameIdSet(a: readonly Id[], b: readonly Id[]): boolean {
+  if (a.length !== b.length) return false;
+  const s = new Set(a);
+  if (s.size !== a.length) return false;
+  return b.every((x) => s.has(x));
+}
+
+/** The highest invoice sequence the app will issue. */
+export const MAX_SEQUENCE = 999_999_999;
 
 // ---------------------------------------------------------------------------
 // Eligibility
@@ -232,6 +244,10 @@ export function buildChargeLines(
     }
     if (typeof c.amount !== 'number' || !Number.isSafeInteger(c.amount) || c.amount < 0) {
       issues.push('A charge amount must be zero or more.');
+      continue;
+    }
+    if (!isMoney(c.amount)) {
+      issues.push('A charge amount is too large.');
       continue;
     }
     let key = typeof c.key === 'string' && c.key.startsWith('charge:') ? c.key : `charge:${makeKey()}`;

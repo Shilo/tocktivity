@@ -190,7 +190,13 @@ describe('transitions', () => {
   });
   test('reopen restores running or paused', () => {
     const stopped: TimerShape = { segments: [{ start: T0, end: T0 + MIN }], stoppedAt: T0 + MIN };
-    expect(apply(stopped, reopenShape(stopped, true))).toEqual({ segments: [{ start: T0, end: null }], stoppedAt: null });
+    // The stop instant stays as a floor: a later stop at a rolled-back clock cannot cut the stopped span.
+    expect(apply(stopped, reopenShape(stopped, true))).toEqual({
+      segments: [{ start: T0, end: T0 + MIN }, { start: T0 + MIN, end: null }],
+      stoppedAt: null,
+    });
+    const again = apply(stopped, reopenShape(stopped, true));
+    expect(closedMs(apply(again, stopShape(again, T0 - 10 * MIN)).segments)).toBe(MIN);
     expect(apply(stopped, reopenShape(stopped, false))).toEqual({ segments: [{ start: T0, end: T0 + MIN }], stoppedAt: null });
     expect(reopenShape({ segments: [{ start: T0, end: null }], stoppedAt: null }, true).kind).toBe('invalid');
   });
@@ -219,6 +225,8 @@ describe('validateSegments', () => {
     ['open on stopped', [{ start: T0, end: null }], false],
     ['future end', [{ start: T0, end: now + 1 }], false],
     ['non-integer', [{ start: T0 + 0.5, end: T0 + MIN }], false],
+    // eslint-disable-next-line no-sparse-arrays
+    ['a hole', [{ start: T0, end: T0 + MIN }, , { start: T0 + 2 * MIN, end: T0 + 3 * MIN }], false],
   ] as const)('rejects %s', (_name, segs, active) => {
     expect(validateSegments(segs as never, { active, now }).length).toBeGreaterThan(0);
   });

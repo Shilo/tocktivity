@@ -13,7 +13,9 @@ export type MetaKey =
   | 'changeCount'
   | 'lastBackupAt'
   | 'changesAtBackup'
-  | 'persisted';
+  | 'persisted'
+  /** Every invoice number ever issued here (string[]), kept across restores so none is reused. */
+  | 'issuedNumbers';
 
 export interface TocktivityDB extends DBSchema {
   clients: { key: string; value: Client };
@@ -147,6 +149,7 @@ export function openDatabase(opts: OpenOptions = {}): Promise<DB> {
         void meta.put(null, 'lastBackupAt');
         void meta.put(0, 'changesAtBackup');
         void meta.put(null, 'persisted');
+        void meta.put([], 'issuedNumbers');
       }
       void tx;
     },

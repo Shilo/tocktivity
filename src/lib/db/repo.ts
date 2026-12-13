@@ -19,13 +19,14 @@ import {
   copyLine,
   copyTax,
   formatInvoiceNumber,
+  MAX_SEQUENCE,
+  sameIdSet,
   ineligibleReason,
   invoicePeriod,
-  invoiceTotals,
   nextInvoiceSequence,
   timeLineEntryIds,
 } from '../domain/invoice';
-import { amountFor, currencyDigits, isCurrencyCode, rescaleMinor } from '../domain/money';
+import { amountFor, checkedTotals, currencyDigits, isCurrencyCode, rescaleMinor } from '../domain/money';
 import { isValidRate, rateForDraft, reresolveRate, resolveRate } from '../domain/rates';
 import {
   buildEntryRecord as entryRecord,
@@ -40,7 +41,7 @@ import {
 } from '../domain/time';
 import type {
   BackupData,
-  BackupFile,
+  BackupExport,
   BackupPreview,
   BackupStatus,
   ChargeLine,
@@ -179,13 +180,6 @@ function validTax(t: unknown): t is Tax {
   return typeof x.label === 'string' && isInt(x.bps) && x.bps >= 0 && x.bps <= 100000;
 }
 
-function sameIdSet(a: readonly Id[], b: readonly Id[]): boolean {
-  if (a.length !== b.length) return false;
-  const s = new Set(a);
-  if (s.size !== a.length) return false;
-  return b.every((x) => s.has(x));
-}
-
 function byStartDesc(a: TimeEntry, b: TimeEntry): number {
   return b.startedAt - a.startedAt || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0);
 }
@@ -209,11 +203,16 @@ interface W {
   setMeta(key: MetaKey, value: unknown): Promise<void>;
   settings(): Promise<Settings>;
   afterCommit(fn: () => void): void;
+  /** meta.changeCount as read at the start of this transaction. */
+  changeCount: number;
   /** Set by restore: every store was replaced. */
   restored: boolean;
 }
 
 export type Repo = Awaited<ReturnType<typeof openRepo>>;
+
+/** How long after a Stop the repository still accepts its undo (the UI offers it for far less). */
+export const UNDO_WINDOW_MS = 2 * 60_000;
 
 export async function openRepo(opts: RepoOptions = {}) {
   const name = opts.name ?? 'tocktivity';
@@ -222,6 +221,16 @@ export async function openRepo(opts: RepoOptions = {}) {
   const appVersion = opts.appVersion ?? '0.0.0';
   const db: DB = await openDatabase({ name, language: opts.language, onVersionChange: opts.onVersionChange });
 
+  // Databases from before the issued-number registry get one seeded from their invoices.
+  {
+    const tx = db.transaction(['invoices', 'meta'], 'readwrite');
+    tx.done.catch(() => {});
+    if (!Array.isArray(await tx.objectStore('meta').get('issuedNumbers'))) {
+      const numbers = (await tx.objectStore('invoices').getAll()).flatMap((i) => (i.number !== undefined ? [i.number] : []));
+      await tx.objectStore('meta').put(numbers, 'issuedNumbers');
+    }
+    await tx.done;
+  }
   let generation = (await db.get('meta', 'generation')) as string;
   const listeners = new Set<(ev: ChangeEvent) => void>();
 
@@ -275,6 +284,9 @@ export async function openRepo(opts: RepoOptions = {}) {
     body: (w: W) => Promise<Result<T>>,
     options: { count?: boolean } = {},
   ): R<T> {
+    // The generation this command was based on is the one current when it was submitted, not when its
+    // transaction starts: a command queued behind a restore on this same connection must not pass.
+    const expectedGeneration = generation;
     let tx: WTx;
     try {
       const scope = [...new Set<StoreName>([...stores, 'meta'])];
@@ -313,29 +325,33 @@ export async function openRepo(opts: RepoOptions = {}) {
       afterCommit(fn) {
         commitHooks.push(fn);
       },
+      changeCount: 0,
       restored: false,
     };
     let result: Result<T>;
     try {
       const meta = tx.objectStore('meta');
       const [gen, changeCount] = await Promise.all([meta.get('generation'), meta.get('changeCount')]);
-      if (gen !== generation) {
+      if (gen !== expectedGeneration || generation !== expectedGeneration) {
         abort(tx);
         return fail({ code: 'generation' });
       }
+      w.changeCount = (changeCount as number | undefined) ?? 0;
       result = await body(w);
       if (!result.ok) {
         abort(tx);
         return result;
       }
       if (w.changed.size > 0 && options.count !== false) {
-        await meta.put(((changeCount as number | undefined) ?? 0) + 1, 'changeCount');
+        await meta.put(w.changeCount + 1, 'changeCount');
         w.changed.add('meta');
       }
       await tx.done;
     } catch (e) {
       abort(tx);
       if (isStorageError(e)) return fail({ code: 'storage', cause: e });
+      // Integer arithmetic that would leave the safe range is an input problem, never a thrown error.
+      if (e instanceof RangeError) return invalid('An amount or number is too large to store.');
       throw e;
     }
     for (const fn of commitHooks) fn();
@@ -390,17 +406,35 @@ export async function openRepo(opts: RepoOptions = {}) {
     });
   }
 
-  function timerCommand(id: Id, transition: (e: TimeEntry, now: Ms) => Transition | Result<never>, rev?: Rev): R<TimeEntry> {
+  /**
+   * A timer command against the rev the caller saw. A different rev is `stale` (another tab or an
+   * earlier command changed the entry); at the same rev, a command whose target state is already
+   * reached is a no-op success.
+   */
+  function timerCommand(
+    id: Id,
+    rev: Rev,
+    transition: (e: TimeEntry, now: Ms) => Transition | Result<never>,
+    markStop = false,
+  ): R<TimeEntry> {
     return write(['entries'], async (w) => {
       const e = isId(id) ? await w.tx.objectStore('entries').get(id) : undefined;
       if (!e) return notFound();
       if (e.invoiceId !== undefined) return locked(e.invoiceId);
-      if (rev !== undefined && e.rev !== rev) return stale(e);
+      if (!isInt(rev)) return invalid('A timer command needs the revision it was based on.');
+      if (e.rev !== rev) return stale(e);
       const t = transition(e, w.now);
       if ('ok' in t) return t;
       if (t.kind === 'same') return ok(e);
       if (t.kind === 'invalid') return invalid(t.issue);
-      const rec = entryRecord({ ...e, ...t.value, rev: e.rev + 1, updatedAt: w.now });
+      const nextRev = e.rev + 1;
+      const rec = entryRecord({
+        ...e,
+        ...t.value,
+        rev: nextRev,
+        updatedAt: w.now,
+        stopUndo: markStop ? { rev: nextRev, at: w.now, wasRunning: timerState(e) === 'running' } : undefined,
+      });
       await w.put('entries', rec);
       return ok(rec);
     });
@@ -411,17 +445,34 @@ export async function openRepo(opts: RepoOptions = {}) {
     return a === null ? invalid('Invalid time.') : fn(a);
   }
 
-  const pauseTimer = (id: Id, at: Ms) => timerCommand(id, (e, now) => atOrInvalid(at, now, (a) => pauseShape(e, a)));
-  const resumeTimer = (id: Id, at: Ms) => timerCommand(id, (e, now) => atOrInvalid(at, now, (a) => resumeShape(e, a)));
-  const stopTimer = (id: Id, at: Ms) => timerCommand(id, (e, now) => atOrInvalid(at, now, (a) => stopShape(e, a)));
-  const reopenTimer = (id: Id, rev: Rev, wasRunning: boolean) =>
-    timerCommand(id, (e) => reopenShape(e, wasRunning === true), rev);
+  const pauseTimer = (id: Id, rev: Rev, at: Ms) =>
+    timerCommand(id, rev, (e, now) => atOrInvalid(at, now, (a) => pauseShape(e, a)));
+  const resumeTimer = (id: Id, rev: Rev, at: Ms) =>
+    timerCommand(id, rev, (e, now) => atOrInvalid(at, now, (a) => resumeShape(e, a)));
+  const stopTimer = (id: Id, rev: Rev, at: Ms) =>
+    timerCommand(id, rev, (e, now) => atOrInvalid(at, now, (a) => stopShape(e, a)), true);
 
-  function discardTimer(id: Id): R<void> {
+  /**
+   * Undo of a Stop, and nothing else: the entry must have been stopped by stopTimer, the stop must be its
+   * latest change (`rev` is the rev the stop produced) and at most UNDO_WINDOW_MS old by the repository
+   * clock. `wasRunning` must agree with what the stop recorded. Manual entries never qualify.
+   */
+  function reopenTimer(id: Id, rev: Rev, wasRunning: boolean): R<TimeEntry> {
+    return timerCommand(id, rev, (e, now) => {
+      const u = e.stopUndo;
+      if (e.stoppedAt === null || !u || u.rev !== e.rev) return invalid('Only a stop made just now can be undone.');
+      if (now - u.at > UNDO_WINDOW_MS) return invalid('This stop is too old to undo. Edit the entry instead.');
+      if (wasRunning !== u.wasRunning) return invalid('The stop being undone does not match this timer.');
+      return reopenShape(e, u.wasRunning);
+    });
+  }
+
+  function discardTimer(id: Id, rev: Rev): R<void> {
     return write(['entries'], async (w) => {
       const e = isId(id) ? await w.tx.objectStore('entries').get(id) : undefined;
       if (!e) return notFound();
       if (e.invoiceId !== undefined) return locked(e.invoiceId);
+      if (e.rev !== rev) return stale(e);
       if (e.stoppedAt !== null) return invalid('Only an active timer can be discarded.');
       await w.del('entries', id);
       return ok(undefined);
@@ -509,7 +560,8 @@ export async function openRepo(opts: RepoOptions = {}) {
       if (p.segments !== undefined) {
         if (!Array.isArray(p.segments)) issues.push('Invalid time spans.');
         else {
-          const segs = p.segments.map((s) => ({ start: s?.start, end: s?.end ?? null }) as Segment);
+          // Array.from turns holes into undefined, which validation then reports.
+          const segs = Array.from(p.segments, (s) => (s && typeof s === 'object' ? ({ start: s.start, end: s.end ?? null } as Segment) : (s as unknown as Segment)));
           const active = e.stoppedAt === null;
           const segIssues = validateSegments(segs, { active, now: w.now });
           issues.push(...segIssues);
@@ -792,13 +844,30 @@ export async function openRepo(opts: RepoOptions = {}) {
       if (issues.length) return invalid(...issues);
       if (rescale) {
         const { from, to } = rescale;
-        const rs = (v: Minor | null) => (v === null ? null : rescaleMinor(v, from, to));
-        for (const c of await w.tx.objectStore('clients').getAll())
-          if (c.rate !== null) await w.put('clients', { ...c, rate: rs(c.rate), rev: c.rev + 1, updatedAt: w.now });
-        for (const pr of await w.tx.objectStore('projects').getAll())
-          if (pr.rate !== null) await w.put('projects', { ...pr, rate: rs(pr.rate), rev: pr.rev + 1, updatedAt: w.now });
-        for (const e of await w.tx.objectStore('entries').getAll())
-          if (e.rate !== null) await w.put('entries', entryRecord({ ...e, rate: rs(e.rate), rev: e.rev + 1, updatedAt: w.now }));
+        // Every rescaled rate must still be a valid stored rate; check all of them before writing any.
+        const rs = (v: Minor): Minor | null => {
+          try {
+            const r = rescaleMinor(v, from, to);
+            return isValidRate(r) ? r : null;
+          } catch {
+            return null;
+          }
+        };
+        const clients = (await w.tx.objectStore('clients').getAll()).filter((c) => c.rate !== null);
+        const projects = (await w.tx.objectStore('projects').getAll()).filter((p) => p.rate !== null);
+        const entries = (await w.tx.objectStore('entries').getAll()).filter((e) => e.rate !== null);
+        const tooLarge = [
+          ...clients.filter((c) => rs(c.rate!) === null).map((c) => `the rate of client ${c.name}`),
+          ...projects.filter((p) => rs(p.rate!) === null).map((p) => `the rate of project ${p.name}`),
+          ...entries
+            .filter((e) => rs(e.rate!) === null)
+            .map((e) => `the rate of the entry of ${toLocalDate(e.startedAt)}${e.description ? ` (${e.description})` : ''}`),
+        ];
+        if (tooLarge.length)
+          return invalid(`In ${p.currency} ${tooLarge.join(', ')} would be too large. Lower ${tooLarge.length === 1 ? 'it' : 'them'} first.`);
+        for (const c of clients) await w.put('clients', { ...c, rate: rs(c.rate!), rev: c.rev + 1, updatedAt: w.now });
+        for (const pr of projects) await w.put('projects', { ...pr, rate: rs(pr.rate!), rev: pr.rev + 1, updatedAt: w.now });
+        for (const e of entries) await w.put('entries', entryRecord({ ...e, rate: rs(e.rate!), rev: e.rev + 1, updatedAt: w.now }));
       }
       await w.setMeta('settings', next);
       return ok(next);
@@ -808,6 +877,7 @@ export async function openRepo(opts: RepoOptions = {}) {
   function setNextSequence(n: number): R<Settings> {
     return write([], async (w) => {
       if (!isInt(n) || n < 1) return invalid('The next number must be a whole number of at least 1.');
+      if (n > MAX_SEQUENCE) return invalid(`The next number can be at most ${MAX_SEQUENCE}.`);
       const highest = (await w.meta<number>('highestSequence')) ?? 0;
       if (n <= highest) return invalid(`The next number must be above ${highest}, the highest already used.`);
       const s = await w.settings();
@@ -905,15 +975,24 @@ export async function openRepo(opts: RepoOptions = {}) {
     return r;
   }
 
-  function finishInvoice(inv: Invoice, w: W, claimed: readonly TimeEntry[]): Invoice {
-    const period = invoicePeriod(claimed);
-    return invoiceRecord({
-      ...inv,
-      ...period,
-      totals: invoiceTotals(inv),
-      rev: inv.rev + 1,
-      updatedAt: w.now,
-    });
+  /** The record to write: period from the entries, totals checked against MAX_MINOR, rev bumped. */
+  function finishInvoice(inv: Invoice, w: W, claimed: readonly TimeEntry[]): Result<Invoice> {
+    const t = checkedTotals(inv.lines, inv.discount, inv.tax);
+    if (!t.ok) return invalid(t.issue);
+    return ok(
+      invoiceRecord({
+        ...inv,
+        ...invoicePeriod(claimed),
+        totals: t.totals,
+        rev: inv.rev + 1,
+        updatedAt: w.now,
+      }),
+    );
+  }
+
+  async function issuedNumbers(w: W): Promise<string[]> {
+    const v = await w.meta<string[] | undefined>('issuedNumbers');
+    return Array.isArray(v) ? v : [];
   }
 
   /**
@@ -977,8 +1056,9 @@ export async function openRepo(opts: RepoOptions = {}) {
         totals: { subtotal: 0, discount: 0, tax: 0, total: 0 },
       };
       const rec = finishInvoice(draft, w, claimed.value);
-      await w.put('invoices', rec);
-      return ok(rec);
+      if (!rec.ok) return rec;
+      await w.put('invoices', rec.value);
+      return rec;
     });
   }
 
@@ -1004,8 +1084,9 @@ export async function openRepo(opts: RepoOptions = {}) {
       const fresh = buildTimeLines(members, inv.grouping, await projectNames(w, inv.clientId));
       const lines: Line[] = [...carryEdits(fresh, inv.lines), ...inv.lines.filter((l) => l.kind === 'charge')];
       const rec = finishInvoice({ ...inv, lines }, w, members);
-      await w.put('invoices', rec);
-      return ok(rec);
+      if (!rec.ok) return rec;
+      await w.put('invoices', rec.value);
+      return rec;
     });
   }
 
@@ -1067,8 +1148,9 @@ export async function openRepo(opts: RepoOptions = {}) {
       next.lines = [...timeLines, ...charges];
       const members = await claimedBy(w, id);
       const rec = finishInvoice(next, w, members);
-      await w.put('invoices', rec);
-      return ok(rec);
+      if (!rec.ok) return rec;
+      await w.put('invoices', rec.value);
+      return rec;
     });
   }
 
@@ -1116,10 +1198,14 @@ export async function openRepo(opts: RepoOptions = {}) {
       const lines = inv.lines.map((l) => (l.kind === 'time' ? { ...l, amount: amountFor(l.hundredths, l.rate) } : l));
       const highest = (await w.meta<number>('highestSequence')) ?? 0;
       const sequence = nextInvoiceSequence(settings.nextSequence, highest);
+      if (sequence > MAX_SEQUENCE)
+        return invalid(`Invoice numbers are used up (the highest is ${MAX_SEQUENCE}). Change the prefix and the next number in Settings.`);
       const number = formatInvoiceNumber(settings.invoicePrefix, sequence, settings.invoicePadding);
+      // Both the live index and the registry, which keeps numbers issued before a restore.
+      const registry = await issuedNumbers(w);
       const clash = await w.tx.objectStore('invoices').index('number').getKey(number);
-      if (clash !== undefined)
-        return invalid(`The number ${number} is already used. Change the prefix or the next number in Settings.`);
+      if (clash !== undefined || registry.includes(number))
+        return invalid(`The number ${number} has already been issued. Change the prefix or the next number in Settings.`);
       const issued = finishInvoice(
         {
           ...inv,
@@ -1132,10 +1218,12 @@ export async function openRepo(opts: RepoOptions = {}) {
         w,
         members,
       );
-      await w.put('invoices', issued);
+      if (!issued.ok) return issued;
+      await w.put('invoices', issued.value);
       await w.setMeta('highestSequence', sequence);
+      await w.setMeta('issuedNumbers', [...registry, number]);
       await w.setMeta('settings', { ...settings, nextSequence: sequence + 1 });
-      return ok(issued);
+      return issued;
     });
   }
 
@@ -1182,7 +1270,7 @@ export async function openRepo(opts: RepoOptions = {}) {
           await w.put('entries', entryRecord({ ...e, invoiceId: draftId, rev: e.rev + 1, updatedAt: w.now }));
         const settings = await w.settings();
         const issueDate = toLocalDate(w.now);
-        draft = finishInvoice(
+        const built = finishInvoice(
           {
             id: draftId,
             rev: 0,
@@ -1205,6 +1293,8 @@ export async function openRepo(opts: RepoOptions = {}) {
           w,
           members,
         );
+        if (!built.ok) return built;
+        draft = built.value;
         await w.put('invoices', draft);
       } else return invalid('Choose what happens to the entries.');
       const voided = invoiceRecord({
@@ -1333,9 +1423,9 @@ export async function openRepo(opts: RepoOptions = {}) {
   // Backup ------------------------------------------------------------------------------------
 
   /** One read transaction over every store. Mark it with markBackedUp after the file is saved. */
-  async function exportBackup(): Promise<{ file: BackupFile; changeCount: number }> {
+  async function exportBackup(): Promise<BackupExport> {
     const tx = db.transaction(ALL_STORES, 'readonly');
-    const [clients, projects, entries, invoices, settings, highestSequence, changeCount] = await Promise.all([
+    const [clients, projects, entries, invoices, settings, highestSequence, changeCount, gen, registry] = await Promise.all([
       tx.objectStore('clients').getAll(),
       tx.objectStore('projects').getAll(),
       tx.objectStore('entries').getAll(),
@@ -1343,6 +1433,8 @@ export async function openRepo(opts: RepoOptions = {}) {
       tx.objectStore('meta').get('settings'),
       tx.objectStore('meta').get('highestSequence'),
       tx.objectStore('meta').get('changeCount'),
+      tx.objectStore('meta').get('generation'),
+      tx.objectStore('meta').get('issuedNumbers'),
     ]);
     return {
       file: {
@@ -1357,24 +1449,38 @@ export async function openRepo(opts: RepoOptions = {}) {
           invoices,
           settings: settings as Settings,
           highestSequence: (highestSequence as number) ?? 0,
+          issuedNumbers: Array.isArray(registry) ? (registry as string[]) : [],
         },
       },
       changeCount: (changeCount as number) ?? 0,
+      generation: gen as string,
     };
   }
 
-  function markBackedUp(changeCountAtExport: number, at?: Ms): R<BackupStatus> {
+  /**
+   * Records that the export described by (changeCount, generation) was saved. The marker only moves
+   * forward, and only within the generation the export was taken in: a late acknowledgement of an older
+   * export changes nothing, and one from before a restore is refused.
+   */
+  function markBackedUp(changeCountAtExport: number, exportGeneration: string, at?: Ms): R<BackupStatus> {
     return write(
       [],
       async (w) => {
         if (!isInt(changeCountAtExport) || changeCountAtExport < 0) return invalid('Invalid change count.');
-        await w.setMeta('lastBackupAt', at ?? w.now);
-        await w.setMeta('changesAtBackup', changeCountAtExport);
-        const cc = (await w.meta<number>('changeCount')) ?? 0;
+        if (exportGeneration !== (await w.meta<string>('generation')))
+          return invalid('That backup was made before a restore. Download a new one.');
+        if (changeCountAtExport > w.changeCount) return invalid('Invalid change count.');
+        const prevCount = (await w.meta<number>('changesAtBackup')) ?? 0;
+        const prevAt = await w.meta<Ms | null>('lastBackupAt');
+        if (changeCountAtExport >= prevCount) {
+          const when = Math.max(prevAt ?? Number.NEGATIVE_INFINITY, at ?? w.now);
+          await w.setMeta('lastBackupAt', when);
+          await w.setMeta('changesAtBackup', changeCountAtExport);
+        }
         return ok({
-          lastBackupAt: at ?? w.now,
-          changeCount: cc,
-          changesSince: cc - changeCountAtExport,
+          lastBackupAt: (await w.meta<Ms | null>('lastBackupAt')) ?? null,
+          changeCount: w.changeCount,
+          changesSince: w.changeCount - ((await w.meta<number>('changesAtBackup')) ?? 0),
           persisted: (await w.meta<boolean | null>('persisted')) ?? null,
         });
       },
@@ -1400,22 +1506,40 @@ export async function openRepo(opts: RepoOptions = {}) {
     const parsed = parseBackup(json);
     if (!parsed.ok) return parsed;
     const tx = db.transaction(['invoices', 'clients', 'meta'], 'readonly');
-    const [invoices, clients, highest] = await Promise.all([
+    const [invoices, clients, highest, changeCount, gen] = await Promise.all([
       tx.objectStore('invoices').getAll(),
       tx.objectStore('clients').getAll(),
       tx.objectStore('meta').get('highestSequence'),
+      tx.objectStore('meta').get('changeCount'),
+      tx.objectStore('meta').get('generation'),
     ]);
-    const preview = buildPreview(parsed.file, { invoices, clients, highestSequence: (highest as number) ?? 0 });
+    const preview = buildPreview(parsed.file, {
+      invoices,
+      clients,
+      highestSequence: (highest as number) ?? 0,
+      changeCount: (changeCount as number) ?? 0,
+      generation: gen as string,
+    });
     return { ok: true, preview, data: parsed.file.data, exportedAt: parsed.file.exportedAt };
   }
 
   /**
-   * Replaces all five stores in one transaction, after validating again. Keeps the invoice counter at
-   * max(file, highest ever issued here + 1), rotates the generation and resets the backup bookkeeping.
+   * Replaces all five stores in one transaction, after validating again. Refused unless the data is
+   * still exactly what the preview was taken against (same generation and change count: otherwise
+   `stale`, and the preview must be taken again). Keeps the invoice counter at max(file, highest ever
+   * issued here + 1) and every invoice number ever issued reserved, rotates the generation and resets
+   * the backup bookkeeping.
    */
-  function restoreBackup(data: BackupData, exportedAt: Ms, expectGeneration: string): R<{ generation: string }> {
+  function restoreBackup(
+    data: BackupData,
+    exportedAt: Ms,
+    expectGeneration: string,
+    expectChangeCount: number,
+  ): R<{ generation: string }> {
     return write(ALL_STORES, async (w) => {
       if (expectGeneration !== generation) return fail({ code: 'generation' });
+      if (w.changeCount !== expectChangeCount)
+        return stale({ changeCount: w.changeCount, message: 'Your data changed since the preview. Check the preview again.' });
       const v = validateBackupData(data);
       if (!v.ok) return invalid(...v.issues);
       const fresh = v.data;
@@ -1433,8 +1557,12 @@ export async function openRepo(opts: RepoOptions = {}) {
       for (const p of fresh.projects) await w.put('projects', p);
       for (const e of fresh.entries) await w.put('entries', e);
       for (const i of fresh.invoices) await w.put('invoices', i);
+      const registry = new Set(await issuedNumbers(w));
+      for (const n of fresh.issuedNumbers ?? []) registry.add(n);
+      for (const i of fresh.invoices) if (i.number !== undefined) registry.add(i.number);
       const nextGen = newGeneration();
-      const cc = ((await w.meta<number>('changeCount')) ?? 0) + 1;
+      const cc = w.changeCount + 1;
+      await w.setMeta('issuedNumbers', [...registry]);
       await w.setMeta('settings', settings);
       await w.setMeta('highestSequence', highest);
       await w.setMeta('generation', nextGen);

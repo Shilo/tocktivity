@@ -2,8 +2,8 @@
 // Every record is rebuilt field by field, so nothing from the file is stored as-is.
 
 import { isLocalDate } from '../domain/dates';
-import { buildInvoiceRecord, nextInvoiceSequence } from '../domain/invoice';
-import { amountFor, computeTotals, isCurrencyCode } from '../domain/money';
+import { buildInvoiceRecord, MAX_SEQUENCE, nextInvoiceSequence, sameIdSet } from '../domain/invoice';
+import { amountFor, checkedTotals, currencyDigits, isCurrencyCode, isMoney } from '../domain/money';
 import { isValidRate } from '../domain/rates';
 import { buildEntryRecord, lastEnd, validateSegments } from '../domain/time';
 import type {
@@ -36,6 +36,12 @@ const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v);
 const isStr = (v: unknown): v is string => typeof v === 'string';
 const isId = (v: unknown): v is string => isStr(v) && v.length > 0 && v.length <= 200;
+/** A dense array of ids: an index loop, because every() skips the holes of a sparse array. */
+function isIdArray(v: unknown): v is string[] {
+  if (!Array.isArray(v)) return false;
+  for (let i = 0; i < v.length; i++) if (!(i in v) || !isId(v[i])) return false;
+  return true;
+}
 
 class Issues {
   list: string[] = [];
@@ -90,7 +96,7 @@ function discount(o: unknown): Discount | null | undefined {
   if (o === null) return null;
   if (!isObj(o)) return undefined;
   if (o.kind === 'percent' && isInt(o.bps) && o.bps >= 0 && o.bps <= 10000) return { kind: 'percent', bps: o.bps };
-  if (o.kind === 'fixed' && isInt(o.amount) && o.amount >= 0) return { kind: 'fixed', amount: o.amount };
+  if (o.kind === 'fixed' && isMoney(o.amount)) return { kind: 'fixed', amount: o.amount };
   return undefined;
 }
 
@@ -150,11 +156,15 @@ function entry(o: unknown, i: number, issues: Issues): TimeEntry | null {
   if (o.invoiceId !== undefined && !isId(o.invoiceId)) return (issues.add(`${where}: invalid invoice link.`), null);
   if (!Array.isArray(o.segments)) return (issues.add(`${where}: missing time spans.`), null);
   const segments: Segment[] = [];
-  for (const s of o.segments) {
-    if (!isObj(s) || !isInt(s.start) || !(s.end === null || isInt(s.end)))
+  for (let k = 0; k < o.segments.length; k++) {
+    const s: unknown = o.segments[k];
+    if (!(k in o.segments) || !isObj(s) || !isInt(s.start) || !(s.end === null || isInt(s.end)))
       return (issues.add(`${where}: invalid time span.`), null);
     segments.push({ start: s.start, end: s.end });
   }
+  const u = o.stopUndo;
+  if (u !== undefined && !(isObj(u) && isInt(u.rev) && isInt(u.at) && typeof u.wasRunning === 'boolean'))
+    return (issues.add(`${where}: invalid undo marker.`), null);
   const active = o.stoppedAt === null;
   const segIssues = validateSegments(segments, { active, now: Number.MAX_SAFE_INTEGER });
   if (segIssues.length) return (issues.add(`${where}: ${segIssues[0]}`), null);
@@ -175,17 +185,18 @@ function entry(o: unknown, i: number, issues: Issues): TimeEntry | null {
     rateSource: o.rateSource as RateSource,
   };
   if (o.invoiceId !== undefined) rec.invoiceId = o.invoiceId;
+  if (isObj(u)) rec.stopUndo = { rev: u.rev as number, at: u.at as number, wasRunning: u.wasRunning as boolean };
   return buildEntryRecord(rec); // startedAt and open are recomputed, never trusted
 }
 
 function line(o: unknown, where: string, issues: Issues): Line | null {
   if (!isObj(o) || !isStr(o.key) || !isStr(o.description)) return (issues.add(`${where}: invalid line.`), null);
   if (o.kind === 'charge') {
-    if (!isInt(o.amount) || o.amount < 0) return (issues.add(`${where}: invalid charge amount.`), null);
+    if (!isMoney(o.amount)) return (issues.add(`${where}: invalid charge amount.`), null);
     return { kind: 'charge', key: o.key, description: o.description, amount: o.amount };
   }
   if (o.kind !== 'time') return (issues.add(`${where}: unknown line kind.`), null);
-  if (!Array.isArray(o.entryIds) || !o.entryIds.every(isId)) return (issues.add(`${where}: invalid entry list.`), null);
+  if (!isIdArray(o.entryIds) || o.entryIds.length === 0) return (issues.add(`${where}: invalid entry list.`), null);
   const { trackedHundredths: t, hundredths: h, rate, amount, edited } = o;
   if (!isInt(t) || t < 0 || !isInt(h) || h < 0 || !isValidRate(rate) || !isInt(amount) || typeof edited !== 'boolean')
     return (issues.add(`${where}: invalid hours, rate or amount.`), null);
@@ -211,13 +222,14 @@ function snapshot(o: unknown, where: string, issues: Issues): InvoiceSnapshot | 
   const b = business(o.business, `${where} (business)`, issues);
   const c = party(o.client, `${where} (client)`, issues);
   if (!b || !c) return null;
-  if (!isCurrencyCode(o.currency) || !isInt(o.currencyDigits) || o.currencyDigits < 0 || o.currencyDigits > 4)
+  if (!isCurrencyCode(o.currency) || o.currencyDigits !== currencyDigits(o.currency))
     return (issues.add(`${where}: invalid currency.`), null);
   if (!isStr(o.locale) || (o.paper !== 'A4' && o.paper !== 'Letter') || !isInt(o.template))
     return (issues.add(`${where}: invalid locale, paper or template.`), null);
-  if (!Array.isArray(o.entryIds) || !o.entryIds.every(isId)) return (issues.add(`${where}: invalid entry list.`), null);
+  if (!isIdArray(o.entryIds)) return (issues.add(`${where}: invalid entry list.`), null);
   return {
     business: b,
+    // (entryIds are compared with the lines by the caller)
     client: c,
     currency: o.currency,
     currencyDigits: o.currencyDigits,
@@ -249,7 +261,9 @@ function invoice(o: unknown, i: number, issues: Issues): Invoice | null {
     if (!l) return null;
     lines.push(l);
   }
-  const totals = computeTotals(lines, d, t);
+  const checked = checkedTotals(lines, d, t);
+  if (!checked.ok) return (issues.add(`${where}: ${checked.issue}`), null);
+  const totals = checked.totals;
   const ft = o.totals;
   if (
     !isObj(ft) ||
@@ -281,10 +295,12 @@ function invoice(o: unknown, i: number, issues: Issues): Invoice | null {
     if (o.number !== undefined || o.sequence !== undefined || o.snapshot !== undefined)
       return (issues.add(`${where}: a draft cannot have a number or snapshot.`), null);
   } else {
-    if (!isStr(o.number) || !o.number || !isInt(o.sequence) || o.sequence < 1)
-      return (issues.add(`${where}: missing number.`), null);
+    if (!isStr(o.number) || !o.number || !isInt(o.sequence) || o.sequence < 1 || o.sequence > MAX_SEQUENCE)
+      return (issues.add(`${where}: missing or invalid number.`), null);
     const s = snapshot(o.snapshot, where, issues);
     if (!s) return null;
+    const lineIds = lines.flatMap((l) => (l.kind === 'time' ? l.entryIds : []));
+    if (!sameIdSet(s.entryIds, lineIds)) return (issues.add(`${where}: the snapshot's entries differ from its lines.`), null);
     rec.number = o.number;
     rec.sequence = o.sequence;
     rec.snapshot = s;
@@ -323,6 +339,7 @@ function settings(o: unknown, issues: Issues): Settings | null {
     o.invoicePadding <= 12 &&
     isInt(o.nextSequence) &&
     o.nextSequence >= 1 &&
+    o.nextSequence <= MAX_SEQUENCE + 1 &&
     isInt(o.dueDays) &&
     o.dueDays >= 0 &&
     dt !== undefined &&
@@ -350,16 +367,32 @@ function settings(o: unknown, issues: Issues): Settings | null {
   };
 }
 
-function list<T>(v: unknown, name: string, issues: Issues, f: (o: unknown, i: number, issues: Issues) => T | null): T[] {
+/**
+ * Every row is either rebuilt or reported with its position; nothing is dropped silently. An index loop,
+ * because forEach skips the holes of a sparse array.
+ */
+function list<T>(
+  v: unknown,
+  name: string,
+  row: string,
+  issues: Issues,
+  f: (o: unknown, i: number, issues: Issues) => T | null,
+): T[] {
   if (!Array.isArray(v)) {
     issues.add(`Missing ${name}.`);
     return [];
   }
   const out: T[] = [];
-  v.forEach((o, i) => {
-    const r = f(o, i, issues);
+  for (let i = 0; i < v.length; i++) {
+    if (!(i in v)) {
+      issues.add(`${row} ${i + 1}: missing.`);
+      continue;
+    }
+    const before = issues.count;
+    const r = f(v[i], i, issues);
     if (r) out.push(r);
-  });
+    else if (issues.count === before) issues.add(`${row} ${i + 1}: not a valid record.`);
+  }
   return out;
 }
 
@@ -379,12 +412,20 @@ function uniqueIds(rows: readonly { id: string }[], name: string, issues: Issues
 export function validateBackupData(data: unknown): { ok: true; data: BackupData } | { ok: false; issues: string[] } {
   const issues = new Issues();
   if (!isObj(data)) return { ok: false, issues: ['The file has no data.'] };
-  const clients = list(data.clients, 'clients', issues, client);
-  const projects = list(data.projects, 'projects', issues, project);
-  const entries = list(data.entries, 'entries', issues, entry);
-  const invoices = list(data.invoices, 'invoices', issues, invoice);
+  const clients = list(data.clients, 'clients', 'Client', issues, client);
+  const projects = list(data.projects, 'projects', 'Project', issues, project);
+  const entries = list(data.entries, 'entries', 'Entry', issues, entry);
+  const invoices = list(data.invoices, 'invoices', 'Invoice', issues, invoice);
   const s = settings(data.settings, issues);
-  if (!isInt(data.highestSequence) || data.highestSequence < 0) issues.add('Invalid highest invoice number.');
+  if (!isInt(data.highestSequence) || data.highestSequence < 0 || data.highestSequence > MAX_SEQUENCE)
+    issues.add('Invalid highest invoice number.');
+  // Optional (files from before it existed load without it): every number ever issued where the file was made.
+  let issuedNumbers: string[] | undefined;
+  if (data.issuedNumbers !== undefined) {
+    const v = data.issuedNumbers;
+    if (!isIdArray(v)) issues.add('Invalid list of issued invoice numbers.');
+    else issuedNumbers = [...new Set(v)];
+  }
   if (issues.count || !s) return { ok: false, issues: issues.list };
 
   uniqueIds(clients, 'clients', issues);
@@ -449,18 +490,21 @@ export function validateBackupData(data: unknown): { ok: true; data: BackupData 
     else if (!inv.lines.some((l) => l.kind === 'time' && l.entryIds.includes(e.id)))
       issues.add(`Entry ${e.id}: its invoice does not list it.`);
   }
+  if (issuedNumbers) {
+    const registered = new Set(issuedNumbers);
+    for (const n of numbers) if (!registered.has(n)) issues.add(`Invoice ${n}: missing from the list of issued numbers.`);
+  }
   if (issues.count) return { ok: false, issues: issues.list };
-  return {
-    ok: true,
-    data: {
-      clients,
-      projects,
-      entries,
-      invoices,
-      settings: s,
-      highestSequence: Math.max(data.highestSequence as number, maxSeq),
-    },
+  const out: BackupData = {
+    clients,
+    projects,
+    entries,
+    invoices,
+    settings: s,
+    highestSequence: Math.max(data.highestSequence as number, maxSeq),
   };
+  if (issuedNumbers) out.issuedNumbers = issuedNumbers;
+  return { ok: true, data: out };
 }
 
 /** Parses a backup file's text and validates it without writing anything. */
@@ -496,7 +540,13 @@ export function backupFileName(exportedAt: number): string {
 /** What a restore of `file` over the current data would do. */
 export function buildPreview(
   file: BackupFile,
-  current: { invoices: readonly Invoice[]; clients: readonly Client[]; highestSequence: number },
+  current: {
+    invoices: readonly Invoice[];
+    clients: readonly Client[];
+    highestSequence: number;
+    changeCount: number;
+    generation: string;
+  },
 ): BackupPreview {
   const d = file.data;
   let last: Invoice | null = null;
@@ -528,5 +578,7 @@ export function buildPreview(
       d.settings.nextSequence,
       Math.max(current.highestSequence, d.highestSequence),
     ),
+    generation: current.generation,
+    changeCount: current.changeCount,
   };
 }

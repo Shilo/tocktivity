@@ -55,6 +55,12 @@ export interface TimeEntry extends Base {
   rateSource: RateSource;
   /** Present only while claimed by a draft or an issued/paid invoice. */
   invoiceId?: Id;
+  /**
+   * Written by stopTimer so the stop can be undone: the rev the stop produced, the repository time of
+   * the stop, and whether the timer was running. Valid only while rev === stopUndo.rev (any later
+   * write drops it).
+   */
+  stopUndo?: { rev: Rev; at: Ms; wasRunning: boolean };
 }
 
 /** task = project + description + rate; project = project + rate; entry = one line per entry. */
@@ -389,6 +395,8 @@ export interface BackupData {
   invoices: Invoice[];
   settings: Settings;
   highestSequence: number;
+  /** Every invoice number ever issued here, kept across restores. Optional: older files lack it. */
+  issuedNumbers?: string[];
 }
 
 export interface BackupFile {
@@ -410,4 +418,14 @@ export interface BackupPreview {
   laterInvoices: { number: string; issueDate: LocalDate; clientName: string }[];
   /** The counter after restore: max(file, highest ever issued here + 1). */
   nextSequenceAfterRestore: number;
+  /** The state the preview was taken against; restoreBackup refuses if either has moved since. */
+  generation: string;
+  changeCount: number;
+}
+
+/** What exportBackup saw, to be handed back to markBackedUp once the file is saved. */
+export interface BackupExport {
+  file: BackupFile;
+  changeCount: number;
+  generation: string;
 }

@@ -4,10 +4,11 @@ import 'fake-indexeddb/auto';
 import { openDB } from 'idb';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 import { manualSpan, toLocalDate } from '../domain/dates';
-import { toInvoiceDocument } from '../domain/invoice';
+import { MAX_SEQUENCE, toInvoiceDocument } from '../domain/invoice';
 import { closedMs, elapsedMs, timerState } from '../domain/time';
 import type { Err, Id, Invoice, Result, TimeEntry } from '../domain/types';
-import { validateBackupData } from './backup';
+import { MAX_MINOR } from '../domain/money';
+import { backupToJson, validateBackupData } from './backup';
 import { openRepo, type ChangeEvent, type Repo, type RepoOptions } from './repo';
 
 declare const process: { env: Record<string, string | undefined> };
@@ -146,27 +147,28 @@ describe('timers', () => {
       const rnd = mulberry32(s);
       let at = T0;
       const id = `t${s}`;
-      val(await repo.startTimer({ id, clientId: 'c1', projectId: 'p2', at }));
+      let rev = val(await repo.startTimer({ id, clientId: 'c1', projectId: 'p2', at })).rev;
       const model = new Model(at);
       for (let k = 0; k < 25; k++) {
         at += rnd() < 0.25 ? -Math.floor(rnd() * 10 * MIN) : Math.floor(rnd() * 30 * MIN);
         const op = rnd();
         let r: Result<TimeEntry>;
         if (op < 0.4) {
-          r = await repo.pauseTimer(id, at);
+          r = await repo.pauseTimer(id, rev, at);
           model.pause(at);
         } else if (op < 0.85) {
-          r = await repo.resumeTimer(id, at);
+          r = await repo.resumeTimer(id, rev, at);
           if (model.state === 'stopped') {
             expect(err(r).code).toBe('invalid');
             continue;
           }
           model.resume(at);
         } else {
-          r = await repo.stopTimer(id, at);
+          r = await repo.stopTimer(id, rev, at);
           model.stop(at);
         }
         const e = val(r);
+        rev = e.rev;
         checkSegments(e);
         expect(timerState(e)).toBe(model.state);
         expect(e.segments.length).toBe(model.segs);
@@ -178,7 +180,7 @@ describe('timers', () => {
     }
   });
 
-  test('prop_commands_idempotent: a command applied twice equals applying it once', async () => {
+  test('prop_commands_idempotent: a repeat at the new rev is a no-op; a repeat at the old rev is stale', async () => {
     const { repo } = await fresh();
     await seed(repo);
     const cmds = ['pause', 'resume', 'stop'] as const;
@@ -189,17 +191,21 @@ describe('timers', () => {
       val(await repo.startTimer({ id, clientId: 'c1', projectId: null, at }));
       for (let k = 0; k < 4; k++) {
         at += Math.floor(rnd() * 20 * MIN);
-        await (rnd() < 0.5 ? repo.pauseTimer(id, at) : repo.resumeTimer(id, at));
+        const r = (await repo.getEntry(id))!.rev;
+        await (rnd() < 0.5 ? repo.pauseTimer(id, r, at) : repo.resumeTimer(id, r, at));
       }
       const cmd = cmds[Math.floor(rnd() * 3)]!;
       at += Math.floor(rnd() * 10 * MIN);
-      const run = (t: number) =>
-        cmd === 'pause' ? repo.pauseTimer(id, t) : cmd === 'resume' ? repo.resumeTimer(id, t) : repo.stopTimer(id, t);
-      const once = val(await run(at));
+      const run = (rev: number, t: number) =>
+        cmd === 'pause' ? repo.pauseTimer(id, rev, t) : cmd === 'resume' ? repo.resumeTimer(id, rev, t) : repo.stopTimer(id, rev, t);
+      const r0 = (await repo.getEntry(id))!.rev;
+      const once = val(await run(r0, at));
       const before = await repo.backupStatus();
-      const twice = val(await run(at + MIN));
+      const twice = val(await run(once.rev, at + MIN));
       expect(twice).toEqual(once);
       expect((await repo.backupStatus()).changeCount).toBe(before.changeCount);
+      if (once.rev !== r0) expect(err(await run(r0, at + MIN)).code).toBe('stale');
+      expect(await repo.getEntry(id)).toEqual(once);
     }
   });
 
@@ -220,8 +226,8 @@ describe('timers', () => {
     const { repo } = await fresh();
     await seed(repo);
     val(await repo.startTimer({ id: 't', clientId: 'c1', projectId: null, at: T0 }));
-    val(await repo.pauseTimer('t', T0 + 60 * MIN));
-    const e = val(await repo.resumeTimer('t', T0 + 58 * MIN));
+    val(await repo.pauseTimer('t', 1, T0 + 60 * MIN));
+    const e = val(await repo.resumeTimer('t', 2, T0 + 58 * MIN));
     expect(e.segments).toEqual([
       { start: T0, end: T0 + 60 * MIN },
       { start: T0 + 60 * MIN, end: null },
@@ -232,8 +238,8 @@ describe('timers', () => {
     const { repo } = await fresh();
     await seed(repo);
     val(await repo.startTimer({ id: 't', clientId: 'c1', projectId: null, at: T0 }));
-    val(await repo.pauseTimer('t', T0 + 30 * MIN));
-    const e = val(await repo.stopTimer('t', T0 + 5 * MIN));
+    val(await repo.pauseTimer('t', 1, T0 + 30 * MIN));
+    const e = val(await repo.stopTimer('t', 2, T0 + 5 * MIN));
     expect(closedMs(e.segments)).toBe(30 * MIN);
     expect(e.stoppedAt).toBe(T0 + 30 * MIN);
     expect('open' in e).toBe(false);
@@ -279,12 +285,14 @@ describe('timers', () => {
     const { repo } = await fresh();
     await seed(repo);
     val(await repo.startTimer({ id: 'r', clientId: 'c1', projectId: null, at: T0 }));
-    const stopped = val(await repo.stopTimer('r', T0 + H));
+    const stopped = val(await repo.stopTimer('r', 1, T0 + H));
     const reopened = val(await repo.reopenTimer('r', stopped.rev, true));
-    expect(reopened.segments).toEqual([{ start: T0, end: null }]);
+    // Same elapsed time; the stop instant stays as a floor between two touching spans.
+    expect(reopened.segments).toEqual([{ start: T0, end: T0 + H }, { start: T0 + H, end: null }]);
     expect(reopened.open).toBe(1);
-    val(await repo.pauseTimer('r', T0 + 2 * H));
-    const s2 = val(await repo.stopTimer('r', T0 + 3 * H));
+    expect('stopUndo' in reopened).toBe(false);
+    const paused = val(await repo.pauseTimer('r', reopened.rev, T0 + 2 * H));
+    const s2 = val(await repo.stopTimer('r', paused.rev, T0 + 3 * H));
     expect(err(await repo.reopenTimer('r', s2.rev - 1, false)).code).toBe('stale');
     const p = val(await repo.reopenTimer('r', s2.rev, false));
     expect(timerState(p)).toBe('paused');
@@ -295,11 +303,11 @@ describe('timers', () => {
     const { repo } = await fresh();
     await seed(repo);
     val(await repo.startTimer({ id: 'x', clientId: 'c1', projectId: null, at: T0 }));
-    val(await repo.discardTimer('x'));
+    val(await repo.discardTimer('x', 1));
     expect(await repo.getEntry('x')).toBeUndefined();
-    expect(err(await repo.discardTimer('x')).code).toBe('not-found');
+    expect(err(await repo.discardTimer('x', 1)).code).toBe('not-found');
     const m = await manual(repo, {});
-    expect(err(await repo.discardTimer(m.id)).code).toBe('invalid');
+    expect(err(await repo.discardTimer(m.id, m.rev)).code).toBe('invalid');
   });
 });
 
@@ -314,7 +322,7 @@ describe('entries', () => {
     let e = val(await repo.updateEntry('t', 1, { segments: [{ start: T0 + H, end: null }] })); // started 20 min late
     expect(e.startedAt).toBe(T0 + H);
     expect(e.open).toBe(1);
-    e = val(await repo.stopTimer('t', T0 + 3 * H));
+    e = val(await repo.stopTimer('t', e.rev, T0 + 3 * H));
     expect(await repo.listActive()).toHaveLength(0);
     e = val(
       await repo.updateEntry('t', e.rev, {
@@ -456,7 +464,7 @@ describe('entries', () => {
 // ---------------------------------------------------------------------------
 
 describe('races between two connections', () => {
-  test('race_stop_stop_two_connections: exactly one stoppedAt', async () => {
+  test('race_stop_stop_two_connections: exactly one stoppedAt; the later stop, based on the old rev, is stale', async () => {
     const { repo: a, name } = await fresh();
     await seed(a);
     const b = await connect(name);
@@ -465,10 +473,11 @@ describe('races between two connections', () => {
       val(await a.startTimer({ id, clientId: 'c1', projectId: null, at: T0 }));
       const first = i % 2 === 0 ? a : b;
       const second = first === a ? b : a;
-      const [x, y] = await Promise.all([first.stopTimer(id, T0 + H), second.stopTimer(id, T0 + 2 * H)]);
+      const [x, y] = await Promise.all([first.stopTimer(id, 1, T0 + H), second.stopTimer(id, 1, T0 + 2 * H)]);
       expect(val(x).stoppedAt).toBe(T0 + H);
-      expect(val(y)).toEqual(val(x));
-      expect((await a.getEntry(id))!.rev).toBe(2);
+      const e = err(y);
+      expect(e.code === 'stale' && e.current).toEqual(val(x));
+      expect(await a.getEntry(id)).toEqual(val(x));
     }
   });
 
@@ -477,9 +486,10 @@ describe('races between two connections', () => {
     await seed(a);
     const b = await connect(name);
     val(await a.startTimer({ id: 'r', clientId: 'c1', projectId: null, at: T0 }));
-    val(await a.pauseTimer('r', T0 + H));
-    const [x, y] = await Promise.all([a.resumeTimer('r', T0 + 2 * H), b.resumeTimer('r', T0 + 2 * H + 5)]);
-    expect(val(y)).toEqual(val(x));
+    const paused = val(await a.pauseTimer('r', 1, T0 + H));
+    const [x, y] = await Promise.all([a.resumeTimer('r', paused.rev, T0 + 2 * H), b.resumeTimer('r', paused.rev, T0 + 2 * H + 5)]);
+    val(x);
+    expect(err(y).code).toBe('stale');
     const e = (await a.getEntry('r'))!;
     expect(e.segments).toEqual([
       { start: T0, end: T0 + H },
@@ -487,7 +497,7 @@ describe('races between two connections', () => {
     ]);
   });
 
-  test('race_pause_vs_stop: valid either way and a stale Pause never reopens', async () => {
+  test('race_pause_vs_stop: the first command wins, the other is stale, and nothing reopens', async () => {
     const { repo: a, name } = await fresh();
     await seed(a);
     const b = await connect(name);
@@ -495,17 +505,17 @@ describe('races between two connections', () => {
       const id = `ps${i}`;
       val(await a.startTimer({ id, clientId: 'c1', projectId: null, at: T0 }));
       const pauseFirst = i % 2 === 0;
-      const pause = () => a.pauseTimer(id, T0 + H);
-      const stop = () => b.stopTimer(id, T0 + H + 30 * MIN);
+      const pause = () => a.pauseTimer(id, 1, T0 + H);
+      const stop = () => b.stopTimer(id, 1, T0 + H + 30 * MIN);
       const [r1, r2] = pauseFirst ? await Promise.all([pause(), stop()]) : await Promise.all([stop(), pause()]);
       val(r1);
-      val(r2);
+      expect(err(r2).code).toBe('stale');
       const e = (await a.getEntry(id))!;
       checkSegments(e);
-      expect(timerState(e)).toBe('stopped');
+      expect(timerState(e)).toBe(pauseFirst ? 'paused' : 'stopped');
       if (pauseFirst) {
         expect(closedMs(e.segments)).toBe(H);
-        expect(e.stoppedAt).toBe(T0 + H + 30 * MIN);
+        expect(e.stoppedAt).toBeNull();
       } else {
         expect(closedMs(e.segments)).toBe(H + 30 * MIN);
         expect(e.stoppedAt).toBe(T0 + H + 30 * MIN);
@@ -572,7 +582,7 @@ describe('failures', () => {
 
   test('expected failures resolve with an error code instead of throwing', async () => {
     const { repo } = await fresh();
-    expect(err(await repo.pauseTimer('missing', T0)).code).toBe('not-found');
+    expect(err(await repo.pauseTimer('missing', 1, T0)).code).toBe('not-found');
     expect(err(await repo.saveClient({ id: 'x', name: '   ' }, null)).code).toBe('invalid');
     expect(err(await repo.updateEntry('missing', 1, {})).code).toBe('not-found');
   });
@@ -589,11 +599,11 @@ describe('invoices', () => {
     const claimed = (await repo.getEntry(e.id))!;
     expect(claimed.invoiceId).toBe('d');
     const mutators: [string, () => Promise<Result<unknown>>][] = [
-      ['pauseTimer', () => repo.pauseTimer(e.id, now)],
-      ['resumeTimer', () => repo.resumeTimer(e.id, now)],
-      ['stopTimer', () => repo.stopTimer(e.id, now)],
+      ['pauseTimer', () => repo.pauseTimer(e.id, claimed.rev, now)],
+      ['resumeTimer', () => repo.resumeTimer(e.id, claimed.rev, now)],
+      ['stopTimer', () => repo.stopTimer(e.id, claimed.rev, now)],
       ['reopenTimer', () => repo.reopenTimer(e.id, claimed.rev, true)],
-      ['discardTimer', () => repo.discardTimer(e.id)],
+      ['discardTimer', () => repo.discardTimer(e.id, claimed.rev)],
       ['updateEntry description', () => repo.updateEntry(e.id, claimed.rev, { description: 'x' })],
       ['updateEntry billable', () => repo.updateEntry(e.id, claimed.rev, { billable: false })],
       ['updateEntry rate', () => repo.updateEntry(e.id, claimed.rev, { rate: 1 })],
@@ -618,7 +628,7 @@ describe('invoices', () => {
     await seed(repo);
     val(await repo.startTimer({ id: 'running', clientId: 'c1', projectId: 'p1', at: T0 }));
     val(await repo.startTimer({ id: 'paused', clientId: 'c1', projectId: 'p1', at: T0 }));
-    val(await repo.pauseTimer('paused', T0 + H));
+    val(await repo.pauseTimer('paused', 1, T0 + H));
     const unbillable = await manual(repo, { billable: false });
     const other = await manual(repo, { clientId: 'c2', projectId: 'p3' });
     const zero = await manual(repo, { minutes: 0 });
@@ -1052,12 +1062,217 @@ describe('notifications and bookkeeping', () => {
     val(await repo.saveClient({ id: 'c', name: 'A' }, null));
     await repo.saveClient({ id: 'x', name: '' }, null); // rejected: not counted
     val(await repo.saveClient({ id: 'c', name: 'A' }, null)); // idempotent: nothing written, not counted
-    const { changeCount } = await repo.exportBackup();
+    const { changeCount, generation } = await repo.exportBackup();
     expect(changeCount).toBe(1);
     val(await repo.saveClient({ id: 'd', name: 'B' }, null));
-    const st = val(await repo.markBackedUp(changeCount, T0));
+    const st = val(await repo.markBackedUp(changeCount, generation, T0));
     expect(st).toMatchObject({ lastBackupAt: T0, changeCount: 2, changesSince: 1 });
     val(await repo.setPersisted(true));
     expect(await repo.backupStatus()).toEqual({ lastBackupAt: T0, changeCount: 2, changesSince: 1, persisted: true });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Findings of the adversarial review in docs/reviews/data-layer-gpt.md, each first written to fail.
+
+describe('review fixes', () => {
+  async function previewOf(repo: Repo, json: string) {
+    const p = await repo.previewRestore(json);
+    if (!p.ok) throw new Error(p.issues.join('\n'));
+    return p;
+  }
+
+  test('restore_refused_when_data_changed_since_preview', async () => {
+    const { repo: a, name } = await fresh();
+    await seed(a);
+    const e = await manual(a, {});
+    const d = val(await a.createDraft({ id: 'D', clientId: 'c1', entryIds: [e.id], grouping: 'task' }));
+    const b = await connect(name);
+    const json = backupToJson((await b.exportBackup()).file);
+    const p = await previewOf(b, json);
+    val(await a.issueInvoice('D', d.rev)); // another tab issues and sends D after the preview
+    const r = err(await b.restoreBackup(p.data, p.exportedAt, p.preview.generation, p.preview.changeCount));
+    expect(r.code).toBe('stale');
+    expect((await b.getInvoice('D'))!.status).toBe('issued');
+    const again = await previewOf(b, json);
+    expect(again.preview.laterInvoices.map((i) => i.number)).toEqual(['INV-0001']);
+    val(await b.restoreBackup(again.data, again.exportedAt, again.preview.generation, again.preview.changeCount));
+    const D = (await b.getInvoice('D'))!;
+    expect(val(await b.issueInvoice('D', D.rev)).number).toBe('INV-0002');
+  });
+
+  test('queued_write_behind_restore_is_refused', async () => {
+    const { repo } = await fresh();
+    await seed(repo);
+    const e = await manual(repo, {});
+    const p = await previewOf(repo, backupToJson((await repo.exportBackup()).file));
+    const restoring = repo.restoreBackup(p.data, p.exportedAt, p.preview.generation, p.preview.changeCount);
+    const queued = repo.deleteEntry(e.id, e.rev); // submitted before the restore committed
+    val(await restoring);
+    expect(err(await queued).code).toBe('generation');
+    expect(await repo.getEntry(e.id)).toEqual(e);
+    val(await repo.updateEntry(e.id, e.rev, { description: 'after the restore' })); // new commands work
+  });
+
+  test('stale_timer_commands_are_refused', async () => {
+    const { repo: a, name } = await fresh();
+    await seed(a);
+    const b = await connect(name);
+    val(await a.startTimer({ id: 't', clientId: 'c1', projectId: null, at: T0 })); // tab A sees rev 1
+    val(await b.pauseTimer('t', 1, T0 + H));
+    const resumed = val(await b.resumeTimer('t', 2, T0 + 2 * H));
+    expect(err(await a.discardTimer('t', 1)).code).toBe('stale');
+    expect(err(await a.stopTimer('t', 1, T0 + 90 * MIN)).code).toBe('stale');
+    expect(err(await a.pauseTimer('t', 1, T0 + 90 * MIN)).code).toBe('stale');
+    expect(err(await a.resumeTimer('t', 1, T0 + 90 * MIN)).code).toBe('stale');
+    expect(await a.getEntry('t')).toEqual(resumed);
+    const paused = val(await a.pauseTimer('t', resumed.rev, T0 + 3 * H));
+    expect(val(await a.pauseTimer('t', paused.rev, T0 + 4 * H))).toEqual(paused); // exact repeat: no-op
+    expect(err(await a.pauseTimer('t', resumed.rev, T0 + 4 * H)).code).toBe('stale');
+  });
+
+  test('reopen_is_only_a_recent_undo_of_stop', async () => {
+    const { repo } = await fresh();
+    await seed(repo);
+    const m = await manual(repo, {});
+    expect(err(await repo.reopenTimer(m.id, m.rev, true)).code).toBe('invalid');
+    expect(err(await repo.reopenTimer(m.id, m.rev, false)).code).toBe('invalid');
+    expect((await repo.getEntry(m.id))!.stoppedAt).not.toBeNull();
+
+    val(await repo.startTimer({ id: 'late', clientId: 'c1', projectId: null, at: T0 }));
+    const s1 = val(await repo.stopTimer('late', 1, T0 + H));
+    now += 2 * MIN + 1;
+    expect(err(await repo.reopenTimer('late', s1.rev, true)).code).toBe('invalid');
+
+    val(await repo.startTimer({ id: 'edited', clientId: 'c1', projectId: null, at: T0 }));
+    const s2 = val(await repo.stopTimer('edited', 1, T0 + H));
+    const ed = val(await repo.updateEntry('edited', s2.rev, { description: 'renamed' }));
+    expect(err(await repo.reopenTimer('edited', s2.rev, true)).code).toBe('stale');
+    expect(err(await repo.reopenTimer('edited', ed.rev, true)).code).toBe('invalid');
+
+    val(await repo.startTimer({ id: 'w', clientId: 'c1', projectId: null, at: T0 }));
+    const s3 = val(await repo.stopTimer('w', 1, T0 + H));
+    expect(err(await repo.reopenTimer('w', s3.rev, false)).code).toBe('invalid'); // it was running
+    val(await repo.reopenTimer('w', s3.rev, true));
+  });
+
+  test('undo_after_clock_rollback_keeps_stopped_time', async () => {
+    const { repo } = await fresh();
+    await seed(repo);
+    now = T0 + H;
+    val(await repo.startTimer({ id: 't', clientId: 'c1', projectId: null, at: T0 }));
+    const s = val(await repo.stopTimer('t', 1, T0 + H));
+    const r = val(await repo.reopenTimer('t', s.rev, true));
+    now = T0 + 10 * MIN; // the clock steps back 50 minutes
+    const s2 = val(await repo.stopTimer('t', r.rev, now));
+    expect(closedMs(s2.segments)).toBe(H);
+  });
+
+  test('issued_numbers_stay_reserved_across_restore', async () => {
+    const { repo } = await fresh();
+    await seed(repo);
+    val(await repo.saveSettings({ invoicePrefix: 'INV-1', invoicePadding: 0 }));
+    const e = await manual(repo, {});
+    const old = backupToJson((await repo.exportBackup()).file); // before anything was issued
+    const d = val(await repo.createDraft({ id: 'd', clientId: 'c1', entryIds: [e.id], grouping: 'task' }));
+    expect(val(await repo.issueInvoice('d', d.rev)).number).toBe('INV-11');
+    // The file's own registry counts too (it can hold numbers its invoices no longer show).
+    const oldFile = JSON.parse(old) as { data: { issuedNumbers: string[] } };
+    oldFile.data.issuedNumbers = ['X-7'];
+    const p = await previewOf(repo, JSON.stringify(oldFile));
+    val(await repo.restoreBackup(p.data, p.exportedAt, p.preview.generation, p.preview.changeCount));
+    expect((await repo.exportBackup()).file.data.issuedNumbers!.sort()).toEqual(['INV-11', 'X-7']);
+    val(await repo.saveSettings({ invoicePrefix: 'INV-' }));
+    val(await repo.setNextSequence(11));
+    const d2 = val(await repo.createDraft({ id: 'd2', clientId: 'c1', entryIds: [e.id], grouping: 'task' }));
+    const r = err(await repo.issueInvoice('d2', d2.rev));
+    expect(r.code === 'invalid' && r.issues.join()).toContain('INV-11');
+    expect((await repo.getInvoice('d2'))!.status).toBe('draft');
+  });
+
+  test('issued_numbers_registry_is_seeded_on_open', async () => {
+    const { repo, name } = await fresh();
+    await seed(repo);
+    const e = await manual(repo, {});
+    const d = val(await repo.createDraft({ id: 'd', clientId: 'c1', entryIds: [e.id], grouping: 'task' }));
+    val(await repo.issueInvoice('d', d.rev));
+    repo.close();
+    open.splice(open.indexOf(repo), 1);
+    const raw = await openDB(name);
+    await raw.delete('meta', 'issuedNumbers'); // a database from before the registry existed
+    raw.close();
+    const again = await connect(name);
+    expect((await again.exportBackup()).file.data.issuedNumbers).toEqual(['INV-0001']);
+  });
+
+  test('money_overflow_refused_before_write', async () => {
+    const { repo } = await fresh();
+    await seed(repo);
+    const e = await manual(repo, {});
+    const d = val(await repo.createDraft({ id: 'd', clientId: 'c1', entryIds: [e.id], grouping: 'task' }));
+    const big = err(await repo.updateDraft('d', d.rev, { charges: [{ description: 'x', amount: Number.MAX_SAFE_INTEGER }] }));
+    expect(big.code).toBe('invalid');
+    const atCap = err(
+      await repo.updateDraft('d', d.rev, { charges: [{ description: 'x', amount: MAX_MINOR }], tax: { label: 'VAT', bps: 2000 } }),
+    );
+    expect(atCap.code).toBe('invalid'); // the line fits, the total with tax does not
+    const key = d.lines[0]!.key;
+    expect(err(await repo.updateDraft('d', d.rev, { lineEdits: [{ key, hundredths: 100_000_000_000 }] })).code).toBe('invalid');
+    expect(await repo.getInvoice('d')).toEqual(d);
+  });
+
+  test('currency_rescale_past_cap_refused_naming_record', async () => {
+    const { repo } = await fresh();
+    val(await repo.saveClient({ id: 'c', name: 'Acme', rate: MAX_MINOR }, null));
+    val(await repo.saveProject({ id: 'p', clientId: 'c', name: 'Web', rate: MAX_MINOR }, null));
+    const r = err(await repo.saveSettings({ currency: 'KWD' }));
+    expect(r.code === 'invalid' && r.issues.join(' ')).toMatch(/Acme.*Web|Web.*Acme/);
+    expect((await repo.getSettings()).currency).toBe('GBP');
+    expect((await repo.listClients())[0]!.rate).toBe(MAX_MINOR);
+  });
+
+  test('sequence_cap_refuses_numbers_past_999999999', async () => {
+    const { repo } = await fresh();
+    await seed(repo);
+    expect(err(await repo.setNextSequence(MAX_SEQUENCE + 1)).code).toBe('invalid');
+    val(await repo.setNextSequence(MAX_SEQUENCE));
+    const e1 = await manual(repo, {});
+    const d1 = val(await repo.createDraft({ id: 'd1', clientId: 'c1', entryIds: [e1.id], grouping: 'task' }));
+    expect(val(await repo.issueInvoice('d1', d1.rev)).number).toBe('INV-999999999');
+    const e2 = await manual(repo, {});
+    const d2 = val(await repo.createDraft({ id: 'd2', clientId: 'c1', entryIds: [e2.id], grouping: 'task' }));
+    expect(err(await repo.issueInvoice('d2', d2.rev)).code).toBe('invalid');
+    const json = backupToJson((await repo.exportBackup()).file);
+    expect((await repo.previewRestore(json)).ok).toBe(true); // the exhausted counter still restores
+  });
+
+  test('sparse_segments_rejected', async () => {
+    const { repo } = await fresh();
+    await seed(repo);
+    const e = await manual(repo, { start: T0 });
+    const holey = [{ start: T0, end: T0 + MIN }];
+    holey[2] = { start: T0 + 2 * MIN, end: T0 + 3 * MIN };
+    expect(err(await repo.updateEntry(e.id, e.rev, { segments: holey })).code).toBe('invalid');
+    expect(await repo.getEntry(e.id)).toEqual(e);
+  });
+
+  test('markBackedUp_only_moves_forward_within_its_generation', async () => {
+    const { repo } = await fresh();
+    val(await repo.saveClient({ id: 'c', name: 'A' }, null));
+    const first = await repo.exportBackup();
+    val(await repo.saveClient({ id: 'd', name: 'B' }, null));
+    const second = await repo.exportBackup();
+    now += MIN;
+    val(await repo.markBackedUp(second.changeCount, second.generation));
+    const after = await repo.backupStatus();
+    expect(after.changesSince).toBe(0);
+    val(await repo.markBackedUp(first.changeCount, first.generation, now + H)); // a late acknowledgement
+    expect(await repo.backupStatus()).toEqual(after);
+    const p = await previewOf(repo, backupToJson(first.file));
+    val(await repo.restoreBackup(p.data, p.exportedAt, p.preview.generation, p.preview.changeCount));
+    const restored = await repo.backupStatus();
+    expect(err(await repo.markBackedUp(second.changeCount + 5, second.generation)).code).toBe('invalid');
+    expect(err(await repo.markBackedUp(restored.changeCount, 'another-generation')).code).toBe('invalid');
+    expect(await repo.backupStatus()).toEqual(restored);
   });
 });

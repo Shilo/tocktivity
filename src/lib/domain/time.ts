@@ -94,14 +94,18 @@ export function stopShape(e: TimerShape, at: Ms): Transition {
   return { kind: 'next', value: { segments: segs, stoppedAt: le === null ? at : Math.max(at, le) } };
 }
 
-/** Undo of Stop: clear stoppedAt; when it was running, reopen the last segment. */
+/**
+ * Undo of Stop: clear stoppedAt; when it was running, continue from the stop instant with a new open
+ * segment. The elapsed time is the same as before the stop, and the stopped span keeps its end as a
+ * floor, so a later stop at a rolled-back clock cannot shorten it.
+ */
 export function reopenShape(e: TimerShape, wasRunning: boolean): Transition {
   if (e.stoppedAt === null) return { kind: 'invalid', issue: 'The entry is not stopped.' };
   const segs = copySegments(e.segments);
   if (wasRunning) {
     const last = segs[segs.length - 1];
-    if (!last) return { kind: 'invalid', issue: 'The entry has no segment.' };
-    last.end = null;
+    if (!last || last.end === null) return { kind: 'invalid', issue: 'The entry has no closed span.' };
+    segs.push({ start: last.end, end: null });
   }
   return { kind: 'next', value: { segments: segs, stoppedAt: null } };
 }
@@ -131,6 +135,9 @@ export function buildEntryRecord(e: Omit<TimeEntry, 'startedAt' | 'open'>): Time
   };
   if (e.stoppedAt === null) rec.open = 1;
   if (e.invoiceId !== undefined) rec.invoiceId = e.invoiceId;
+  // The undo marker belongs to one rev: any later write (which bumps rev) drops it.
+  const u = e.stopUndo;
+  if (u && u.rev === e.rev && e.stoppedAt !== null) rec.stopUndo = { rev: u.rev, at: u.at, wasRunning: u.wasRunning };
   return rec;
 }
 
@@ -146,11 +153,14 @@ export function validateSegments(segments: readonly Segment[], opts: { active: b
   const issues: string[] = [];
   if (!Array.isArray(segments) || segments.length === 0) return ['An entry needs at least one time span.'];
   let prevEnd: number | null = null;
-  segments.forEach((s, i) => {
+  // An index loop, not forEach: a sparse array's holes must be reported, not skipped.
+  for (let i = 0; i < segments.length; i++) {
+    const s = segments[i];
     const n = i + 1;
-    if (!s || !Number.isSafeInteger(s.start) || (s.end !== null && !Number.isSafeInteger(s.end))) {
+    if (!s || typeof s !== 'object' || !Number.isSafeInteger(s.start) || (s.end !== null && !Number.isSafeInteger(s.end))) {
       issues.push(`Span ${n} has an invalid time.`);
-      return;
+      prevEnd = null; // already invalid; do not compare the next span against it
+      continue;
     }
     if (s.end === null) {
       if (i !== segments.length - 1) issues.push(`Only the last span may be open (span ${n}).`);
@@ -162,7 +172,7 @@ export function validateSegments(segments: readonly Segment[], opts: { active: b
     if (s.start > opts.now) issues.push(`Span ${n} starts in the future.`);
     if (prevEnd !== null && s.start < prevEnd) issues.push(`Span ${n} overlaps the span before it.`);
     prevEnd = s.end ?? Number.POSITIVE_INFINITY;
-  });
+  }
   return issues;
 }
 

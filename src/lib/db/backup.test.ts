@@ -121,6 +121,25 @@ describe('export and parse', () => {
       ['a draft with a number', (d) => void (d.invoices.find((i) => i.id === 'draft')!.number = 'INV-0099')],
       ['an active timer on an invoice', (d) => void (d.entries.find((e) => e.id === 'run')!.invoiceId = 'draft')],
       ['bad settings', (d) => void ((d.settings as unknown as Record<string, unknown>).currency = 'nope')],
+      // Review fixes (docs/reviews/data-layer-gpt.md)
+      ['a null row', (d) => void d.entries.push(null as never)],
+      ['a time line with no entries', (d) => {
+        const inv = d.invoices.find((i) => i.id === 'draft')!;
+        const l = inv.lines[0]!;
+        if (l.kind === 'time') l.entryIds = [];
+        for (const e of d.entries) if (e.invoiceId === 'draft') delete e.invoiceId; // only the empty line is wrong
+      }],
+      ['a snapshot whose entries differ from its lines', (d) => void d.invoices.find((i) => i.id === 'inv1')!.snapshot!.entryIds.push('e999')],
+      ['currency digits that do not match the currency', (d) => void (d.invoices.find((i) => i.id === 'inv1')!.snapshot!.currencyDigits = 0)],
+      ['a charge past the money cap', (d) => {
+        const inv = d.invoices.find((i) => i.id === 'fix')!;
+        inv.lines.push({ kind: 'charge', key: 'charge:x', description: 'x', amount: Number.MAX_SAFE_INTEGER });
+        inv.totals = { subtotal: Number.MAX_SAFE_INTEGER, discount: 0, tax: 0, total: Number.MAX_SAFE_INTEGER };
+      }],
+      ['a sequence past 999,999,999', (d) => void (d.invoices.find((i) => i.id === 'inv1')!.sequence = 1_000_000_000)],
+      ['a client rate past the cap', (d) => void (d.clients[0]!.rate = 1e13)],
+      ['an issued-number registry that is not a list of strings', (d) => void (d.issuedNumbers = [1 as never])],
+      ['an issued number missing from the registry', (d) => void (d.issuedNumbers = [])],
     ];
     test.each(broken)('%s', (_name, mutate) => {
       const copy = JSON.parse(JSON.stringify(base)) as BackupFile;
@@ -129,6 +148,36 @@ describe('export and parse', () => {
       expect(r.ok).toBe(false);
       expect(validateBackupData(copy.data).ok).toBe(false);
     });
+  });
+
+  test('every rejected row is an indexed issue, holes included, and nothing is dropped', async () => {
+    const { repo } = await populated();
+    const { file } = await repo.exportBackup();
+    const copy = JSON.parse(JSON.stringify(file)) as BackupFile;
+    copy.data.entries.push(null as never);
+    const r = validateBackupData(copy.data);
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.issues.join('\n')).toMatch(/Entry 7/);
+    const holes = JSON.parse(JSON.stringify(file)) as BackupFile;
+    holes.data.clients = [holes.data.clients[0]!, , holes.data.clients[1]!] as never; // eslint-disable-line no-sparse-arrays
+    const h = validateBackupData(holes.data);
+    expect(!h.ok && h.issues.join('\n')).toMatch(/Client 2: missing/);
+    const seg = JSON.parse(JSON.stringify(file)) as BackupFile;
+    const e = seg.data.entries.find((x) => x.stoppedAt !== null)!;
+    const s0 = e.segments[0]!;
+    e.segments = [];
+    e.segments[1] = s0;
+    expect(validateBackupData(seg.data).ok).toBe(false);
+  });
+
+  test('a file from before the issued-number registry still loads', async () => {
+    const { repo } = await populated();
+    const { file } = await repo.exportBackup();
+    expect(file.data.issuedNumbers).toEqual(['INV-0001', 'INV-0002', 'INV-0003']);
+    const copy = JSON.parse(JSON.stringify(file)) as BackupFile;
+    delete copy.data.issuedNumbers;
+    const r = parseBackup(JSON.stringify(copy));
+    expect(r.ok).toBe(true);
   });
 
   test('startedAt and open are recomputed rather than trusted', async () => {
@@ -155,9 +204,9 @@ describe('restore', () => {
     const json = backupToJson((await b.exportBackup()).file);
     const p = await b.previewRestore(json);
     if (!p.ok) throw new Error(p.issues.join());
-    expect(err(await b.restoreBackup(p.data, p.exportedAt, 'not-the-generation'))).toBe('generation');
+    expect(err(await b.restoreBackup(p.data, p.exportedAt, 'not-the-generation', p.preview.changeCount))).toBe('generation');
     const before = a.generation;
-    val(await b.restoreBackup(p.data, p.exportedAt, b.generation));
+    val(await b.restoreBackup(p.data, p.exportedAt, p.preview.generation, p.preview.changeCount));
     expect(b.generation).not.toBe(before);
     // Tab A booted with the old generation: every write is refused, and it can tell it must reload.
     expect(err(await a.startTimer({ id: 'late', clientId: 'c1', projectId: null, at: now }))).toBe('generation');
@@ -193,7 +242,7 @@ describe('restore', () => {
     expect(p.preview.nextSequenceAfterRestore).toBe(4);
     expect(p.preview.counts).toMatchObject({ clients: 1, invoices: 1, entries: 2, activeTimers: 0 });
 
-    val(await repo.restoreBackup(p.data, p.exportedAt, repo.generation));
+    val(await repo.restoreBackup(p.data, p.exportedAt, p.preview.generation, p.preview.changeCount));
     expect((await repo.getEntry(pending.id))!.invoiceId).toBeUndefined(); // its work looks uninvoiced again
     expect((await repo.getSettings()).nextSequence).toBe(4);
     const again = val(await repo.createDraft({ id: 'b2', clientId: 'c1', entryIds: [pending.id], grouping: 'task' }));
@@ -213,7 +262,7 @@ describe('restore', () => {
     const heard = new Promise<ChangeEvent>((resolve) => b.onChange(resolve));
     const p = await restoring.previewRestore(backupToJson(file));
     if (!p.ok) throw new Error(p.issues.join());
-    val(await restoring.restoreBackup(p.data, p.exportedAt, restoring.generation));
+    val(await restoring.restoreBackup(p.data, p.exportedAt, p.preview.generation, p.preview.changeCount));
     expect((await heard).restored).toBe(true);
     expect((await restoring.listClients()).map((c) => c.id)).toEqual(['c1', 'c2']);
     expect(await restoring.queryEntries({})).toHaveLength(file.data.entries.length);
