@@ -1,0 +1,17 @@
+rendering chunks...
+computing gzip size...
+dist/index.html                                      0.72 kB │ gzip: 0.47 kB
+dist/assets/purify.es-Bx7VX3s8.js                   30.94 kB
+dist/assets/RedHatText-SemiBold-tnum-CVj-tyDY.ttf   31.15 kB
+dist/assets/RedHatText-Regular-tnum-B5EaR0o6.ttf    31.52 kB
+dist/assets/NotoSans-GrkCyr-SemiBold-C2v7nNH3.ttf   88.90 kB
+dist/assets/RedHatText-Regular-6Mta9sb8.ttf         89.03 kB
+dist/assets/NotoSans-GrkCyr-Regular-Dtq29_sz.ttf    89.30 kB
+dist/assets/RedHatText-SemiBold-CwNbXvCW.ttf        91.22 kB
+dist/assets/index.es-Odxr3qEA.js                   154.99 kB
+dist/assets/html2canvas-JmWW6No4.js                200.33 kB
+dist/assets/worker-jspdf-Do-pCP7T.js               450.91 kB
+dist/assets/worker-pdfmake-BMB5b4dd.js             859.63 kB
+dist/assets/index-DbWZ_xwY.js                        8.57 kB │ gzip: 4.23 kB
+
+✓ built in 546ms

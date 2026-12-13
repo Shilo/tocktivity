@@ -1,0 +1,91 @@
+{
+  "rows": [
+    {
+      "file": "html2canvas-JmWW6No4.js",
+      "raw": 200333,
+      "gzip": 46640,
+      "brotli": 37817
+    },
+    {
+      "file": "index-DbWZ_xwY.js",
+      "raw": 8576,
+      "gzip": 4225,
+      "brotli": 3577
+    },
+    {
+      "file": "index.es-Odxr3qEA.js",
+      "raw": 154992,
+      "gzip": 49056,
+      "brotli": 43323
+    },
+    {
+      "file": "NotoSans-GrkCyr-Regular-Dtq29_sz.ttf",
+      "raw": 89304,
+      "gzip": 41510,
+      "brotli": 35893
+    },
+    {
+      "file": "NotoSans-GrkCyr-SemiBold-C2v7nNH3.ttf",
+      "raw": 88908,
+      "gzip": 42560,
+      "brotli": 36927
+    },
+    {
+      "file": "purify.es-Bx7VX3s8.js",
+      "raw": 30946,
+      "gzip": 12338,
+      "brotli": 11000
+    },
+    {
+      "file": "RedHatText-Regular-6Mta9sb8.ttf",
+      "raw": 89032,
+      "gzip": 42775,
+      "brotli": 35257
+    },
+    {
+      "file": "RedHatText-Regular-tnum-B5EaR0o6.ttf",
+      "raw": 31528,
+      "gzip": 17745,
+      "brotli": 14745
+    },
+    {
+      "file": "RedHatText-SemiBold-CwNbXvCW.ttf",
+      "raw": 91228,
+      "gzip": 44298,
+      "brotli": 36330
+    },
+    {
+      "file": "RedHatText-SemiBold-tnum-CVj-tyDY.ttf",
+      "raw": 31152,
+      "gzip": 18289,
+      "brotli": 15087
+    },
+    {
+      "file": "worker-jspdf-Do-pCP7T.js",
+      "raw": 450910,
+      "gzip": 145988,
+      "brotli": 121890
+    },
+    {
+      "file": "worker-pdfmake-BMB5b4dd.js",
+      "raw": 859633,
+      "gzip": 315698,
+      "brotli": 266930
+    }
+  ],
+  "mainScan": {
+    "pdfmake": true,
+    "jsPDF": false,
+    "jspdf": true,
+    "autoTable": false,
+    "pdfkit": false,
+    "fontkit": false,
+    "%PDF": false,
+    "FontFile2": false,
+    "RedHatText": false
+  },
+  "mainRefs": [
+    "worker-pdfmake-BMB5b4dd.js",
+    "worker-jspdf-Do-pCP7T.js"
+  ]
+}

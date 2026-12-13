@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tocktivity PDF spike</title>
+    <style>
+      body { font: 14px/1.45 system-ui, sans-serif; margin: 32px; color: #0e1f29; }
+      button { font: inherit; margin: 0 6px 6px 0; padding: 6px 12px; }
+      #tick { font-variant-numeric: tabular-nums; font-size: 28px; }
+      pre { font-size: 12px; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <h1>PDF spike</h1>
+    <p>Main-thread frame counter (should keep moving during generation): <span id="tick">0</span></p>
+    <div id="buttons"></div>
+    <pre id="log"></pre>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

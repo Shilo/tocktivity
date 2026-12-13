@@ -1,0 +1,58 @@
+Mara Lindqvist · Design & Development                                                   Invoice
+
+Södra Förstadsgatan 41                                                     Invoice no.  INV-2026-016
+211 43 Malmö                                                               Issue date     13 Dec 2026
+Sweden                                                                     Due date       12 Jan 2027
+
+mara@lindqvist.studio
++46 70 123 45 67
+
+Bill to                                                                                           Amount due
+
+Halden & Co · Bérénice Weiß (Wrocław) · Ελένη · Ирина                      €1,207,446.25
+Rue de l’Évêché 7, Bâtiment C
+ul. Świętokrzyska 30/63, 00-116 Warszawa                                                   Due 12 Jan 2027
+Ελλάδα / Россия / Polska
+
+VAT PL5250001009
+
+Service period 1 Jan – 30 Nov 2026
+
+Description                                                         Hours  Hourly Rate              Amount
+
+Platform migration and long-term retainer: audit of         12,500.00          €95.00   €1,187,500.00
+the legacy publishing stack, data model redesign,
+editorial workflow interviews with twelve stakeholders            12.50    €110.00      €1,375.00
+across three offices, migration scripts for 48,000
+articles, redirects, QA, launch support and handover
+documentation for the in-house team
+
+Jan–Nov 2026 · 412 entries
+
+Localisation review — Ελληνικά and Русский strings,
+Łódź office signage
+
+Mara Lindqvist · Org. no. 900101-1234 · VAT SE556677889901                              INV-2026-016 · Page 1 of 2
+INV-2026-016 · Halden & Co · Bérénice Weiß (Wrocław) · Ελένη · Ирина
+
+Description                                                           Hours        Hourly Rate  Amount
+
+Supercalifragilisticexpialidociouscomponentlibraryref                  0.75            €95.00   €71.25
+actorwithoutanyspacesorhyphensatall
+                                                                            —      —            €18,500.00
+Fixed fee: annual hosting and support                                 Total (EUR)
+
+                                                                                                €1,207,446.25
+
+Payment instructions
+International transfer (SWIFT) to Mara Lindqvist, Nordea Bank Abp, Malmö
+IBAN SE45 5000 0000 0583 9825 7466 · BIC NDEASESS
+Reference: HALDENCO-WROCLAW-INV2026016-7F3A9C2B1D4E5F60718293A4B5C6D7E8F9012345ABCDEF001122
+3344
+Remittance token: 0x9f8e7d6c5b4a39281706f5e4d3c2b1a0ffeeddccbbaa998877665544332211000f1e2d3c4b5a6978
+8796a5b4c3d2e1f00112233445566778899aabbccdd
+
+Zero-rated: reverse charge, Article 196 Council Directive 2006/112/EC.
+
+Mara Lindqvist · Org. no. 900101-1234 · VAT SE556677889901                                      INV-2026-016 · Page 2 of 2
+

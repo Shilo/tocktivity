@@ -1,0 +1,197 @@
+{
+  "jspdf-edge": {
+    "lib": "jspdf",
+    "fixture": "edge",
+    "bytes": 50332,
+    "pages": 2,
+    "pngs": [
+      "jspdf-edge-p1.png",
+      "jspdf-edge-p2.png"
+    ],
+    "baseFonts": [
+      "RedHat",
+      "RedHatTnum",
+      "Fallback"
+    ],
+    "fontFile2Count": 6,
+    "subsetted": false,
+    "textExtracted": {
+      "xpdfChars": 2830,
+      "pdfjsChars": 1941
+    },
+    "missingRequiredXpdf": [],
+    "missingRequiredPdfjs": [],
+    "lineCountCheck": true
+  },
+  "jspdf-long": {
+    "lib": "jspdf",
+    "fixture": "long",
+    "bytes": 47385,
+    "pages": 5,
+    "pngs": [
+      "jspdf-long-p1.png",
+      "jspdf-long-p2.png",
+      "jspdf-long-p3.png",
+      "jspdf-long-p4.png",
+      "jspdf-long-p5.png"
+    ],
+    "baseFonts": [
+      "RedHat",
+      "RedHatTnum"
+    ],
+    "fontFile2Count": 4,
+    "subsetted": false,
+    "textExtracted": {
+      "xpdfChars": 10841,
+      "pdfjsChars": 5656
+    },
+    "missingRequiredXpdf": [],
+    "missingRequiredPdfjs": [],
+    "lineCountCheck": true
+  },
+  "jspdf-short": {
+    "lib": "jspdf",
+    "fixture": "short",
+    "bytes": 33606,
+    "pages": 1,
+    "pngs": [
+      "jspdf-short-p1.png"
+    ],
+    "baseFonts": [
+      "RedHat",
+      "RedHatTnum"
+    ],
+    "fontFile2Count": 4,
+    "subsetted": false,
+    "textExtracted": {
+      "xpdfChars": 2528,
+      "pdfjsChars": 1195
+    },
+    "missingRequiredXpdf": [],
+    "missingRequiredPdfjs": [],
+    "lineCountCheck": true
+  },
+  "jspdf-tall": {
+    "lib": "jspdf",
+    "fixture": "tall",
+    "bytes": 40913,
+    "pages": 4,
+    "pngs": [
+      "jspdf-tall-p1.png",
+      "jspdf-tall-p2.png",
+      "jspdf-tall-p3.png",
+      "jspdf-tall-p4.png"
+    ],
+    "baseFonts": [
+      "RedHat",
+      "RedHatTnum"
+    ],
+    "fontFile2Count": 4,
+    "subsetted": false,
+    "textExtracted": {
+      "xpdfChars": 6759,
+      "pdfjsChars": 5327
+    },
+    "missingRequiredXpdf": [],
+    "missingRequiredPdfjs": [],
+    "lineCountCheck": true
+  },
+  "pdfmake-edge": {
+    "lib": "pdfmake",
+    "fixture": "edge",
+    "bytes": 35123,
+    "pages": 2,
+    "pngs": [
+      "pdfmake-edge-p1.png",
+      "pdfmake-edge-p2.png"
+    ],
+    "baseFonts": [
+      "BZZZZZ+RedHatText-SemiBold",
+      "CZZZZZ+RedHatText-Regular",
+      "DZZZZZ+NotoSans-SemiBold",
+      "EZZZZZ+NotoSans-Regular"
+    ],
+    "fontFile2Count": 4,
+    "subsetted": true,
+    "textExtracted": {
+      "xpdfChars": 2829,
+      "pdfjsChars": 1954
+    },
+    "missingRequiredXpdf": [],
+    "missingRequiredPdfjs": [],
+    "lineCountCheck": true
+  },
+  "pdfmake-long": {
+    "lib": "pdfmake",
+    "fixture": "long",
+    "bytes": 37896,
+    "pages": 5,
+    "pngs": [
+      "pdfmake-long-p1.png",
+      "pdfmake-long-p2.png",
+      "pdfmake-long-p3.png",
+      "pdfmake-long-p4.png",
+      "pdfmake-long-p5.png"
+    ],
+    "baseFonts": [
+      "BZZZZZ+RedHatText-SemiBold",
+      "CZZZZZ+RedHatText-Regular"
+    ],
+    "fontFile2Count": 2,
+    "subsetted": true,
+    "textExtracted": {
+      "xpdfChars": 10879,
+      "pdfjsChars": 5826
+    },
+    "missingRequiredXpdf": [],
+    "missingRequiredPdfjs": [],
+    "lineCountCheck": true
+  },
+  "pdfmake-short": {
+    "lib": "pdfmake",
+    "fixture": "short",
+    "bytes": 22917,
+    "pages": 1,
+    "pngs": [
+      "pdfmake-short-p1.png"
+    ],
+    "baseFonts": [
+      "BZZZZZ+RedHatText-SemiBold",
+      "CZZZZZ+RedHatText-Regular"
+    ],
+    "fontFile2Count": 2,
+    "subsetted": true,
+    "textExtracted": {
+      "xpdfChars": 2201,
+      "pdfjsChars": 1206
+    },
+    "missingRequiredXpdf": [],
+    "missingRequiredPdfjs": [],
+    "lineCountCheck": true
+  },
+  "pdfmake-tall": {
+    "lib": "pdfmake",
+    "fixture": "tall",
+    "bytes": 31183,
+    "pages": 4,
+    "pngs": [
+      "pdfmake-tall-p1.png",
+      "pdfmake-tall-p2.png",
+      "pdfmake-tall-p3.png",
+      "pdfmake-tall-p4.png"
+    ],
+    "baseFonts": [
+      "BZZZZZ+RedHatText-SemiBold",
+      "CZZZZZ+RedHatText-Regular"
+    ],
+    "fontFile2Count": 2,
+    "subsetted": true,
+    "textExtracted": {
+      "xpdfChars": 6781,
+      "pdfjsChars": 5342
+    },
+    "missingRequiredXpdf": [],
+    "missingRequiredPdfjs": [],
+    "lineCountCheck": true
+  }
+}

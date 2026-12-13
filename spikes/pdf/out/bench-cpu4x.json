@@ -1,0 +1,192 @@
+{
+  "cpuThrottle": 4,
+  "warmRuns": 5,
+  "results": {
+    "pdfmake": {
+      "runs": {
+        "short": {
+          "cold": {
+            "roundTripMs": 220,
+            "workerTotalMs": 99,
+            "workerFontsMs": 19,
+            "workerLayoutMs": 81,
+            "pages": 1,
+            "size": 22917,
+            "maxFrameGapMs": 17,
+            "longTasks": []
+          },
+          "warmMedian": {
+            "roundTripMs": 34,
+            "workerTotalMs": 34
+          },
+          "warmAll": [
+            47,
+            38,
+            34,
+            33,
+            34
+          ],
+          "maxFrameGapMsAll": 17,
+          "longTasksAll": [],
+          "pages": 1,
+          "size": 22917
+        },
+        "edgeFirst": {
+          "roundTripMs": 127,
+          "workerTotalMs": 126,
+          "workerFontsMs": 19,
+          "workerLayoutMs": 107,
+          "pages": 2,
+          "size": 35123,
+          "maxFrameGapMs": 17,
+          "longTasks": []
+        },
+        "long": {
+          "cold": {
+            "roundTripMs": 376,
+            "workerTotalMs": 247,
+            "workerFontsMs": 19,
+            "workerLayoutMs": 228,
+            "pages": 5,
+            "size": 37896,
+            "maxFrameGapMs": 17,
+            "longTasks": []
+          },
+          "warmMedian": {
+            "roundTripMs": 146,
+            "workerTotalMs": 144
+          },
+          "warmAll": [
+            159,
+            146,
+            136,
+            194,
+            127
+          ],
+          "maxFrameGapMsAll": 33,
+          "longTasksAll": [],
+          "pages": 5,
+          "size": 37896
+        }
+      },
+      "network": {
+        "onLoad": [
+          "",
+          "assets/index-DbWZ_xwY.js"
+        ],
+        "beforeClick": [
+          "",
+          "assets/index-DbWZ_xwY.js"
+        ],
+        "fetchedOnFirstGenerate": [
+          "assets/worker-pdfmake-BMB5b4dd.js",
+          "assets/RedHatText-Regular-6Mta9sb8.ttf",
+          "assets/RedHatText-SemiBold-CwNbXvCW.ttf"
+        ],
+        "consoleErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        ],
+        "coldLongFetched": [
+          "assets/worker-pdfmake-BMB5b4dd.js",
+          "assets/RedHatText-Regular-6Mta9sb8.ttf",
+          "assets/RedHatText-SemiBold-CwNbXvCW.ttf"
+        ]
+      },
+      "consoleErrors": []
+    },
+    "jspdf": {
+      "runs": {
+        "short": {
+          "cold": {
+            "roundTripMs": 99,
+            "workerTotalMs": 62,
+            "workerFontsMs": 17,
+            "workerLayoutMs": 46,
+            "pages": 1,
+            "size": 33606,
+            "maxFrameGapMs": 17,
+            "longTasks": []
+          },
+          "warmMedian": {
+            "roundTripMs": 15,
+            "workerTotalMs": 15
+          },
+          "warmAll": [
+            27,
+            17,
+            15,
+            15,
+            13
+          ],
+          "maxFrameGapMsAll": 34,
+          "longTasksAll": [],
+          "pages": 1,
+          "size": 33606
+        },
+        "edgeFirst": {
+          "roundTripMs": 38,
+          "workerTotalMs": 37,
+          "workerFontsMs": 12,
+          "workerLayoutMs": 25,
+          "pages": 2,
+          "size": 50332,
+          "maxFrameGapMs": 17,
+          "longTasks": []
+        },
+        "long": {
+          "cold": {
+            "roundTripMs": 152,
+            "workerTotalMs": 116,
+            "workerFontsMs": 16,
+            "workerLayoutMs": 100,
+            "pages": 5,
+            "size": 47385,
+            "maxFrameGapMs": 17,
+            "longTasks": []
+          },
+          "warmMedian": {
+            "roundTripMs": 49,
+            "workerTotalMs": 48
+          },
+          "warmAll": [
+            73,
+            49,
+            48,
+            51,
+            44
+          ],
+          "maxFrameGapMsAll": 17,
+          "longTasksAll": [],
+          "pages": 5,
+          "size": 47385
+        }
+      },
+      "network": {
+        "onLoad": [
+          "",
+          "assets/index-DbWZ_xwY.js"
+        ],
+        "beforeClick": [
+          "",
+          "assets/index-DbWZ_xwY.js"
+        ],
+        "fetchedOnFirstGenerate": [
+          "assets/worker-jspdf-Do-pCP7T.js",
+          "assets/RedHatText-Regular-6Mta9sb8.ttf",
+          "assets/RedHatText-SemiBold-CwNbXvCW.ttf",
+          "assets/RedHatText-Regular-tnum-B5EaR0o6.ttf",
+          "assets/RedHatText-SemiBold-tnum-CVj-tyDY.ttf"
+        ],
+        "consoleErrors": [],
+        "coldLongFetched": [
+          "assets/worker-jspdf-Do-pCP7T.js",
+          "assets/RedHatText-Regular-6Mta9sb8.ttf",
+          "assets/RedHatText-SemiBold-CwNbXvCW.ttf",
+          "assets/RedHatText-Regular-tnum-B5EaR0o6.ttf",
+          "assets/RedHatText-SemiBold-tnum-CVj-tyDY.ttf"
+        ]
+      },
+      "consoleErrors": []
+    }
+  }
+}
