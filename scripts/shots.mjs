@@ -1,5 +1,6 @@
 // Capture screenshots of pages for visual review.
-// Usage: node scripts/shots.mjs <outDir> <name=url[@WxH]> [...]
+// Usage: node scripts/shots.mjs <outDir> <name=url[@WxH][!dark][!full][^^selector...]> [...]
+//   Each ^^selector is clicked in turn after the page loads (to reach a state that has no URL of its own).
 //   e.g. node scripts/shots.mjs docs/design/shots a-timers=file:///.../a-lanes.html@1440x900
 import { chromium } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
@@ -18,7 +19,8 @@ try {
   for (const target of targets) {
     const eq = target.indexOf('=');
     const name = target.slice(0, eq);
-    let rest = target.slice(eq + 1);
+    const [first, ...clicks] = target.slice(eq + 1).split('^^');
+    let rest = first;
     const flags = new Set();
     for (const flag of ['!dark', '!full']) {
       if (rest.includes(flag)) {
@@ -38,6 +40,10 @@ try {
     const page = await context.newPage();
     await page.goto(url, { waitUntil: 'networkidle' });
     await page.evaluate(() => document.fonts.ready);
+    for (const selector of clicks) {
+      await page.locator(selector).first().click();
+      await page.waitForTimeout(700);
+    }
     await page.screenshot({ path: join(outDir, `${name}.png`), fullPage: flags.has('!full') });
     await context.close();
     console.log(`saved ${name}.png`);

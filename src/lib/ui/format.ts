@@ -15,6 +15,19 @@ export function hm(ms: number): string {
   return `${Math.floor(totalMin / 60)}:${String(totalMin % 60).padStart(2, '0')}`;
 }
 
+/** `1 hour 42 minutes 5 seconds`: a finished duration in full, for screen readers. */
+export function spokenExact(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const parts: string[] = [];
+  if (h) parts.push(`${h} ${h === 1 ? 'hour' : 'hours'}`);
+  if (m) parts.push(`${m} ${m === 1 ? 'minute' : 'minutes'}`);
+  if (s || parts.length === 0) parts.push(`${s} ${s === 1 ? 'second' : 'seconds'}`);
+  return parts.join(' ');
+}
+
 /** `1 hour 42 minutes`, for screen readers. */
 export function spoken(ms: number): string {
   const totalMin = Math.max(0, Math.floor(ms / 60000));

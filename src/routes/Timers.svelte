@@ -1,0 +1,80 @@
+<script lang="ts">
+  import TimerBoard, { type RecentChip } from '../components/TimerBoard.svelte';
+  import type { TimerView } from '../components/TimerRow.svelte';
+  import EntryPanel from '../components/EntryPanel.svelte';
+  import { app, clientOf, isLongRun, isRunning, pause, pauseAll, projectOf, resume, setNote, startFrom, stop, todaySeconds } from '$lib/state/app.svelte';
+  import { clock } from '$lib/state/clock.svelte';
+  import { elapsedMs } from '$lib/domain/time';
+  import type { Id } from '$lib/domain/types';
+
+  let editing = $state<Id | null>(null);
+  let board = $state<{ focusStart: () => void }>();
+
+  const timers = $derived<TimerView[]>(
+    app.active.map((e) => {
+      const c = clientOf(e.clientId);
+      return {
+        id: e.id,
+        clientName: c?.name ?? 'Unknown client',
+        color: c?.color ?? 7,
+        projectName: projectOf(e.projectId)?.name ?? '',
+        description: e.description,
+        elapsed: elapsedMs(e.segments, clock.now),
+        running: isRunning(e),
+        startedAt: e.startedAt,
+        longRun: isLongRun(e, clock.now),
+        busy: !!app.busy[e.id],
+      };
+    }),
+  );
+
+  const chips = $derived.by<RecentChip[]>(() => {
+    const busy = new Set(app.active.map((e) => `${e.clientId}/${e.projectId ?? ''}`));
+    const out: RecentChip[] = [];
+    for (const r of app.recents) {
+      if (busy.has(`${r.clientId}/${r.projectId ?? ''}`)) continue;
+      const c = clientOf(r.clientId);
+      if (!c) continue;
+      out.push({ clientId: r.clientId, projectId: r.projectId, client: c.name, project: projectOf(r.projectId)?.name ?? '', color: c.color });
+      if (out.length === 4) break;
+    }
+    return out;
+  });
+
+  function onkey(e: KeyboardEvent): void {
+    // "N" focuses the start field, unless you are typing somewhere or have switched shortcuts off.
+    if (!app.settings?.shortcuts || e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target as HTMLElement | null;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    if (document.querySelector('dialog[open]')) return;
+    if (e.key === 'n' || e.key === 'N') {
+      e.preventDefault();
+      board?.focusStart();
+    }
+  }
+</script>
+
+<svelte:window onkeydown={onkey} />
+
+<TimerBoard
+  bind:this={board}
+  {timers}
+  clients={app.clients}
+  projects={app.projects}
+  recents={app.recents}
+  {chips}
+  todayMs={todaySeconds(clock.now) * 1000}
+  showSeconds={app.settings?.showSeconds ?? true}
+  starting={app.starting}
+  noteFor={app.noteFor}
+  onstart={startFrom}
+  onpause={pause}
+  onresume={resume}
+  onstop={stop}
+  onnote={setNote}
+  onopen={(id) => (editing = id)}
+  onpauseall={pauseAll}
+  onnotedone={() => (app.noteFor = null)}
+/>
+
+<EntryPanel target={editing} onclose={() => (editing = null)} />

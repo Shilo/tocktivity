@@ -379,6 +379,8 @@ dialog.modal[open] {
   flex: 1;
   overflow-y: auto;
   padding: var(--s5);
+  /* A short form keeps its natural row heights instead of stretching to fill the panel. */
+  align-content: start;
 }
 .panel-foot {
   display: flex;

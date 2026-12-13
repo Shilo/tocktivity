@@ -80,7 +80,7 @@
       <button type="button" class="name" onclick={onopen} title="Edit this timer">
         <span class="float" data-c={timer.color}></span>
         <span class="names"
-          ><span class="client">{timer.clientName}</span>{#if timer.projectName}<span class="project">{timer.projectName}</span>{/if}</span
+          ><span class="client">{timer.clientName}</span>{#if timer.projectName}<span class="vh">, </span><span class="project">{timer.projectName}</span>{/if}<span class="vh">. Edit this timer</span></span
         >
       </button>
     </h3>

@@ -174,3 +174,11 @@ button {
     scroll-behavior: auto !important;
   }
 }
+
+/* Quiet seconds beside a duration (see Dur.svelte). */
+.dur .qs {
+  margin-left: 0.04em;
+  font-size: 0.68em;
+  font-weight: 400;
+  color: var(--ink-2);
+}

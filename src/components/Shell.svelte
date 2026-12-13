@@ -19,7 +19,17 @@
   ];
 </script>
 
-<a class="skip" href="#main">Skip to content</a>
+<!-- The address hash is the route, so the skip link moves focus itself instead of navigating to #main. -->
+<a
+  class="skip"
+  href="#main"
+  onclick={(e) => {
+    e.preventDefault();
+    const main = document.getElementById('main');
+    main?.focus();
+    main?.scrollIntoView();
+  }}>Skip to content</a
+>
 
 <header class="bar">
   <a class="mark" href="#/" aria-label="Tocktivity, go to Timers">Tocktivity</a>
