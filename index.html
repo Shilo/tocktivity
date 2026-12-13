@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f8fafb" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1720" />
+    <meta name="description" content="Run several timers at once, keep a dependable record, and turn it into invoices." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Tocktivity</title>
+    <script>
+      // Apply a saved theme before first paint.
+      try {
+        var t = localStorage.getItem('tocktivity:theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,87 @@
+/* Design tokens. Every colour is a light/dark pair; the invoice page pins itself to light. */
+
+@font-face {
+  font-family: 'Archivo Digits';
+  src: url('../assets/fonts/archivo-digits.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+
+  /* Ground and ink: tile white with a faint aqua cast, deep-water navy. */
+  --bg: light-dark(oklch(0.985 0.005 215), oklch(0.185 0.02 238));
+  --surface: light-dark(oklch(1 0 0), oklch(0.225 0.022 238));
+  --sunk: light-dark(oklch(0.958 0.009 218), oklch(0.262 0.025 238));
+  --ink: light-dark(oklch(0.24 0.035 238), oklch(0.95 0.008 215));
+  --ink-2: light-dark(oklch(0.42 0.03 236), oklch(0.8 0.015 222));
+  --ink-3: light-dark(oklch(0.52 0.025 234), oklch(0.69 0.018 226));
+  --rule: light-dark(oklch(0.905 0.009 222), oklch(0.3 0.022 236));
+  --edge: light-dark(oklch(0.6 0.022 232), oklch(0.56 0.025 232));
+
+  /* Water blue: focus, selection, links. Warm red: overdue and errors only. */
+  --accent: light-dark(oklch(0.5 0.14 248), oklch(0.78 0.1 235));
+  --accent-soft: light-dark(oklch(0.93 0.035 235), oklch(0.33 0.055 242));
+  --alarm: light-dark(oklch(0.52 0.19 28), oklch(0.76 0.14 28));
+  --alarm-soft: light-dark(oklch(0.955 0.025 28), oklch(0.3 0.06 28));
+
+  --on-ink: var(--bg);
+
+  /* Lane floats: client identity. No hue between 15 and 45, which belongs to the alarm. */
+  --float-0: light-dark(oklch(0.6 0.15 248), oklch(0.74 0.12 248));
+  --float-1: light-dark(oklch(0.62 0.11 200), oklch(0.76 0.1 200));
+  --float-2: light-dark(oklch(0.62 0.14 155), oklch(0.76 0.13 155));
+  --float-3: light-dark(oklch(0.64 0.13 110), oklch(0.78 0.12 110));
+  --float-4: light-dark(oklch(0.66 0.14 75), oklch(0.8 0.12 75));
+  --float-5: light-dark(oklch(0.62 0.17 345), oklch(0.76 0.13 345));
+  --float-6: light-dark(oklch(0.58 0.17 305), oklch(0.74 0.13 305));
+  --float-7: light-dark(oklch(0.56 0.03 240), oklch(0.72 0.03 240));
+
+  --font: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-digits: 'Archivo Digits', 'Red Hat Text Variable', system-ui, sans-serif;
+
+  /* Fixed type scale, about 1.15 between steps. */
+  --t-xs: 0.8125rem;
+  --t-sm: 0.875rem;
+  --t-md: 0.9375rem;
+  --t-lg: 1.0625rem;
+  --t-xl: 1.375rem;
+  --t-2xl: 1.75rem;
+
+  --s1: 0.25rem;
+  --s2: 0.5rem;
+  --s3: 0.75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+  --s6: 2rem;
+  --s7: 3rem;
+  --s8: 4rem;
+
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-full: 999px;
+
+  --shadow-pop: 0 1px 2px oklch(0.2 0.03 238 / 0.08), 0 10px 30px -8px oklch(0.2 0.03 238 / 0.24);
+  --shadow-paper: 0 1px 2px oklch(0.2 0.03 238 / 0.06), 0 14px 44px -14px oklch(0.2 0.03 238 / 0.2);
+
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur: 180ms;
+
+  --column: 47.5rem;
+  --bar: 3.5rem;
+  --hit: 2.25rem;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --hit: 2.75rem;
+  }
+}
