@@ -1,11 +1,12 @@
 # Decision log
 
-Status key: **Proposed** (under team review) · **Decided** (lead's decision after review) · **Revised**.
+Status key: **Decided** (lead's decision after cross-review) · **Revised** (the review changed the lead's draft) · **Pending**.
 Each entry records the decision, why, what was rejected, and who disagreed.
 
 Inputs: `docs/requirements.md`; research `docs/research/01–03`; architecture proposals
-`docs/architecture/proposal-a-timers-storage.md` and `proposal-b-invoicing-pdf.md` (GPT 6.2 Sol);
-design critiques in `docs/design/critique/`.
+`docs/architecture/proposal-a-timers-storage.md` and `proposal-b-invoicing-pdf.md` (GPT 6.2 Sol); reviews of the
+draft of this log `docs/architecture/review-decisions-gpt.md` and `review-decisions-opus.md`; design critiques in
+`docs/design/critique/`. The implementable form of D1–D11 is `docs/architecture/data-layer-spec.md`.
 
 ---
 
@@ -17,190 +18,227 @@ design critiques in `docs/design/critique/`.
   cannot read this workspace on this machine, so these agents receive every input inline and return a
   document that the lead saves unchanged. They cannot run code; anything they propose that needs
   measuring is measured by an Opus agent or the lead.
-- Every decision below was first circulated as *Proposed* and attacked by at least one agent from each
-  model family before being marked *Decided*.
+- Every decision below was circulated as *Proposed* and attacked by one agent from each model family
+  before being marked *Decided*. Where the two reviewers disagreed with each other, the entry says so.
 
 ---
 
-## D1. Timer model — Proposed
+## D1. Timer model — Revised
 
 A timer is a time entry that has not been stopped.
 
-```ts
-interface Segment { start: number; end: number | null }   // UTC epoch ms; only the last may be open
-interface TimeEntry {
-  id: string; clientId: string; projectId: string; description: string;
-  segments: Segment[];            // ordered, non-overlapping, end >= start
-  startedAt: number;              // = segments[0].start, indexed copy
-  stoppedAt: number | null;       // null = active (running or paused)
-  billable: boolean;
-  rate: number | null;            // minor units per hour, frozen on the entry
-  rateSource: 'project' | 'client' | 'manual' | 'none';
-  invoiceId: string | null;       // the billing lock
-  rev: number; createdAt: number; updatedAt: number;
-}
-```
-
-- Running = last segment open. Paused = all segments closed and `stoppedAt === null`. Elapsed =
-  Σ closed segments + `max(0, now − openStart)`. Nothing running-related is stored: no flag, no counter, no duration.
+- An entry holds ordered, non-overlapping **segments** `{start, end|null}` in UTC epoch milliseconds; only the last
+  may be open. Running = last segment open. Paused = all closed and not stopped. Elapsed = Σ closed segments +
+  `max(0, now − openStart)`. No running flag, counter or duration is stored.
 - Start inserts an entry; pause closes the segment; resume appends one; stop closes and sets `stoppedAt`.
-  Every command is idempotent (resume on a running entry does nothing). `end = max(start, now)` so a
-  backwards clock step can never produce a negative segment.
+  Commands are idempotent (resume on a running entry does nothing; a second Stop does nothing).
+- **Every command carries the time of the gesture** (`at`), and every create carries an id made in the page. A retry
+  therefore records the original moment, and a double-tap on Start makes one timer, not two. *(Both reviewers.)*
+- **Clock steps backwards never corrupt a record:** a segment end is `max(start, at)`, a resume starts at
+  `max(at, previous end)`, and a stop while paused is stamped `max(at, previous end)`. *(Both reviewers found the
+  resume case missing from the draft.)*
 - One shared one-second UI tick (a `$state` "now", resampled on `visibilitychange`, `focus` and `pageshow`)
   repaints every timer. It is never the source of truth and writes nothing.
-- No limit on simultaneous timers, including several for the same project.
-- **Away gap notice:** the tick notices when it was suspended (gap > 5 min between ticks; on cold start,
-  a `lastSeen` stamp in `localStorage`). If timers were running across the gap the app keeps the time —
-  as the requirements demand — and shows one quiet notice per session offering *Remove the gap* per
-  timer (it inserts a pause for exactly the gap). Never automatic.
-- **Long-run hint:** an open segment older than 10 h shows "Still running?" on its row with *Stop at…*.
+- No limit on simultaneous timers, including several for the same client and project. A project is optional.
+- **Order is fixed:** newest first, by start. Pausing or resuming never moves a row.
+- **Long-run hint:** an open segment older than 10 hours shows "Running for 14 h. Still working?" with *Stop at a
+  time…*, which opens the entry editor. Nothing stops automatically.
+- **Undo after Stop** for eight seconds restores the entry exactly as it was (still running, or paused). A mis-started
+  timer can be discarded.
 
-Rejected: per-timer intervals or persisted counters (drift, loss on suspend — Super Productivity shows
-the failure modes); a persisted monotonic clock (does not survive restart); a `needsTimeReview` flag
-that blocks invoicing (GPT proposal A) — too heavy, replaced by the two hints above.
+Rejected: per-timer intervals or persisted counters (drift, loss on suspend); a persisted monotonic clock (does not
+survive restart); a `needsTimeReview` flag that blocks invoicing (GPT proposal A). **Cut after review:** the "away gap"
+notice from the draft. Both reviewers showed it cannot tell a sleeping laptop from a phone that froze the tab while the
+freelancer kept working elsewhere, so its one-tap *Remove the gap* could delete real billable time.
 
-## D2. Tabs and windows — Proposed
+## D2. Tabs and windows — Revised
 
-- Every mutation is **one** IndexedDB `readwrite` transaction that re-reads the rows it touches, checks
-  the intent against current state, writes, and awaits commit. No awaits on anything but IndexedDB inside it.
-- Records carry `rev`. Form saves send the `rev` they loaded; a stale `rev` is rejected and the form keeps
-  the user's input and shows the current record. Timer commands are state-checked rather than rev-checked
-  (first valid Stop wins; a second Stop is a no-op).
+- Every mutation is **one** IndexedDB `readwrite` transaction that re-reads the rows it touches, checks the intent
+  against current state, writes, and awaits commit. Nothing but IndexedDB is awaited inside it.
+- Records carry `rev`. Form saves send the `rev` they loaded; a stale `rev` is rejected, the form keeps the user's
+  input and offers the current record. Timer commands are state-checked (first valid Stop wins).
+- **Restore fence (lead overruled by both reviewers):** `meta.generation` is a random token rotated by every restore.
+  Each tab remembers the generation it booted with; every write transaction reads it and refuses to write if it
+  changed. Without it, a frozen tab holding an open form could overwrite freshly restored data, because revision
+  numbers from two copies of the data can collide.
 - After commit, a `BroadcastChannel` message tells other tabs to re-read. Tabs also re-read on
   `visibilitychange`/`focus`, because frozen tabs miss messages.
+- The repository takes plain objects and builds records itself; Svelte state proxies never reach IndexedDB.
 - No leader election, no Web Locks, no single-tab lockout.
 
-Rejected: blocking a second tab (Super Productivity); Web Locks (transaction scopes already serialise);
-a restore-generation fence (GPT proposal A) — restore instead reloads every tab via the channel and on focus.
-
-## D3. Durability and failure — Proposed
+## D3. Durability and failure — Revised
 
 - IndexedDB transactions use `durability: 'strict'` for user data.
-- The UI is commit-gated: a timer appears as running only after its insert commits (a few ms). No optimistic state to roll back.
-- `navigator.storage.persist()` is requested on the first timer start (a user gesture); Settings shows the result.
-- Any failed write surfaces as a persistent error banner naming what did not save, with Retry; the view
-  re-reads the committed state. The database is never deleted or recreated to "recover".
-- A failed open (blocked upgrade, corrupt store, private mode limits) shows a full-page explanation with
-  Export where reads still work.
+- The UI is commit-gated: a control shows a pending state from the gesture until its transaction commits, and the
+  timer appears only then. There is no optimistic state to roll back. Budget: p95 under 100 ms from click to commit,
+  measured in the refinement phase rather than assumed.
+- `navigator.storage.persist()` is requested on the first timer start. Settings states the result in plain words.
+  If the browser refused, the backup reminder appears sooner (see D4).
+- A failed write shows a persistent banner naming what did not save, with Retry; the view re-reads committed
+  state. The database is never deleted or recreated to "recover".
+- A failed open shows a full-page explanation, with Export where reads still work.
 
-## D4. Storage — Proposed
+*Open risk recorded for the owner:* "data loss is unacceptable" cannot be met absolutely by any browser-only store.
+The app does what a browser allows (strict commits, persistence request, visible backups) and says so in Known limitations.
 
-- **IndexedDB through `idb`** (≈1.5 kB). Stores: `clients`, `projects`, `entries`
-  (indexes: `startedAt`, `[clientId, startedAt]`, `invoiceId`, `active`), `invoices` (index: `number` unique, `[clientId, issueDate]`), `meta`
-  (settings, business profile, invoice counter, backup bookkeeping).
-- In memory (Svelte `$state`): clients, projects, settings and **active** entries, loaded at boot.
-  History and the invoice builder query by index range on demand; nothing else is held.
-- Integer schema version with ordered, additive upgrades inside `versionchange`.
-- **Backup:** one JSON file `{ format: 'tocktivity-backup', version, exportedAt, data }` taken in a single
-  read transaction; includes running timers, invoices and locks. **Restore replaces everything**, after full
-  validation (references, segment order, duplicate numbers, version) and a preview (counts, backup date);
-  it first downloads a safety copy of the current data. Settings shows "Last backup: 12 days ago ·
-  34 changes since" and the app reminds gently after 14 days with changes.
-- **CSV export** of the filtered history (formula-injection safe).
+## D4. Storage and backup — Revised
 
-Rejected: `localStorage` (no transactions, 5 MB); Dexie (25 kB for query sugar we do not need);
-SQLite-WASM/OPFS (worker + VFS complexity, same eviction boundary); merge-restore (needs conflict
-rules); automatic folder backups via File System Access (Chromium-only, permission re-prompts) — deferred.
+- **IndexedDB through `idb`** (≈1.5 kB gzip). Stores: `clients`, `projects`, `entries`, `invoices`, `meta`.
+  Index keys are never booleans or nulls: active entries carry a sparse `open: 1`, claimed entries a string
+  `invoiceId`, issued invoices a `number`; drafts simply have no `number` property.
+- In memory: clients, projects, settings and **active** entries. History and the invoice builder query by index
+  range on demand, keep results in `$state.raw`, and discard late results.
+- **Backup:** one JSON file taken in a single read transaction; includes running timers, invoices and locks.
+- **Restore replaces everything**, after validation and a preview (counts, backup date, last invoice number in the
+  file), and after downloading a safety copy of the current data. Two guards against re-billing after an old backup:
+  the invoice counter becomes `max(backup, highest number ever issued here + 1)`, and if the current data holds
+  invoices newer than the backup, the preview lists them and warns that their work will look uninvoiced again.
+  *(GPT wanted restore blocked until such invoices are reconciled; the lead chose the warning, with Opus, because a
+  blocked restore is worse on the day someone needs one.)*
+- Settings shows "Last backup 12 days ago, 34 changes since". A gentle reminder appears after 7 days with changes.
+- **CSV export** of the filtered history, safe against spreadsheet formula injection, timestamps in ISO 8601 with offset.
 
-## D5. Cloud sync — Proposed
+Rejected: `localStorage`; Dexie (25 kB for query sugar); SQLite-WASM/OPFS (worker and VFS complexity, same eviction
+boundary); merge-restore; automatic folder backups via File System Access (Chromium-only) — deferred.
 
-None in the first release, and no accounts. Kept sync-friendly at near-zero cost: UUID keys,
-`createdAt`/`updatedAt`/`rev` on every record. No tombstones (deletes are real deletes).
+## D5. Cloud sync — Decided
 
-## D6. Offline — Proposed
+None in the first release, and no accounts. Kept sync-friendly at near-zero cost: UUID keys and
+`createdAt`/`updatedAt`/`rev` on every record. No tombstones.
 
-Fully offline after first load: the service worker precaches the shell, all lazy chunks, fonts and the PDF
-generator. Timers never depend on the service worker.
+## D6. Offline — Decided
 
-## D7. PWA — Proposed
+Fully offline after the first complete load: the service worker precaches the shell, lazy chunks, fonts and the PDF
+generator. "Ready offline" means a precached build controls the page; an end-to-end test loads cold offline and
+downloads a PDF. Timers never depend on the service worker.
 
-Yes, with `vite-plugin-pwa` in **prompt** mode. A waiting update shows a quiet "Update ready — Reload";
-it never reloads on its own (a tab may hold an unsaved form). On IndexedDB `versionchange` an old tab
-closes its connection and asks for a reload. Running timers are unaffected by reloads by construction (D1).
-Safari keeps separate storage for a Home Screen app and a tab: the install hint says so and points to backup/restore.
+## D7. PWA — Revised
 
-## D8 / D15. Invoice PDF — Proposed, pending a measured spike
+`vite-plugin-pwa` in **prompt** mode. A waiting update shows "Update ready — Reload" and never reloads on its own.
+When another tab activates the update, every tab shows the prompt; a lazy import that fails for that reason shows the
+same prompt and leaves any typed text on screen. On IndexedDB `versionchange` an old tab closes its connection and asks
+for a reload. Safari keeps separate storage for a Home Screen app and a tab: the install hint says so and points to
+backup and restore.
 
-- A real PDF file generated in the browser, lazily loaded, in a Web Worker, with selectable text and
-  embedded fonts. No print-dialog workflow and no print stylesheet in v1 (the PDF viewer prints the same artefact).
-- Candidates: **pdfmake 0.3** (declarative tables, repeated headers, page footers; ≈300 kB gz + fonts) versus
-  **jsPDF + AutoTable** (≈136 kB gz, more hand layout). An Opus agent builds both against the same
-  invoice fixture, measures real bundle bytes and main-thread impact, and the lead picks from the rendered pages.
-- One projection `toInvoiceDocument(invoice)` produces every label and formatted number; the on-screen
-  preview and the PDF both render that object, so they cannot drift. Neither renderer does arithmetic.
-- PDFs are **regenerated from the frozen invoice snapshot** on re-download, not stored as blobs.
+## D8 / D15. Invoice PDF — Decided in principle, library pending the measured spike
 
-Rejected: html2canvas-style rasterising (unselectable text); `@react-pdf` (needs React); pdf-lib (stale;
-we would own pagination); archiving PDF bytes in IndexedDB (GPT proposal B) — bloats backups for little gain.
+- A real PDF generated in the browser, lazily loaded, in a Web Worker, with selectable text and embedded fonts.
+  No print-dialog workflow.
+- Candidates **pdfmake 0.3** and **jsPDF + AutoTable**, built against the same fixtures by an Opus agent; the lead
+  picks from measured bytes, timings and the rendered pages (`docs/architecture/spike-pdf.md`).
+- One projection `toInvoiceDocument(invoice)` produces every label and formatted number; the on-screen preview and
+  the PDF both render that object. Neither renderer does arithmetic.
+- PDFs are **regenerated from the frozen snapshot**, not stored. The snapshot therefore freezes every input to the
+  page: business and client details, payment instructions, lines, totals, currency code and decimal places, locale,
+  paper size and template version. The projection reads nothing but the snapshot. *(Both reviewers.)*
 
-## D9. Rates and money — Proposed
+Rejected: rasterising HTML; `@react-pdf`; pdf-lib; storing PDF bytes (GPT proposal B) — bloats every backup; worth
+revisiting only if byte-identical copies are ever required.
 
-- Rate inheritance at entry creation: project rate → client rate → none. The resolved rate and its source
-  are frozen on the entry. Changing a default later never changes existing entries.
-- When a default rate is changed and uninvoiced entries exist at the old inherited rate, the save offers
-  an explicit, counted choice: *Only new work* (default) or *Also update N uninvoiced entries*.
-- Moving an entry to another project re-resolves the rate unless it was set by hand. No other edit touches the rate.
-- An entry with no rate can be tracked; the invoice builder asks for a rate before it can be billed.
-- Money is integer minor units; durations are integer milliseconds in storage and whole seconds in arithmetic.
-- **One currency for the business** in v1 (Settings), snapshotted onto each invoice.
+## D9. Rates and money — Revised
 
-Rejected: resolving rates lazily at invoice time (solidtime/Midday reprice old work); per-client currency
-(GPT proposal A) — real but not required; revisit after release.
+- Rate at entry creation: project rate → client rate → none. The resolved rate and its source are frozen on the
+  entry. Changing a default later never changes existing entries.
+- Moving an entry to another client or project re-resolves the rate unless it was set by hand. No other edit touches it.
+- An entry with no rate can be tracked. When it is invoiced it takes the current default if there is one, otherwise
+  the builder asks; either way the rate is written onto the entry in the same transaction that creates the draft.
+- Money is integer minor units. Durations are integer milliseconds in storage; an entry's billable seconds are
+  `floor(ms / 1000)`, the same figure History shows.
+- **One currency for the business.** It can be changed only while no invoice exists; after that it is fixed, because
+  entries and invoices carry plain numbers.
 
-## D10. Invoices, corrections, duplicate billing — Proposed
+Rejected: resolving rates at invoice time (reprices old work); per-client currency (GPT proposal A). **Cut after
+review:** the draft's "also update N uninvoiced entries" when a default rate changes. Opus would keep it with more
+guards; GPT called it a retroactive reprice. The lead cut it: correcting a rate on individual entries covers the need
+without a bulk action that can overbill.
 
-- States: `draft → issued → paid`; `paid → issued` (undo a mistaken mark); `issued → void`. **Overdue is derived**
-  (issued, unpaid, past due date), never stored.
-- **Creating a draft reserves its entries** (`entry.invoiceId = draft.id`) in the same transaction that writes the
-  draft; the transaction aborts if any entry is already claimed, still running, or belongs to another client.
-  This is the duplicate-billing guarantee, enforced in the data layer, not the UI.
-- Drafts are editable and deletable; deleting releases the entries in the same transaction.
-- **Issue** assigns the number from a counter that only moves forward (prefix + padded sequence; the user may
-  raise the next number, never lower it below a used one), freezes a full snapshot (business details, client
-  details, lines, tax, discount, totals, currency) and becomes immutable except for paid/void.
-- **Void** keeps the invoice, number and snapshot and **releases its entries**, after a confirmation that says
-  so. A paid invoice must be un-marked first. *Void and start a corrected draft* does both in one transaction.
-  Credit notes are out of scope.
-- Entries claimed by any invoice are read-only everywhere (edit, delete, move, bulk), enforced in the repository.
-- **Lines:** default grouping is *project + description + rate* (the owner's example invoice lists tasks);
-  alternatives *by project* and *each entry*. Different rates never share a line.
-  `hours = roundHalfUp(Σseconds × 100 / 3600) / 100`; `amount = roundHalfUp(hours × rate)`; subtotal = Σ amounts.
-  Printed Hours × printed Hourly Rate always equals the printed Amount.
-- Draft lines can have their description and hours edited by hand (entries stay reserved in full), and a
-  draft can carry *other charge* lines (description + amount) for a fixed fee or expense.
+## D10. Invoices, corrections, duplicate billing — Revised
+
+- States: `draft → issued → paid`; `paid → issued`; `issued → void`. **Overdue is derived**, never stored.
+- **Creating a draft reserves its entries** in the same transaction that writes the draft. An entry is eligible only if
+  it is **stopped** (not running, not paused), billable, has positive duration, belongs to the client and is unclaimed;
+  otherwise the whole transaction aborts. Adding or removing entries later is its own checked transaction. This is the
+  duplicate-billing guarantee, enforced in the data layer.
+- Deleting a draft releases its entries in the same transaction.
+- **Issue** assigns the number from a counter that only moves forward (`INV-0001`; prefix and next number editable,
+  never below a used one), freezes the snapshot (D8) and makes the invoice immutable except for paid and void.
+  It asks for one confirmation naming client, period and total, and requires a business name.
+- **Void** keeps the invoice, its number and snapshot, and asks what happens to its entries: *Bill them again later*
+  (released), *Don't bill them* (released and marked non-billable), or *Start a corrected draft* (moved to a new draft
+  in the same transaction). The dialog says plainly that voiding does not recall a copy already sent. A paid invoice
+  must be un-marked first. *(Opus's three-way question adopted; GPT's required attestation rejected as ceremony the app
+  cannot verify.)* Credit notes are out of scope.
+- Claimed entries are read-only everywhere, enforced in the repository.
+- **Lines:** default grouping is *project + description + rate*, with descriptions compared after trimming and
+  ignoring case; alternatives *by project* and *each entry*. Different rates never share a line.
+- **Arithmetic is integer-only:** `hundredths = roundHalfUp(Σseconds × 100 / 3600)`,
+  `amount = roundHalfUp(hundredths × rate / 100)`, subtotal = Σ amounts, discount then tax each rounded half-up once.
+  The printed Amount is always the currency-rounded product of the printed Hours and Hourly Rate. *(Opus found the
+  float version bills 0.57 h × 50.50 as 28.78.)*
+- Draft lines can have their description and hours edited (the line then shows the tracked hours beside the billed
+  hours). A draft can carry *other charge* lines (description + non-negative amount). Regrouping a draft resets edited
+  lines and says so first.
 - **Tax:** one optional labelled percentage on the discounted subtotal. **Discount:** percentage or fixed amount.
+- The builder warns when the client still has a running or paused timer, and when older uninvoiced work lies outside
+  the chosen range.
 - No time rounding (6/15-minute increments) in v1.
 
-Rejected: editing issued invoices in place; an `exported` boolean without a link (Kimai); last-writer-wins
-linking (Invoice Ninja); max+1 numbering (InvoiceShelf reuses numbers); keeping entries locked after void
-unless a replacement is created (GPT proposal A) — strands work when the invoice was simply wrong.
+Rejected: editing issued invoices in place; an `exported` flag without a link (Kimai); last-writer-wins linking
+(Invoice Ninja); max+1 numbering (InvoiceShelf reuses numbers); keeping entries locked after void unless a replacement
+exists (GPT proposal A). **Disagreement kept on record:** GPT considers *other charge* lines out of scope; the lead
+kept them, with Opus and the market research, because without them a fixed fee forces a fabricated time entry.
 
-## D11. Editing history — Proposed
+## D11. Editing history and calendar rules — Revised
 
-- Unclaimed entries: description, client/project, billable, rate, start, end and individual segments are
-  editable in a side panel (bottom sheet on phones). Validation: ordered, non-overlapping segments,
-  `end >= start`, no future end. Overlap **between** entries is legitimate and allowed.
-- Manual entry: date, start, and end or duration → one stopped entry with one segment; rate resolved as usual.
-- Claimed entries are read-only with a link to their invoice.
-- **Days:** an entry belongs to the local day on which it started, in the device's current time zone; a day's
-  total is the sum of the rows shown under it, so the sheet always adds up. Durations are absolute, so
-  DST days are simply 23 or 25 hours long.
+- Unclaimed entries: description, client/project, billable, rate, start, end and individual segments are editable in
+  a side panel (a sheet on phones). Active timers allow description, project and start. Overlap **between** entries
+  is allowed.
+- Manual entry: date, start, and end or duration. An end at or before the start means the next day and is shown as
+  "01:00 (+1 day)". A wall-clock time that occurs twice on a clock-change day takes the first occurrence; one that does
+  not exist is rejected with a message.
+- **Days:** an entry belongs to the local day on which it started, in the device's time zone; a day's total is the sum
+  of its rows, so the sheet adds up, and a row that ends on another day says so. Invoice date ranges use the same rule,
+  so an entry is in exactly one month.
+- Week start follows the locale and can be changed in Settings. Issue and due dates are calendar dates, not instants.
+- In the app durations read `h:mm` (live timers `h:mm:ss`); invoices use decimal hours to two places. Stated in Settings.
 
-Rejected: splitting entries across midnight for day totals (Opus research) — totals would not equal the
-visible rows; a per-entry stored time zone and a reporting-zone setting — complexity without a v1 user need.
+Rejected: splitting entries across midnight; a per-entry time zone. **Disagreement kept on record:** GPT wants a stored
+business reporting zone so that travel cannot regroup History; the lead and Opus hold that locks and frozen invoice
+dates already prevent wrong billing, and the builder's "older uninvoiced work" line catches the stragglers.
 
-## D12–D14. Navigation and layout — Proposed
+## D12–D14. Navigation and layout — Decided
 
-- A full responsive app, timers as home. Slim top bar: wordmark; **Timers · History · Invoices · Clients**;
-  Settings behind a gear. Phones: the same four in a bottom bar. No sidebar, no dock, no separate window.
-- Timers are **equal rows in one centred column** sharing one grid, so digits form a single column and
-  rows never move while running. Density adapts to the count (larger when few, compact when many) using
-  the same row component at every count. No hero timer, no cards, no timeline strip.
-- Starting: one combobox (*Start a timer — client or project*) that matches either name, shows recents
-  first, and creates clients and projects inline; plus up to four one-click recent chips. Chips list only
-  pairings with no active timer, so a chip never duplicates or ambiguously resumes.
-- The timer list is built to work at 320 px so a Document Picture-in-Picture pop-out can follow later.
+- A full responsive app with timers as home. Slim top bar: wordmark; **Timers · History · Invoices · Clients**;
+  Settings behind a gear. Phones: the same four in a bottom bar, gear in the header. No sidebar, dock or second window.
+  On other screens the Timers item carries the count of active timers; the browser tab title carries the live time.
+- Timers are **equal rows in one centred column** sharing one grid, so digits form a single right-hand edge.
+  Size depends on how many timers there are, never on which timer it is; the same component at every count.
+- Starting: one combobox that matches client or project names, shows recents when empty, and creates clients and
+  projects inline; plus up to four one-click recents that list only pairings with no active timer.
+- A quiet line under the list gives today's total and, with two or more running, *Pause all*.
 - Light and dark, following the system with a manual override; invoices are always light.
 
-Rejected: card grid (digits misalign, reflow on insert); hero + compact rows (false ranking among equal
-timers); persistent dock (read-only chrome); KPI tiles and status pills on Invoices.
+Rejected: card grid; hero plus compact rows (ranks equal timers); persistent dock; KPI tiles; status pills; a timeline
+strip per row (misstates time, invisible when paused, absent on phones); *Stop all* (one mis-click ends a day's
+records). **Deferred:** a popover with timer controls on other screens; a Document Picture-in-Picture pop-out.
+**Disagreements kept on record:** the market research prefers three destinations with Clients tucked away; one design
+critic wanted a hero for a single timer (answered by count-based size).
+
+## D16. Honest overlap — Decided
+
+Simultaneous timers can bill the same minute twice. That is the product's purpose across different clients, but inside
+one invoice it deserves a sentence: the invoice review notes when selected entries overlap each other and by how much.
+No blocking, no adjustment. *(Raised by the market research as the first objection a client will make.)*
+
+## D17. Client and project lifecycle — Decided
+
+Clients and projects are archived, not deleted, once they have entries or invoices; archived ones leave the start
+field and recents but stay in History and on invoices. Deletion is allowed only when nothing refers to the record.
+A project stays with its client; entries can move between projects and clients while unclaimed.
+
+## D18. Supported browsers and budgets — Decided
+
+Current and previous major versions of Chrome, Edge, Firefox and Safari (the CSS uses `light-dark()` and subgrid).
+Budgets, checked in the refinement phase: first-load JavaScript at most 60 kB gzip excluding the lazily loaded PDF
+generator; 50 running timers repaint without long tasks; History over 10,000 entries answers in under 200 ms;
+a 100-line invoice PDF in under 2 s.
