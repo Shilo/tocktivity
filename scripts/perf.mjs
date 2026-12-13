@@ -1,0 +1,140 @@
+// Measures the performance budgets in docs/decisions.md (D18) against real builds, in the installed Edge.
+//
+//   npx vite build                                  (the real build: bundle sizes)
+//   npx vite build --mode demo --outDir dist-demo   (same code plus the fictional large data set)
+//   npx vite preview --outDir dist-demo --port 5191 --strictPort   (leave running)
+//   node scripts/perf.mjs
+//
+// Prints a JSON report and writes it to docs/test-results/performance.json.
+import { chromium } from '@playwright/test';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { gzipSync } from 'node:zlib';
+import { join } from 'node:path';
+
+const base = process.env.PERF_URL ?? 'http://localhost:5191';
+const report = { measuredAt: new Date().toISOString(), browser: 'Microsoft Edge (Chromium), headless', budgets: {} };
+
+// 1. First-load bytes: what index.html itself pulls in (entry script and stylesheet), gzip level 9.
+{
+  const html = await readFile('dist/index.html', 'utf8');
+  const refs = [...html.matchAll(/(?:src|href)="\/(assets\/[^"]+\.(?:js|css))"/g)].map((m) => m[1]);
+  const sizes = {};
+  for (const ref of refs) sizes[ref] = gzipSync(await readFile(join('dist', ref)), { level: 9 }).length;
+  const js = Object.entries(sizes).filter(([k]) => k.endsWith('.js')).reduce((n, [, v]) => n + v, 0);
+  const css = Object.entries(sizes).filter(([k]) => k.endsWith('.css')).reduce((n, [, v]) => n + v, 0);
+  const all = await readdir('dist/assets');
+  const worker = all.find((f) => f.startsWith('worker-'));
+  report.budgets.firstLoadJs = { budgetBytesGzip: 60_000, measuredBytesGzip: js, pass: js <= 60_000, files: sizes, cssBytesGzip: css };
+  if (worker) report.pdfWorkerBytesGzip = gzipSync(await readFile(join('dist/assets', worker)), { level: 9 }).length;
+}
+
+const browser = await chromium.launch({ channel: 'msedge' });
+try {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block', acceptDownloads: true });
+  const page = await context.newPage();
+
+  // 2. Fifty running timers: no long task (over 50 ms) while they tick.
+  {
+    await page.goto(`${base}/?db=perf-0-50#/`, { waitUntil: 'networkidle' });
+    await page.getByRole('list', { name: 'Active timers' }).getByRole('listitem').nth(49).waitFor({ timeout: 120_000 });
+    await page.waitForTimeout(1500); // let the first paint and font loading settle
+    const result = await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          const tasks = [];
+          const observer = new PerformanceObserver((list) => tasks.push(...list.getEntries().map((e) => Math.round(e.duration))));
+          observer.observe({ type: 'longtask' });
+          let frames = 0;
+          let worst = 0;
+          let last = performance.now();
+          const step = (t) => {
+            frames++;
+            worst = Math.max(worst, t - last);
+            last = t;
+            if (performance.now() - start < 10_000) requestAnimationFrame(step);
+            else {
+              observer.disconnect();
+              resolve({ seconds: 10, timers: document.querySelectorAll('[aria-label="Active timers"] > li').length, longTasks: tasks, frames, worstFrameMs: Math.round(worst) });
+            }
+          };
+          const start = performance.now();
+          requestAnimationFrame(step);
+        }),
+    );
+    report.budgets.fiftyTimers = { budget: 'no task over 50 ms in 10 s of ticking', ...result, pass: result.longTasks.length === 0 };
+  }
+
+  // 3. History with 10,000 entries: time from choosing "All time" to the list being drawn.
+  {
+    await page.goto(`${base}/?db=perf-10000-0#/history`, { waitUntil: 'networkidle' });
+    await page.getByLabel('Period').waitFor({ timeout: 180_000 });
+    await page.waitForTimeout(1000);
+    const time = async (act, done) =>
+      page.evaluate(
+        async ([actSource, doneSource]) => {
+          const actFn = new Function(`return (${actSource})`)();
+          const doneFn = new Function(`return (${doneSource})`)();
+          const t0 = performance.now();
+          actFn();
+          while (!doneFn()) await new Promise((r) => requestAnimationFrame(r));
+          await new Promise((r) => requestAnimationFrame(() => r(null))); // the frame that painted it
+          return Math.round(performance.now() - t0);
+        },
+        [act.toString(), done.toString()],
+      );
+    const allTime = await time(
+      () => {
+        const s = document.getElementById('h-range');
+        s.value = 'all';
+        s.dispatchEvent(new Event('change', { bubbles: true }));
+      },
+      () => /tracked in 10,?000 entries/.test(document.querySelector('.summary')?.textContent ?? ''),
+    );
+    const search = await time(
+      () => {
+        const i = document.getElementById('h-text');
+        i.value = 'item 7';
+        i.dispatchEvent(new Event('input', { bubbles: true }));
+      },
+      () => /tracked in (?!10,?000)[\d,]+ entr/.test(document.querySelector('.summary')?.textContent ?? ''),
+    );
+    const byWeek = await time(
+      () => [...document.querySelectorAll('.seg button')].find((b) => b.textContent.trim() === 'Month').click(),
+      () => document.querySelector('.seg button[aria-pressed="true"]')?.textContent.trim() === 'Month',
+    );
+    report.budgets.history10k = { budgetMs: 200, allTimeMs: allTime, searchMs: search, regroupMs: byWeek, pass: allTime < 200 };
+  }
+
+  // 4. A PDF of about 100 lines: from pressing the button to the file arriving.
+  {
+    await page.goto(`${base}/?db=perf-10000-0#/invoices/new`, { waitUntil: 'networkidle' });
+    await page.getByLabel('Time from').selectOption('custom');
+    const day = (offset) => new Date(Date.now() - offset * 86_400_000).toLocaleDateString('en-CA');
+    await page.locator('#ib-from').fill(day(152));
+    await page.locator('#ib-to').fill(day(1));
+    await page.getByLabel('Lines on the invoice').selectOption('entry');
+    await page.getByRole('button', { name: 'Create draft' }).click();
+    await page.getByRole('button', { name: 'Download draft PDF' }).waitFor();
+    const lines = await page.locator('article table tbody tr').count();
+    const runs = [];
+    for (let i = 0; i < 3; i++) {
+      const download = page.waitForEvent('download');
+      const t0 = Date.now();
+      await page.getByRole('button', { name: 'Download draft PDF' }).click();
+      const file = await download;
+      runs.push(Date.now() - t0);
+      if (i === 0) {
+        await mkdir('docs/test-results', { recursive: true });
+        await file.saveAs('docs/test-results/sample-invoice-100-lines.pdf');
+      }
+      await page.waitForTimeout(300);
+    }
+    report.budgets.pdf100Lines = { budgetMs: 2000, lines, firstMs: runs[0], laterMs: runs.slice(1), pass: runs[0] < 2000 };
+  }
+} finally {
+  await browser.close();
+}
+
+await mkdir('docs/test-results', { recursive: true });
+await writeFile('docs/test-results/performance.json', JSON.stringify(report, null, 2) + '\n');
+console.log(JSON.stringify(report, null, 2));
