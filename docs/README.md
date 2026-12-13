@@ -28,6 +28,7 @@ The lead agent (Claude Fable 5.2) acted as project manager and design engineer: 
 log, the three concepts, the design system, the app shell, Timers, History and the invoicing screens, and verified
 every delegated result before accepting it. Sub-agents ran on the two models the brief named, both of which were
 available: **Claude Opus 5.5 at high effort** (market research, an architecture proposal, a cross-review, design
-critiques, the data layer, the PDF spike and port, the Clients and Settings screens, the finish review) and **GPT 6.2
+critiques, the data layer, the PDF spike and port, the Clients and Settings screens) and **GPT 6.2
 Sol at medium effort** through the Codex CLI (an architecture proposal, a cross-review, a design critique, and the
-adversarial reviews of the data layer and the interface code). No author was the only reviewer of their own work.
+adversarial reviews of the data layer and the interface code). The finished design was reviewed by a separate
+design-review sub-agent. No author was the only reviewer of their own work.

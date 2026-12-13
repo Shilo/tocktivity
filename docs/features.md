@@ -9,7 +9,8 @@
 - Up to four "start again" buttons for the pairings used most recently that have no timer going.
 - A note per timer, typed straight after starting and editable at any time.
 - Pause all (there is deliberately no Stop all).
-- The list tightens as it grows: one timer is shown large, nine or more as compact rows.
+- The list tightens as it grows: one timer is shown large, nine or more as compact rows. On a phone, five or more
+  take one row each so the whole day still fits one screen.
 - Elapsed time is derived from saved start, pause and resume timestamps. A reload, a sleeping laptop, a background
   tab or a browser restart changes nothing. The tab title shows the running time or the number of running timers.
 - Undo for eight seconds after Stop. A hint appears on a timer that has run for more than ten hours, with "Stop at a
@@ -26,7 +27,8 @@
 
 - Every entry, newest first, grouped by day, week or month with totals that are the exact sum of the rows.
 - Filter by period (this week, last week, this month, last month, all time, custom dates), client, project and
-  invoiced or not; search notes.
+  invoiced or not; search notes. Search and the invoicing filter work in memory, so typing never waits. On a
+  phone the filters beyond Period fold behind "More filters".
 - Open any entry to change its client, project, note, each start and end, rate, or whether it is billable.
 - Add time by hand: date, start and end; an end before the start means the next day.
 - Each row shows whether it is running, paused, not billable, on a draft, or on which invoice number.

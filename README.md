@@ -12,7 +12,7 @@ record into invoices and PDFs. It is a web app that stores everything in your br
 
 ## Run it
 
-Requires Node.js 22 or newer.
+Requires Node.js 22.12 or newer (built and tested on Node 25).
 
 ```sh
 npm install
@@ -40,6 +40,10 @@ npm run check      # svelte-check and TypeScript, strict
 npm test           # unit tests (Vitest, fake-indexeddb)
 npm run test:e2e   # builds, then runs the end-to-end tests in the installed Microsoft Edge
 ```
+
+Two more checks need a server running first; each file's header says how: `node scripts/a11y.mjs` sweeps every
+screen for overflow, unnamed controls, small targets, low contrast and keyboard focus, and `node scripts/perf.mjs`
+measures the performance budgets. Results are in `docs/test-results.md`.
 
 The end-to-end tests use the Edge that ships with Windows (`channel: 'msedge'`), so no browser download is needed.
 On another system, change `channel` in `playwright.config.ts` or run `npx playwright install chromium` and remove it.

@@ -50,7 +50,9 @@ right-hand edge, so a glance down that edge reads the whole day.
   code, not time.
 - **Quiet seconds:** hours and minutes are loud; seconds are half the size and muted. Twelve timers can tick without
   the screen flickering, and the ticking still proves each one is alive.
-- **Formats:** `h:mm` in the app, `h:mm:ss` on a live timer, decimal hours to two places on an invoice, where
+- **Formats:** `h:mm:ss` on a live timer, with the seconds small. Wherever rows are added up (History, the entry
+  list when building an invoice) the same quiet seconds stay, so a total always equals the sum of the rows above
+  it. A figure that stands alone shows `h:mm`. An invoice shows decimal hours to two places, where
   Hours × Hourly Rate must visibly equal the Amount.
 - **Light and dark** follow the system, with an override. An invoice is always a white page.
 
