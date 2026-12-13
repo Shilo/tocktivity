@@ -1,7 +1,7 @@
 # Git history
 
 The repository was created for this project; every commit is on `main` and uses Conventional Commits. Run
-`git log --stat` for the detail. One or two commits after `a779ede` add this file and the design-system record.
+`git log --stat` for the detail. The last commit, which completes this table, is not listed in it.
 
 | Commit | Message | What it added |
 |---|---|---|
@@ -24,6 +24,8 @@ The repository was created for this project; every commit is on `main` and uses 
 | `2097412` | fix: address the independent design review | Eight findings from the finish review, including a business detail that never printed. |
 | `48ff85d` | docs: add architecture overview, finish review record and final screenshots | The as-built overview and 36 screenshots of the finished app. |
 | `a779ede` | docs: record test results, measured budgets and the offline decision | `test-results.md`, D18 as measured, D19. |
+| `415637e` | docs: add git history summary and list what was not tested | This file; the untested items in `limitations.md`. |
+| `556fe8f` | fix: print the business line once and make the invoice page match the PDF | Fixes from the final code review; `DESIGN.md`; the test runs as they happened. |
 
 ## How the history could have been better
 
