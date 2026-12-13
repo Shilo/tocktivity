@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concept A · Lanes — Tocktivity</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..110,400..700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --tile:oklch(0.985 0.007 205); --tile-2:oklch(0.958 0.014 205); --tile-3:oklch(0.93 0.02 205);
+  --line:oklch(0.87 0.022 208); --deep:oklch(0.30 0.055 222); --deep-2:oklch(0.37 0.06 220);
+  --on-deep:oklch(0.94 0.025 200); --on-deep-2:oklch(0.78 0.04 205);
+  --ink:oklch(0.23 0.03 235); --ink-2:oklch(0.42 0.03 228); --ink-3:oklch(0.52 0.028 225);
+  --water:oklch(0.56 0.12 225);
+  --c-red:oklch(0.60 0.19 27); --c-yellow:oklch(0.80 0.15 88); --c-blue:oklch(0.55 0.15 255); --c-green:oklch(0.62 0.14 155);
+  --r:8px; --font:"Archivo",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html{font:400 15px/1.45 var(--font);color:var(--ink);background:var(--tile);font-variant-numeric:tabular-nums}
+::selection{background:oklch(0.86 0.07 215)}
+body{min-height:100vh;display:grid;grid-template-columns:208px 1fr}
+button,input,select{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--water);outline-offset:2px}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* rail */
+.rail{background:var(--deep);color:var(--on-deep);padding:22px 14px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh}
+.mark{font-weight:700;font-stretch:110%;font-size:17px;letter-spacing:-0.01em;padding:0 10px 22px;display:flex;align-items:center;gap:9px}
+.mark i{width:18px;height:18px;border-radius:50%;border:2.5px solid var(--on-deep);position:relative}
+.mark i::after{content:"";position:absolute;left:5px;top:1.5px;width:2.5px;height:6px;background:var(--on-deep);border-radius:2px}
+.rail a{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:var(--r);color:var(--on-deep-2);font-weight:500}
+.rail a:hover{background:var(--deep-2);color:var(--on-deep)}
+.rail a.on{background:var(--deep-2);color:var(--on-deep)}
+.rail .sp{flex:1}
+.rail .live{font-size:13px;color:var(--on-deep-2);padding:10px;border-top:1px solid var(--deep-2);margin-top:8px}
+.rail .live b{display:block;color:var(--on-deep);font-size:20px;font-weight:500;font-stretch:88%}
+
+/* views */
+main{padding:34px 44px 60px;min-width:0}
+.view{display:none}
+.view:target,body:not(:has(.view:target)):not(:has(#start:target)) #timers,body:has(#start:target) #timers{display:block}
+h1{font-size:22px;font-weight:600;letter-spacing:-0.012em}
+.head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:22px}
+.head p{color:var(--ink-2)}
+
+/* start bar */
+.start{display:flex;gap:10px;align-items:center;position:relative}
+.start .field{flex:1;display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r);background:#fff;color:var(--ink-3)}
+.start .field:hover{border-color:var(--ink-3)}
+.btn{height:40px;padding:0 16px;border-radius:var(--r);border:1px solid var(--line);background:#fff;font-weight:600;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.btn:hover{border-color:var(--ink-3)}
+.btn.pri{background:var(--deep);border-color:var(--deep);color:var(--on-deep);height:48px}
+.btn.pri:hover{background:var(--deep-2)}
+.recents{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 30px;align-items:center;color:var(--ink-2);font-size:13.5px}
+.chip{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px 0 10px;border-radius:15px;background:var(--tile-2);color:var(--ink);font-weight:500}
+.chip:hover{background:var(--tile-3)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--c,var(--ink-3));flex:none}
+
+/* start popover */
+.pop{display:none;position:absolute;left:0;right:150px;top:54px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 34px -12px oklch(0.3 0.06 222/.28),0 2px 6px oklch(0.3 0.06 222/.08);padding:8px;z-index:5}
+#start:target{display:block}
+.pop h3{font-size:12.5px;font-weight:600;color:var(--ink-2);padding:8px 10px 4px}
+.opt{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:6px}
+.opt.sel{background:var(--tile-2)}
+.opt span{color:var(--ink-2)}
+.opt kbd{margin-left:auto;font:inherit;font-size:12px;color:var(--ink-3)}
+.pop .note{border-top:1px solid var(--line);margin-top:6px;padding:10px;display:flex;gap:10px;color:var(--ink-3)}
+
+/* lanes */
+.lanes{border-top:2px solid var(--ink)}
+.lane{display:grid;grid-template-columns:minmax(170px,1.1fr) minmax(140px,1.3fr) minmax(180px,1.8fr) 150px 92px;align-items:center;gap:22px;min-height:86px;border-bottom:1px solid var(--line);padding:0 4px}
+.who{display:flex;gap:12px;align-items:center;min-width:0}
+.float{width:12px;height:38px;border-radius:6px;background:var(--c);flex:none}
+.who b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who small{font-size:13.5px;color:var(--ink-2);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.desc{color:var(--ink);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:6px 8px;margin-left:-8px;border-radius:6px}
+.desc:hover{background:var(--tile-2)}
+.desc.none{color:var(--ink-3)}
+.track{position:relative;height:30px}
+.track::before{content:"";position:absolute;left:0;right:0;top:9px;height:6px;border-radius:3px;background:var(--tile-3)}
+.seg{position:absolute;top:9px;height:6px;border-radius:3px;background:var(--c)}
+.track time{position:absolute;top:19px;font-size:11.5px;color:var(--ink-3)}
+.clock{font-size:40px;font-weight:500;font-stretch:86%;letter-spacing:-0.01em;text-align:right;line-height:1}
+.clock small{display:block;font-size:12.5px;font-weight:500;font-stretch:100%;letter-spacing:0;color:var(--ink-2);margin-top:5px}
+.lane.paused .clock{color:var(--ink-3)}
+.lane.paused .seg{opacity:.45}
+.ctl{display:flex;gap:6px;justify-content:flex-end}
+.ib{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.ib:hover{border-color:var(--ink)}
+.lane.paused .ib.go{background:var(--deep);border-color:var(--deep);color:var(--on-deep)}
+.sum{display:flex;justify-content:space-between;padding:14px 4px;color:var(--ink-2);font-size:13.5px}
+.sum b{color:var(--ink);font-weight:600}
+
+/* tables */
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.sel{height:36px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r);background:#fff;display:inline-flex;align-items:center;gap:8px;color:var(--ink)}
+.sel.grow{flex:1;min-width:180px;color:var(--ink-3)}
+table{width:100%;border-collapse:collapse}
+th{font-size:12.5px;font-weight:600;color:var(--ink-2);text-align:left;padding:8px 10px;border-bottom:2px solid var(--ink)}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.num{text-align:right}
+tr.day td{font-weight:600;background:var(--tile-2);border-bottom:1px solid var(--line)}
+td .dot{display:inline-block;margin-right:8px}
+.inv{font-size:12.5px;color:var(--ink-2);border-bottom:1px solid var(--line)}
+.muted{color:var(--ink-2)}
+
+/* invoice builder */
+.build{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:36px;align-items:start}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+label.f{display:block;font-size:12.5px;font-weight:600;color:var(--ink-2)}
+label.f .sel{display:flex;margin-top:5px;font-size:15px;font-weight:400}
+.ck{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--ink-3);display:inline-grid;place-items:center;vertical-align:-3px;margin-right:10px}
+.ck.on{background:var(--deep);border-color:var(--deep)}
+.ck.on::after{content:"";width:8px;height:4px;border:solid var(--on-deep);border-width:0 0 2px 2px;transform:rotate(-45deg) translateY(-1px)}
+.paper{background:#fff;border:1px solid var(--line);border-radius:4px;padding:36px 38px;box-shadow:0 18px 40px -22px oklch(0.3 0.06 222/.35);font-size:13.5px}
+.paper h2{font-size:26px;font-weight:600;font-stretch:90%;letter-spacing:-0.01em}
+.paper .top{display:flex;justify-content:space-between;margin-bottom:28px}
+.paper .meta{display:grid;grid-template-columns:auto auto;gap:2px 16px;justify-content:end;text-align:right}
+.paper .meta span{color:var(--ink-2)}
+.paper th{border-bottom:1px solid var(--ink)}
+.tot{margin:14px 0 0 auto;width:230px;display:grid;grid-template-columns:1fr auto;gap:6px 16px}
+.tot .g{font-weight:700;font-size:17px;border-top:1px solid var(--ink);padding-top:8px}
+.acts{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+
+@media (max-width:860px){
+  body{grid-template-columns:1fr;padding-bottom:64px}
+  .rail{position:fixed;inset:auto 0 0 0;height:64px;flex-direction:row;padding:8px;z-index:9;justify-content:space-around}
+  .mark,.rail .sp,.rail .live,.rail a.set{display:none}
+  .rail a{flex-direction:column;gap:3px;font-size:11.5px;padding:6px 10px}
+  main{padding:20px 16px}
+  .start .btn span{display:none}
+  .lane{grid-template-columns:1fr auto;gap:6px 12px;padding:14px 2px}
+  .desc{grid-column:1;margin:0;padding:0}.track{grid-column:1/-1;order:5}
+  .clock{font-size:34px;grid-row:1;grid-column:2}.ctl{grid-column:2}
+  .build{grid-template-columns:1fr}.pop{right:0}
+  .hide-s{display:none}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+<symbol id="stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><path d="M8 7h11M8 12h11M8 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01"/></symbol>
+<symbol id="doc" viewBox="0 0 24 24"><path d="M7 3.5h7l4 4V20.5H7zM14 3.5v4h4M10 12h5M10 16h5"/></symbol>
+<symbol id="folder" viewBox="0 0 24 24"><path d="M3.5 7.5a1 1 0 011-1h4.5l2 2.5h8.500a1 1 0 011 1v8a1 1 0 01-1 1h-15a1 1 0 01-1-1z"/></symbol>
+<symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.5M12 18v2.5M3.500 12H6M18 12h2.500M6 6l1.800 1.800M16.200 16.200L18 18M18 6l-1.800 1.800M7.800 16.200L6 18"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.500-4.500"/></symbol>
+</defs></svg>
+
+<nav class="rail" aria-label="Main">
+  <div class="mark"><i></i>Tocktivity</div>
+  <a class="on" href="#timers"><svg class="i"><use href="#clock"/></svg>Timers</a>
+  <a href="#history"><svg class="i"><use href="#list"/></svg>History</a>
+  <a href="#invoices"><svg class="i"><use href="#doc"/></svg>Invoices</a>
+  <a href="#timers"><svg class="i"><use href="#folder"/></svg>Clients</a>
+  <span class="sp"></span>
+  <div class="live">Running now<b>3 timers</b></div>
+  <a class="set" href="#timers"><svg class="i"><use href="#gear"/></svg>Settings</a>
+</nav>
+
+<main>
+<section class="view" id="timers">
+  <div class="head"><h1>Timers</h1><p>Thursday 12 November</p></div>
+  <div class="start">
+    <a class="field" href="#start"><svg class="i"><use href="#search"/></svg>Client or project…</a>
+    <a class="btn pri" href="#start"><svg class="i"><use href="#plus"/></svg><span>Start timer</span></a>
+    <div class="pop" id="start" role="listbox" aria-label="Start a timer">
+      <h3>Recent</h3>
+      <div class="opt sel"><i class="dot" style="--c:var(--c-blue)"></i><b>Otter Labs</b><span>New features</span><kbd>Enter to start</kbd></div>
+      <div class="opt"><i class="dot" style="--c:var(--c-green)"></i><b>Brightwater Clinic</b><span>Support</span></div>
+      <h3>All projects</h3>
+      <div class="opt"><i class="dot" style="--c:var(--c-red)"></i><b>Halden &amp; Co</b><span>Website redesign</span></div>
+      <div class="opt"><i class="dot" style="--c:var(--c-red)"></i><b>Halden &amp; Co</b><span>Backend API</span></div>
+      <div class="opt"><i class="dot" style="--c:var(--c-blue)"></i><b>Otter Labs</b><span>API maintenance</span></div>
+      <div class="note"><svg class="i"><use href="#plus"/></svg>Type a new name to add a project or client</div>
+    </div>
+  </div>
+  <div class="recents">Start again
+    <a class="chip" href="#timers"><i class="dot" style="--c:var(--c-blue)"></i>Otter Labs · New features</a>
+    <a class="chip" href="#timers"><i class="dot" style="--c:var(--c-green)"></i>Brightwater Clinic · Support</a>
+    <a class="chip" href="#timers"><i class="dot" style="--c:var(--c-yellow)"></i>Fennel Press · Catalogue</a>
+  </div>
+
+  <div class="lanes">
+    <article class="lane" style="--c:var(--c-red)">
+      <div class="who"><i class="float"></i><div><b>Halden &amp; Co</b><small>Website redesign</small></div></div>
+      <div class="desc">Pricing page layout</div>
+      <div class="track hide-s"><i class="seg" style="left:4%;width:38%"></i><i class="seg" style="left:47%;width:53%"></i><time style="left:0">9:12</time><time style="right:0">now</time></div>
+      <div class="clock">1:42:07<small>Running</small></div>
+      <div class="ctl"><button class="ib" aria-label="Pause"><svg class="i"><use href="#pause"/></svg></button><button class="ib" aria-label="Stop"><svg class="i"><use href="#stop"/></svg></button></div>
+    </article>
+    <article class="lane" style="--c:var(--c-blue)">
+      <div class="who"><i class="float"></i><div><b>Otter Labs</b><small>API maintenance</small></div></div>
+      <div class="desc">Deploy pipeline fix</div>
+      <div class="track hide-s"><i class="seg" style="left:62%;width:38%"></i><time style="left:62%">10:48</time><time style="right:0">now</time></div>
+      <div class="clock">0:36:51<small>Running</small></div>
+      <div class="ctl"><button class="ib" aria-label="Pause"><svg class="i"><use href="#pause"/></svg></button><button class="ib" aria-label="Stop"><svg class="i"><use href="#stop"/></svg></button></div>
+    </article>
+    <article class="lane paused" style="--c:var(--c-red)">
+      <div class="who"><i class="float"></i><div><b>Halden &amp; Co</b><small>Backend API</small></div></div>
+      <div class="desc">Auth token refresh</div>
+      <div class="track hide-s"><i class="seg" style="left:18%;width:44%"></i><time style="left:18%">9:40</time><time style="left:62%">paused 10:38</time></div>
+      <div class="clock">0:58:20<small>Paused</small></div>
+      <div class="ctl"><button class="ib go" aria-label="Resume"><svg class="i"><use href="#play"/></svg></button><button class="ib" aria-label="Stop"><svg class="i"><use href="#stop"/></svg></button></div>
+    </article>
+    <article class="lane" style="--c:var(--c-green)">
+      <div class="who"><i class="float"></i><div><b>Brightwater Clinic</b><small>Booking app</small></div></div>
+      <div class="desc none">Add a note</div>
+      <div class="track hide-s"><i class="seg" style="left:87%;width:13%"></i><time style="left:82%">11:12</time><time style="right:0">now</time></div>
+      <div class="clock">0:12:44<small>Running</small></div>
+      <div class="ctl"><button class="ib" aria-label="Pause"><svg class="i"><use href="#pause"/></svg></button><button class="ib" aria-label="Stop"><svg class="i"><use href="#stop"/></svg></button></div>
+    </article>
+  </div>
+  <div class="sum"><span>3 running · 1 paused</span><span>Tracked today <b>3:30:02</b></span></div>
+</section>
+
+<section class="view" id="history">
+  <div class="head"><h1>History</h1><p>This week <b>27:15</b></p></div>
+  <div class="filters">
+    <span class="sel grow"><svg class="i"><use href="#search"/></svg>Search notes</span>
+    <span class="sel">All clients</span><span class="sel">All projects</span><span class="sel">This week</span>
+    <a class="btn" href="#history" style="height:36px"><svg class="i"><use href="#plus"/></svg>Add time</a>
+  </div>
+  <table>
+    <thead><tr><th>Client · Project</th><th>Note</th><th class="hide-s">Time</th><th class="hide-s">Invoice</th><th class="num">Duration</th></tr></thead>
+    <tbody>
+      <tr class="day"><td colspan="4">Today, Thu 12 Nov</td><td class="num">3:30</td></tr>
+      <tr><td><i class="dot" style="--c:var(--c-green)"></i>Brightwater Clinic <span class="muted">· Support</span></td><td>Calendar sync bug</td><td class="hide-s muted">08:05 – 08:55</td><td class="hide-s muted">Not invoiced</td><td class="num">0:50</td></tr>
+      <tr class="day"><td colspan="4">Wed 11 Nov</td><td class="num">7:45</td></tr>
+      <tr><td><i class="dot" style="--c:var(--c-red)"></i>Halden &amp; Co <span class="muted">· Website redesign</span></td><td>Navigation and footer</td><td class="hide-s muted">09:02 – 12:48</td><td class="hide-s muted">Not invoiced</td><td class="num">3:31</td></tr>
+      <tr><td><i class="dot" style="--c:var(--c-blue)"></i>Otter Labs <span class="muted">· API maintenance</span></td><td>Rate limiter tuning</td><td class="hide-s muted">13:30 – 15:44</td><td class="hide-s"><span class="inv">INV-0041</span></td><td class="num">2:14</td></tr>
+      <tr><td><i class="dot" style="--c:var(--c-red)"></i>Halden &amp; Co <span class="muted">· Backend API</span></td><td>Login flow</td><td class="hide-s muted">15:50 – 17:50</td><td class="hide-s muted">Not invoiced</td><td class="num">2:00</td></tr>
+      <tr class="day"><td colspan="4">Tue 10 Nov</td><td class="num">6:10</td></tr>
+      <tr><td><i class="dot" style="--c:var(--c-yellow)"></i>Fennel Press <span class="muted">· Catalogue</span></td><td>Import script for spring titles</td><td class="hide-s muted">09:15 – 15:25</td><td class="hide-s"><span class="inv">INV-0040</span></td><td class="num">6:10</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="view" id="invoices">
+  <div class="head"><h1>New invoice</h1><p>Draft · INV-0042</p></div>
+  <div class="build">
+    <div>
+      <div class="row2">
+        <label class="f">Client<span class="sel"><i class="dot" style="--c:var(--c-red)"></i>Halden &amp; Co</span></label>
+        <label class="f">Period<span class="sel">1 – 30 Nov 2026</span></label>
+      </div>
+      <table>
+        <thead><tr><th>Uninvoiced work</th><th class="num">Hours</th><th class="num">Amount</th></tr></thead>
+        <tbody>
+          <tr class="day"><td><i class="ck on"></i>Website redesign <span class="muted">· $95.00/h</span></td><td class="num">18.50</td><td class="num">$1,757.50</td></tr>
+          <tr><td><i class="ck on"></i>Navigation and footer <span class="muted">· 11 Nov</span></td><td class="num">3.52</td><td class="num">$334.40</td></tr>
+          <tr><td><i class="ck on"></i>Pricing page layout <span class="muted">· 9 Nov</span></td><td class="num">4.25</td><td class="num">$403.75</td></tr>
+          <tr><td class="muted" style="padding-left:36px">6 more entries</td><td></td><td></td></tr>
+          <tr class="day"><td><i class="ck on"></i>Backend API <span class="muted">· $110.00/h</span></td><td class="num">9.25</td><td class="num">$1,017.50</td></tr>
+          <tr><td><i class="ck on"></i>Login flow <span class="muted">· 11 Nov</span></td><td class="num">2.00</td><td class="num">$220.00</td></tr>
+          <tr><td><i class="ck"></i>Spike: SSO options <span class="muted">· 6 Nov</span></td><td class="num muted">1.50</td><td class="num muted">$165.00</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <div class="paper">
+        <div class="top"><div><h2>Invoice</h2><p class="muted">Mara Lindqvist · Design &amp; Development</p></div>
+          <div class="meta"><span>Number</span><b>INV-0042</b><span>Date</span><b>30 Nov 2026</b><span>Due</span><b>14 Dec 2026</b></div></div>
+        <p class="muted" style="margin-bottom:2px">Bill to</p><p style="margin-bottom:22px"><b>Halden &amp; Co</b><br>14 Quay Street, Bristol BS1 4DJ</p>
+        <table>
+          <thead><tr><th>Description</th><th class="num">Hours</th><th class="num">Hourly rate</th><th class="num">Amount</th></tr></thead>
+          <tbody>
+            <tr><td>Website redesign</td><td class="num">18.50</td><td class="num">$95.00</td><td class="num">$1,757.50</td></tr>
+            <tr><td>Backend API</td><td class="num">7.75</td><td class="num">$110.00</td><td class="num">$852.50</td></tr>
+          </tbody>
+        </table>
+        <div class="tot"><span class="muted">Subtotal</span><span class="num">$2,610.00</span><span class="muted">VAT 20%</span><span class="num">$522.00</span><span class="g">Total</span><span class="g num">$3,132.00</span></div>
+      </div>
+      <div class="acts"><a class="btn" href="#invoices">Save draft</a><a class="btn pri" href="#invoices" style="height:40px">Issue and download PDF</a></div>
+    </div>
+  </div>
+</section>
+</main>
+</body>
+</html>
