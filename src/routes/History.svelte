@@ -28,7 +28,8 @@
   let limit = $state(150);
   let editing = $state<Id | 'new' | null>(null);
 
-  let rows = $state.raw<TimeEntry[]>([]);
+  /** What the database returned for the period, client and project. Search and the invoicing filter narrow it in memory. */
+  let fetched = $state.raw<TimeEntry[]>([]);
   let invoices = $state.raw<Map<Id, Invoice>>(new Map());
   let loaded = $state(false);
   /** True while the list on screen belongs to an earlier choice of filters. */
@@ -64,18 +65,28 @@
     const q: EntryQuery = { ...range };
     if (clientId) q.clientId = clientId;
     if (projectId) q.projectId = projectId;
-    if (billing !== 'all') q.invoiced = billing === 'invoiced';
-    const needle = text.trim();
-    if (needle) q.text = needle;
     const mine = ++seq;
     pending = true;
     Promise.all([repo().queryEntries(q), repo().listInvoices()]).then(([found, inv]) => {
       if (mine !== seq) return; // A newer query has started; drop this answer.
-      rows = found.sort((a, b) => b.startedAt - a.startedAt);
+      fetched = found; // newest first already
       invoices = new Map(inv.map((i) => [i.id, i]));
       loaded = true;
       pending = false;
     }, readFailed);
+  });
+
+  /*
+    Typing in the search field must never wait for the database: with years of entries a read takes a few
+    hundred milliseconds, and one read per keystroke would leave the list seconds behind the typing.
+  */
+  const rows = $derived.by(() => {
+    const needle = text.trim().toLowerCase();
+    if (!needle && billing === 'all') return fetched;
+    const invoiced = billing === 'invoiced';
+    return fetched.filter(
+      (e) => (billing === 'all' || (e.invoiceId !== undefined) === invoiced) && (!needle || e.description.toLowerCase().includes(needle)),
+    );
   });
 
   /*
@@ -241,6 +252,8 @@
     </div>
   </form>
 
+  <!-- A slow read (years of entries) keeps the old list on screen, dimmed, until the new one is ready. -->
+  <div class="results" aria-busy={pending}>
   {#if loaded && rows.length}
     <div class="summary">
       <p>
@@ -308,6 +321,7 @@
       {/if}
     </div>
   {/if}
+  </div>
 </div>
 
 <EntryPanel target={editing} onclose={() => (editing = null)} />
@@ -323,6 +337,11 @@
     gap: var(--s3);
     align-items: end;
   }
+  .results[aria-busy='true'] {
+    opacity: 0.55;
+    transition: opacity 150ms 200ms; /* a read that takes under a fifth of a second never flickers */
+  }
+
   .summary {
     display: flex;
     flex-wrap: wrap;

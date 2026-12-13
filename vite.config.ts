@@ -32,6 +32,9 @@ export default defineConfig(({ mode }) => ({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,ttf}'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         cleanupOutdatedCaches: true,
+        // On the very first visit the worker takes over the open page as soon as it is ready, so screens not
+        // yet opened still load if the connection drops before a reload. Updates still wait for the prompt.
+        clientsClaim: true,
         navigateFallback: 'index.html',
       },
     }),

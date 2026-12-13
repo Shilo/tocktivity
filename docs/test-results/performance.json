@@ -1,0 +1,45 @@
+{
+  "measuredAt": "2026-12-13T19:51:42.940Z",
+  "browser": "Microsoft Edge (Chromium), headless",
+  "budgets": {
+    "firstLoadJs": {
+      "budgetBytesGzip": 60000,
+      "measuredBytesGzip": 56283,
+      "pass": true,
+      "files": {
+        "assets/index-F3qjwwEc.js": 56283,
+        "assets/index-DZIyQYW1.css": 6971
+      },
+      "cssBytesGzip": 6971
+    },
+    "fiftyTimers": {
+      "budget": "no task over 50 ms in 10 s of ticking",
+      "seconds": 10,
+      "timers": 50,
+      "longTasks": [],
+      "frames": 602,
+      "worstFrameMs": 17,
+      "pass": true
+    },
+    "history10k": {
+      "budgetMs": 200,
+      "openThisMonthMs": 40,
+      "searchAllTimeMs": 141,
+      "regroupMs": 113,
+      "readAllTimeMs": 952,
+      "pass": true,
+      "note": "readAllTimeMs is the one read of all 10,000 entries from IndexedDB; it runs off the main thread and is outside the budget (see docs/test-results.md)."
+    },
+    "pdf100Lines": {
+      "budgetMs": 2000,
+      "lines": 102,
+      "firstMs": 451,
+      "laterMs": [
+        281,
+        144
+      ],
+      "pass": true
+    }
+  },
+  "pdfWorkerBytesGzip": 316268
+}

@@ -7,13 +7,21 @@ test.use({ serviceWorkers: 'allow' });
 
 test('after one visit the app loads, tracks time and makes a PDF with no network', async ({ page, context }) => {
   const db = await openApp(page);
-  // An active worker has finished caching every file of the build.
+  // An active worker has finished caching every file of the build, and takes over the open page.
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await addClient(page, 'Pine & Quill', '90');
   await addTime(page, { client: 'Pine & Quill', date: '2026-03-09', start: '10:00', end: '12:00', note: 'Editing' });
 
   await context.setOffline(true);
+
+  // A screen never opened while online still loads: its code comes from the worker's cache.
+  await goTo(page, 'Invoices');
+  await expect(page.getByRole('link', { name: /Pine & Quill.*not yet invoiced/ })).toBeVisible();
+
+  // A full reload with no network.
   await page.goto(`/?db=${db}#/`);
+  await page.reload();
   await expect(page.getByRole('navigation').first()).toBeVisible();
 
   // Timers work offline, and so do screens that were never opened while online.
