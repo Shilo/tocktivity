@@ -53,6 +53,11 @@ Stated plainly so nobody discovers them the hard way.
 - Current and previous major versions of Chrome, Edge, Firefox and Safari. Automated end-to-end tests ran in Edge
   (Chromium) only; Firefox and Safari were not exercised in this build.
 
+## What has not been tried
+
+- A real phone, a screen reader, Firefox, Safari, an actual laptop sleep, and printing the PDF on paper. What was
+  and was not tested is listed in `test-results.md`.
+
 ## Build tooling
 
 - `npm audit` reports moderate advisories in `glob` and `minimatch`, pulled in by the service-worker build tool
