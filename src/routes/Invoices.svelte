@@ -115,7 +115,7 @@
                 <a class="rowlink ready" href="#/invoices/new/{w.clientId}">
                   <span class="who"><span class="float" data-c={c?.color ?? 7}></span><b>{c?.name ?? 'Unknown client'}</b></span>
                   <span class="muted small">{w.count} {w.count === 1 ? 'entry' : 'entries'} not yet invoiced</span>
-                  <span class="len"><Dur seconds={w.seconds} /></span>
+                  <span class="len"><Dur seconds={w.seconds} exact={false} /></span>
                   <Icon name="chevron" size={16} />
                 </a>
               </li>

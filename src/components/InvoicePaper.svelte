@@ -10,13 +10,16 @@
   const L = $derived(doc.labels);
   const mark = $derived(doc.isDraft ? L.draft : doc.status === 'void' ? L.void : null);
   const paid = $derived(doc.status === 'paid');
+  /** The line under the business name, unless it only repeats the name. */
+  const second = $derived(doc.from.contactName && doc.from.contactName !== doc.from.name ? doc.from.contactName : '');
 </script>
 
 <div class="sheet" data-paper={doc.paper}>
   <article class="paper" aria-label="{L.title} {doc.number ?? L.draft}">
     <header class="top">
       <div class="from">
-        <p class="biz">{doc.from.name || 'Your business name'}</p>
+        <p class="biz" class:tight={!!second}>{doc.from.name || 'Your business name'}</p>
+        {#if second}<p class="second">{second}</p>{/if}
         {#each doc.from.addressLines as line}<p>{line}</p>{/each}
         {#if doc.from.email}<p class="gap">{doc.from.email}</p>{/if}
         {#if doc.from.taxId}<p>{L.taxId}: {doc.from.taxId}</p>{/if}
@@ -146,6 +149,14 @@
   .from {
     color: var(--p-ink-2);
     font-size: 0.95em;
+  }
+  .biz.tight {
+    margin-bottom: 0.1em;
+  }
+  .second {
+    margin-bottom: 0.6em;
+    font-size: 1.08em;
+    color: var(--p-ink);
   }
   .biz {
     margin-bottom: 0.5em;

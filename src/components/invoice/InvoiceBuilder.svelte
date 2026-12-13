@@ -314,6 +314,22 @@
             </div>
           </div>
         {/if}
+        <!-- Up here because it reshapes the whole preview; below the list it sat under the commit bar. -->
+        {#if clientId}
+          <div class="form-row">
+            <div class="field">
+              <label for="ib-group">Lines on the invoice</label>
+              <select id="ib-group" class="select" bind:value={grouping}>
+                <option value="task">One line per task</option>
+                <option value="project">One line per project</option>
+                <option value="entry">One line per entry</option>
+              </select>
+              {#if draft && grouping !== draft.grouping}
+                <span class="hint">Changing this resets any line wording or hours you edited on the draft.</span>
+              {/if}
+            </div>
+          </div>
+        {/if}
 
         {#if clientId && activeCount > 0}
           <p class="banner">
@@ -389,19 +405,6 @@
               </p>
             {/if}
 
-            <div class="form-row">
-              <div class="field">
-                <label for="ib-group">Lines on the invoice</label>
-                <select id="ib-group" class="select" bind:value={grouping}>
-                  <option value="task">One line per task</option>
-                  <option value="project">One line per project</option>
-                  <option value="entry">One line per entry</option>
-                </select>
-                {#if draft && grouping !== draft.grouping}
-                  <span class="hint">Changing this resets any line wording or hours you edited on the draft.</span>
-                {/if}
-              </div>
-            </div>
           {:else}
             <div class="empty">
               <h2>Nothing to invoice for {clientOf(clientId)?.name}</h2>

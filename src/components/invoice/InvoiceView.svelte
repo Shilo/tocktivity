@@ -448,20 +448,12 @@
             {/if}
           </div>
         {:else}
-          <dl class="facts">
-            <dt>Total</dt>
-            <dd class="num total">{money(invoice.totals.total)}</dd>
-            <dt>Invoice date</dt>
-            <dd>{showDate(invoice.issueDate)}</dd>
-            <dt>Due</dt>
-            <dd>{showDate(invoice.dueDate)}</dd>
-            <dt>Time entries</dt>
-            <dd>{invoice.snapshot?.entryIds.length ?? entryCount}</dd>
-          </dl>
+          {@const covered = invoice.snapshot?.entryIds.length ?? entryCount}
+          <p class="hint">Covers {covered} time {covered === 1 ? 'entry' : 'entries'}. They show as invoiced in History.</p>
 
           {#if invoice.status === 'issued'}
             <section class="form-grid" aria-labelledby="iv-pay">
-              <h2 id="iv-pay">When it is paid</h2>
+              <h2 id="iv-pay">Payment</h2>
               <div class="pay">
                 <div class="field">
                   <label for="iv-paidon">Paid on</label>
@@ -471,7 +463,7 @@
               </div>
             </section>
             <section class="form-grid" aria-labelledby="iv-wrong">
-              <h2 id="iv-wrong">If it is wrong</h2>
+              <h2 id="iv-wrong">Correct this invoice</h2>
               <p class="hint">An issued invoice cannot be edited, because your client may already have it. Void it and, if needed, start a corrected one.</p>
               <button type="button" class="btn danger start" onclick={() => (confirmVoid = true)}>Void this invoice…</button>
             </section>
@@ -553,6 +545,7 @@
   .back {
     display: inline-flex;
     align-items: center;
+    min-height: 1.5rem;
     gap: 0.125rem;
     color: var(--ink-2);
     font-size: var(--t-sm);
@@ -639,24 +632,6 @@
     gap: var(--s2);
     padding-top: var(--s4);
     border-top: 1px solid var(--rule);
-  }
-  .facts {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: var(--s2) var(--s5);
-    margin: 0;
-    align-items: baseline;
-  }
-  .facts dt {
-    color: var(--ink-2);
-    font-size: var(--t-sm);
-  }
-  .facts dd {
-    margin: 0;
-  }
-  .total {
-    font-size: var(--t-xl);
-    font-weight: 700;
   }
   .pay {
     display: flex;

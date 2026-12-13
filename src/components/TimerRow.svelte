@@ -74,7 +74,7 @@
   });
 </script>
 
-<li class="lane" data-state={timer.running ? 'running' : 'paused'} aria-busy={timer.busy}>
+<li class="lane" data-state={timer.running ? 'running' : 'paused'} data-long={timer.longRun || undefined} aria-busy={timer.busy}>
   <div class="who">
     <h3>
       <button type="button" class="name" onclick={onopen} title="Edit this timer">
@@ -88,7 +88,7 @@
       {#if timer.longRun && !editing}
         <p class="hint-line">
           <span>Running for {Math.floor(timer.elapsed / 3600000)} h.</span>
-          <button type="button" class="link" onclick={onopen}>Still working? Stop at a time…</button>
+          <button type="button" class="link" onclick={onopen}>Still working?</button>
         </p>
       {:else if editing}
         <input

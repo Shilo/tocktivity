@@ -26,6 +26,7 @@
   let text = $state('');
   let groupBy = $state<Period>('day');
   let limit = $state(150);
+  let moreFilters = $state(false);
   let editing = $state<Id | 'new' | null>(null);
 
   /** What the database returned for the period, client and project. Search and the invoicing filter narrow it in memory. */
@@ -58,6 +59,8 @@
         return {};
     }
   });
+  /** A filter that is narrowing the list is never hidden. */
+  const extraSet = $derived(!!clientId || billing !== 'all' || !!text.trim());
   const projects = $derived(app.projects.filter((p) => p.clientId === clientId));
 
   $effect(() => {
@@ -222,6 +225,13 @@
         <input id="h-to" class="input" type="date" bind:value={to} min={from || undefined} />
       </div>
     {/if}
+    <!-- On a phone the other filters stay folded away until asked for, so entries show on the first screen. -->
+    {#if !extraSet}
+      <button type="button" class="btn more-filters" aria-expanded={moreFilters} aria-controls="h-extra" onclick={() => (moreFilters = !moreFilters)}>
+        {moreFilters ? 'Fewer filters' : 'More filters'}
+      </button>
+    {/if}
+    <div class="extra" id="h-extra" data-open={moreFilters || extraSet}>
     <div class="field">
       <label for="h-client">Client</label>
       <select id="h-client" class="select" bind:value={clientId} onchange={() => (projectId = '')}>
@@ -249,6 +259,7 @@
     <div class="field search">
       <label for="h-text">Search notes</label>
       <input id="h-text" class="input" type="search" bind:value={text} placeholder="e.g. homepage" />
+    </div>
     </div>
   </form>
 
@@ -337,6 +348,20 @@
     gap: var(--s3);
     align-items: end;
   }
+  .extra {
+    display: contents;
+  }
+  .more-filters {
+    display: none;
+  }
+  @media (max-width: 39.99rem) {
+    .extra[data-open='false'] {
+      display: none;
+    }
+    .more-filters {
+      display: inline-flex;
+    }
+  }
   .results[aria-busy='true'] {
     opacity: 0.55;
     transition: opacity 150ms 200ms; /* a read that takes under a fifth of a second never flickers */
@@ -358,7 +383,6 @@
     font-weight: 500;
   }
   .summary .big {
-    font-size: var(--t-xl);
     margin-right: 0.15em;
   }
   .group {

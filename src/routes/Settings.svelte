@@ -311,8 +311,8 @@
             <input id="b-name" class="input" type="text" maxlength="120" autocomplete="organization" bind:value={biz.name} />
           </div>
           <div class="field">
-            <label for="b-contact">Second line</label>
-            <input id="b-contact" class="input" type="text" maxlength="120" autocomplete="name" bind:value={biz.contactName} placeholder="e.g. your own name" />
+            <label for="b-contact">Line under your name</label>
+            <input id="b-contact" class="input" type="text" maxlength="120" autocomplete="name" bind:value={biz.contactName} placeholder="e.g. your own name, or what you do" />
           </div>
         </div>
         <div class="form-row pair">

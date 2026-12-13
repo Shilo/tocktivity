@@ -139,15 +139,20 @@
   .board {
     padding-top: var(--s7);
   }
+  /*
+    One row that scrolls sideways and fades out where it continues. (Wrapping and clipping the second row
+    would leave chips that the keyboard can reach but nobody can see.)
+  */
   .again {
     display: flex;
     gap: var(--s2);
     margin-top: var(--s3);
     overflow-x: auto;
     scrollbar-width: none;
-    /* Room for focus rings inside the scroller. */
-    padding: 3px;
-    margin-inline: -3px;
+    /* Room for focus rings inside the scroller, and for the last chip to scroll clear of the fade. */
+    padding: 3px 2rem 3px 3px;
+    margin-inline: -3px 0;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
   }
   .chip {
     display: inline-flex;
@@ -198,6 +203,8 @@
     font-size: var(--t-sm);
   }
   .today {
+    display: inline-block;
+    padding-block: 0.0625rem; /* 24px tall: the minimum pointer target */
     color: var(--ink-2);
     text-decoration: none;
   }

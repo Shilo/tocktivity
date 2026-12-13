@@ -67,6 +67,7 @@
   display: flex;
   align-items: center;
   max-width: 100%;
+  min-height: 1.5rem; /* minimum pointer target */
   padding: 0;
   border: 0;
   background: none;
@@ -286,8 +287,12 @@
     --name: var(--t-lg);
   }
   .lanes[data-density='some'] {
-    --digits: 2rem;
-    --pad: 0.625rem;
+    --digits: 1.75rem;
+    --pad: 0.5rem;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .lanes[data-density='some'] .lane[data-state='running'] .state {
+    display: none;
   }
   .lanes[data-density='many'] {
     --digits: 1.5rem;
@@ -352,27 +357,46 @@
     padding: 0;
   }
 
-  /* Many: one grid row; the note is reached by opening the timer. */
-  .lanes[data-density='many'] .lane {
+  /*
+    Five timers or more: one grid row each, so a phone still shows the whole day at a glance. The note is
+    reached by opening the timer. (Two-row lanes made eight timers scroll further than twelve.)
+  */
+  .lanes:is([data-density='some'], [data-density='many']) .lane {
     grid-template-areas: 'who time controls';
   }
-  .lanes[data-density='many'] h3 {
+  .lanes:is([data-density='some'], [data-density='many']) h3 {
     max-width: none;
     align-self: center;
   }
-  .lanes[data-density='many'] .sub {
+  .lanes:is([data-density='some'], [data-density='many']) .sub {
     display: none;
   }
-  .lanes[data-density='many'] .time {
+  .lanes:is([data-density='some'], [data-density='many']) .time {
     align-self: center;
     grid-auto-flow: row;
     gap: 0;
   }
-  .lanes[data-density='many'] .time .state {
+  .lanes:is([data-density='some'], [data-density='many']) .time .state {
     order: 0;
   }
-  .lanes[data-density='many'] .controls {
+  .lanes:is([data-density='some'], [data-density='many']) .controls {
     gap: var(--s1);
+  }
+}
+
+@media (max-width: 39.99rem) {
+  /* A timer left running overnight keeps its warning in the one-row layout, on a line of its own. */
+  .lanes:is([data-density='some'], [data-density='many']) .lane[data-long] {
+    grid-template-areas:
+      'who time controls'
+      'sub sub sub';
+  }
+  .lanes:is([data-density='some'], [data-density='many']) .lane[data-long] .sub {
+    display: block;
+    grid-area: sub;
+  }
+  .lanes[data-density='many'] .lane[data-long] .hint-line > span {
+    display: inline;
   }
 }
 

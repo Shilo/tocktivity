@@ -252,6 +252,9 @@
     font-size: var(--t-xs);
     color: var(--ink-3);
   }
+  li[aria-selected='true'] .tag {
+    color: var(--ink-2); /* --ink-3 on the selected row's tint falls just under 4.5:1 */
+  }
   .plus {
     display: grid;
     place-items: center;
@@ -261,7 +264,7 @@
 
   @media (max-width: 39.99rem) {
     input {
-      font-size: var(--t-md);
+      font-size: 1rem; /* 16px: smaller and iOS zooms the page on focus */
     }
     li {
       min-height: 2.75rem;

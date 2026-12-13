@@ -115,6 +115,7 @@ function metaRows(doc: InvoiceDocument): [string, string][] {
 
 function header(doc: InvoiceDocument): Content {
   const f = doc.from;
+  const second = f.contactName && f.contactName !== f.name ? f.contactName : '';
   const contact = [f.contactName && f.contactName !== f.name ? f.contactName : '', f.email].filter(Boolean);
   const mark = statusMark(doc);
   const meta: ContentTable = {
@@ -135,7 +136,9 @@ function header(doc: InvoiceDocument): Content {
         width: '*',
         stack: [
           // Baseline-aligned with the 26 pt title.
-          { text: runs(f.name), fontSize: S.business, bold: true, color: C.accent, margin: [0, 6.2, 0, 8] },
+          { text: runs(f.name), fontSize: S.business, bold: true, color: C.accent, margin: [0, 6.2, 0, second ? 1.5 : 8] },
+          // The line under the business name: a person's name or what the business does.
+          ...(second ? [{ text: runs(second), fontSize: S.body, color: C.ink, margin: [0, 0, 0, 7] as [number, number, number, number] }] : []),
           ...(f.addressLines.length
             ? [{ text: joined(f.addressLines), fontSize: S.small + 0.5, color: C.muted, lineHeight: 1.12 }]
             : []),

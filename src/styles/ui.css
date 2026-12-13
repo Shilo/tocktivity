@@ -71,12 +71,20 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+/* A primary action that cannot be used yet is an outline, not a grey slab competing with the page. */
+.btn.primary:disabled,
+.btn.primary[aria-disabled='true'] {
+  border-color: var(--rule);
+  background: transparent;
+  color: var(--ink-3);
+  opacity: 1;
+}
 .btn[aria-busy='true'] {
   cursor: progress;
   opacity: 0.7;
 }
 .link {
-  padding: 0;
+  padding: 0.125rem 0; /* keeps a link-style control at least 24px tall, the minimum pointer target */
   border: 0;
   background: none;
   color: var(--accent);
@@ -440,4 +448,14 @@ dialog.modal[open] {
 }
 .empty h2 {
   color: var(--ink);
+}
+
+/* Touch keyboards: iOS zooms the page when a focused field's text is under 16px. */
+@media (pointer: coarse) {
+  .input,
+  .select,
+  .textarea,
+  .lane .note-input {
+    font-size: 1rem;
+  }
 }
