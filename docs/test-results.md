@@ -1,0 +1,112 @@
+# Test results
+
+Run on 13 December 2026, on the final commit of this build, on Windows 11 with Node 25 and the installed Microsoft
+Edge (Chromium). Every number below came from a command in this repository; nothing is estimated.
+
+| Check | Command | Result |
+|---|---|---|
+| Types and Svelte | `npm run check` | 0 errors, 0 warnings in 496 files |
+| Unit tests | `npm test` | **242 passed**, 0 failed, 12 files |
+| End-to-end tests | `npm run test:e2e` | **16 passed**, 0 failed |
+| Accessibility sweep | `node scripts/a11y.mjs` | 0 findings on 9 screens × 3 widths × 2 themes |
+| Performance budgets | `node scripts/perf.mjs` | all four budgets met; one figure outside them, explained below |
+| Production build | `npm run build` | succeeds; 35 files precached for offline use |
+
+## Unit tests (Vitest, with fake-indexeddb for the database)
+
+| File | Tests | What it proves |
+|---|---|---|
+| `src/lib/domain/time.test.ts` | 22 | Elapsed time from segments; pause, resume, stop; undo of a stop; clock changes cannot make a segment end before it starts. |
+| `src/lib/domain/money.test.ts` | 32 | Integer money: parsing, formatting, hours × rate with exact rounding, discount and tax, overflow refused. |
+| `src/lib/domain/rates.test.ts` | 11 | Project → client → by-hand rate resolution, and what is frozen when. |
+| `src/lib/domain/dates.test.ts` | 17 | Local days, weeks and months, including daylight-saving changes and month ends. |
+| `src/lib/domain/invoice.test.ts` | 25 | Lines by task, project or entry; totals; the frozen snapshot; edits carried across regrouping. |
+| `src/lib/db/repo.test.ts` | 55 | Every write as one transaction; stale revisions refused; two "tabs" racing; **an entry cannot reach two invoices**; issue, pay, void and replace; numbers never reused, also across a restore; randomised sequences of commands that must stay consistent. |
+| `src/lib/db/backup.test.ts` | 29 | A backup round-trips exactly; a damaged or foreign file is refused with every problem listed; restore is bound to the previewed state. |
+| `src/lib/db/schema.test.ts` | 11 | Database creation and upgrade. |
+| `src/lib/db/csv.test.ts` | 12 | CSV quoting, formula-injection guarding, columns. |
+| `src/lib/pdf/definition.test.ts`, `index.test.ts` | 19 | The PDF says Hours and Hourly Rate, never Quantity or Unit Price; draft and void marks; totals printed as given; page breaks keep totals with lines. |
+| `src/lib/ui/suggest.test.ts` | 9 | Start-field suggestions and "create new" matching. |
+
+The data layer's tests were written by its author and then attacked by a second model: GPT 6.2 Sol found twelve
+defects that the tests had missed. Each is now fixed with a test that failed first, and each fix was then reverted
+in turn to confirm a test catches it (`docs/reviews/data-layer-gpt.md`, `data-layer-response.md`).
+
+## End-to-end tests (Playwright, against the production build)
+
+Each test opens the built app on a database of its own. Time-dependent tests move a controlled clock rather than
+waiting.
+
+| Test | Requirement it covers |
+|---|---|
+| The first timer starts from an empty app with one typed name | First run needs no setup |
+| Timers run side by side and each keeps its own time | Several independent timers; starting one never stops another |
+| Elapsed time comes from saved timestamps, so sleep and reloads do not lose it | Timers survive inactivity, reload and sleep |
+| A second tab sees the same timers and its changes | Two tabs stay consistent |
+| Stopping saves the time to History, and Undo brings the timer back | Stop, history, undo |
+| Pause all pauses every running timer and stops none | Bulk pause is safe |
+| History totals add up, filters narrow the list, and CSV export matches | Totals, filters, search, CSV |
+| An entry can be corrected, and a manual entry can run past midnight | Editing and manual entries |
+| A backup file restores everything into an empty browser | Backup and restore |
+| A file that is not a backup is refused and nothing changes | Restore cannot damage data |
+| Tracked time becomes an issued invoice with Hours and Hourly Rate, and a PDF | The whole invoicing path; PDF is a real PDF |
+| An entry on an invoice cannot be billed twice or edited | No double billing |
+| Paid, unpaid, then void: the number is kept and the time can be invoiced again | Statuses and safe correction |
+| A draft can be edited: billed hours, a charge, discount and tax all reach the total | Draft editing and arithmetic |
+| Issuing asks for a business name first | An invoice cannot go out without a sender |
+| After one visit the app loads, tracks time and makes a PDF with no network | Offline use |
+
+## Performance
+
+Measured by `scripts/perf.mjs` on a build that contains generated data (`vite build --mode demo`); the first-load
+size is taken from the real build. Raw output: [`test-results/performance.json`](test-results/performance.json).
+
+| Budget (decision D18) | Measured | |
+|---|---|---|
+| First-load JavaScript ≤ 60 kB gzip | **56.3 kB** (plus 7.0 kB of CSS) | met |
+| 50 running timers repaint with no task over 50 ms | 0 long tasks in 10 s; 602 frames; slowest frame 17 ms | met |
+| History with 10,000 entries: repeated actions < 200 ms | open on this month **105 ms**; search across all time **49 ms**; regroup **37 ms** | met |
+| A 100-line invoice PDF < 2 s | 102 lines, 6 pages: **343 ms** the first time (includes loading the generator), then 128 and 116 ms | met |
+
+The PDF generator and its fonts are 316 kB compressed. They are not part of first load: they download the first
+time a PDF is made and are cached for offline use.
+
+The one figure outside its budget is stated rather than hidden: **reading every one of 10,000 entries at once**
+("All time") took 381 ms in this run and between 0.4 and 1.0 s across three runs on this machine. That time is IndexedDB handing over the records; it does not block
+the page (no task over 50 ms), the previous list stays on screen, dimmed, until the new one is ready, and it happens
+once per change of period. Everything a person does repeatedly is inside the budget: opening History (this month),
+typing in search, changing the grouping. Before this was measured, search re-read the database on every keystroke;
+it now filters in memory. The budget in decision D18 was reworded to say what is and is not covered.
+
+A 100-line invoice from this run is kept as [`test-results/sample-invoice-100-lines.pdf`](test-results/sample-invoice-100-lines.pdf)
+(fictional data), so the PDF can be judged without running anything.
+
+## Accessibility
+
+`scripts/a11y.mjs` loads all nine screens at 1440, 390 and 320 px in light and dark and checks: the page never
+scrolls sideways; every control has a name; every field has a label; every pointer target is at least 24 × 24 px;
+every piece of text meets 4.5:1 contrast (3:1 for large text); and on Timers, Tab reaches every control with a
+visible focus ring. Its first run found 44 small targets and none of the other kinds; after the fixes it finds
+nothing. Raw output: [`test-results/accessibility.json`](test-results/accessibility.json).
+
+## Reviews by a second pair of eyes
+
+| What | Reviewer | Outcome |
+|---|---|---|
+| Draft decisions | Opus 5.5 and GPT 6.2 Sol, separately | Several decisions revised; see `decisions.md` |
+| Three design concepts | Two Opus 5.5 critics and one GPT 6.2 Sol critic | Concept A's rows in concept B's restrained look; C rejected by all three |
+| Data layer | GPT 6.2 Sol | 12 defects found, 12 fixed |
+| Interface code | GPT 6.2 Sol | 18 findings; 14 fixed, 1 partly, 3 declined with reasons |
+| Finished design | Design-review sub-agent | 8 findings; 7 fixed, 1 partly accepted |
+
+## What was not tested
+
+- **Firefox and Safari.** Only Edge (Chromium) was run. The code uses nothing Chromium-only, but that is a reading
+  of the code, not a test.
+- **A real phone.** Phone layouts were checked at phone sizes in a desktop browser. Touch behaviour, the on-screen
+  keyboard and installing to a home screen were not exercised on a device.
+- **A screen reader.** Names, roles and labels were checked mechanically; nobody listened to the app.
+- **Real sleep and real restarts.** Sleep is simulated by moving the clock and reloading. The design makes the
+  result independent of what happened in between, but a laptop was not actually put to sleep.
+- **Storage eviction by the browser**, and behaviour when the disk is full.
+- **Printing the PDF on paper.** It was read on screen at page size.

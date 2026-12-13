@@ -1,0 +1,17 @@
+{
+  "checkedAt": "2026-12-13T20:05:09.903Z",
+  "base": "http://localhost:5183",
+  "findings": [],
+  "keyboard": {
+    "screen": "timers",
+    "stops": 31,
+    "first": [
+      "Skip to content",
+      "Tocktivity, go to Timers",
+      "Timers",
+      "History"
+    ],
+    "withoutFocusRing": [],
+    "reachesPauseAll": true
+  }
+}

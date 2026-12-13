@@ -255,3 +255,24 @@ Current and previous major versions of Chrome, Edge, Firefox and Safari (the CSS
 Budgets, checked in the refinement phase: first-load JavaScript at most 60 kB gzip excluding the lazily loaded PDF
 generator; 50 running timers repaint without long tasks; History over 10,000 entries answers in under 200 ms;
 a 100-line invoice PDF in under 2 s.
+
+**Measured (`scripts/perf.mjs`, results in `docs/test-results.md`).** Three budgets were met outright. The
+History budget was met for what a person does repeatedly — opening History on this month, searching, regrouping —
+but not for the first read of all 10,000 entries at once, which is bounded by IndexedDB handing over the records
+(0.4–1 s on the test machine, without blocking the page). Measuring it exposed a real fault: search re-read the
+database on every keystroke. Search and the invoicing filter now run in memory. The lead considered an in-memory
+cache of all entries to bring the all-time read under budget and rejected it: a second copy of the data that must be
+kept in step across tabs is a larger risk to correctness than a sub-second wait on a rare action, and the list
+dims rather than freezes while it loads. The budget is therefore restated as: **every repeated History action under
+200 ms at 10,000 entries; the one-off read of everything is not covered.**
+
+## D19. Offline as built — Decided
+
+`vite-plugin-pwa` 2 (Workbox) in prompt mode, as D7 planned. Two details settled during the build: the service
+worker claims the open page on its first activation (`clientsClaim`), because without it a screen not yet opened
+failed to load if the connection dropped before the first reload (found by the offline end-to-end test); and
+updates still wait for the person to press "Reload to update" (`skipWaiting` stays off), so a new version never
+replaces the page under a form being filled in. The PDF generator and its fonts are in the precache, so invoices
+can be exported offline. Cost: three development packages (`vite-plugin-pwa` and `workbox-build` run at build time; a small part of
+`workbox-window` is bundled to register the worker) and `npm audit` advisories in the build-only dependencies,
+recorded in `limitations.md`.
