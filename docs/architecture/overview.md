@@ -15,8 +15,9 @@ src/
   lib/db/       The only code that touches IndexedDB: schema, repository, backup, CSV. Unit-tested.
   lib/state/    One reactive store the screens read, and one clock.
   lib/pdf/      Invoice PDF: a pure layout builder and a web worker that runs pdfmake.
-  lib/ui/       Formatting, the hash router, toasts, downloads, service-worker registration.
-  components/   Timer board, start field, panels, dialogs, the invoice paper.
+  lib/ui/       Formatting, the hash router, the rule that sizes the timers, the divider, toasts, downloads,
+                service-worker registration.
+  components/   The frame, timer board, start field, panels, dialogs, the invoice paper.
   routes/       The five screens: Timers, History, Invoices, Clients, Settings.
   styles/       Tokens, base, shared controls, timer lanes. Plain CSS.
   dev/          Fictional demonstration and performance data. Never in the real build.
@@ -60,6 +61,17 @@ number ever issued; neither goes backwards, even across a restore.
 Money is whole minor units (cents). Time is whole seconds. Invoice hours are hundredths of an hour, rounded half
 up. A line's amount is computed with integer arithmetic so that Hours × Hourly Rate equals the Amount shown, to the
 cent, and the totals are the sum of the lines.
+
+## The frame
+
+`App.svelte` reads the address and decides one thing: which area, if any, was asked for. `#/` is the timers alone.
+`components/Shell.svelte` draws the rail of icons, the timers and at most one area: beside the timers with a
+divider from 60rem of width, over them below that, and over them always for an invoice being built or read. Each
+area is loaded when first opened, so the first load carries only the timers.
+
+`lib/ui/fit.ts` is a pure function from the pane's size and the number of timers to one number, the height of the
+digits. The timer board sets it as a CSS variable and `styles/lanes.css` derives every other size in a row from
+it. The reasons are in decision D24.
 
 ## Rates
 

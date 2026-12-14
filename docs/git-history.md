@@ -58,6 +58,8 @@ Made on a branch, as the owner asked, and not merged. Oldest first.
 | `9cdcbb5` | docs: record the de-forming decision, update features and the document guide | Decision D23, features, the guide. |
 | `5257624` | docs: update the design record, test results and screenshots for the second round | `DESIGN.md`, `test-results.md`, screenshots, this section. |
 | `a4bd8b6` | feat: timers alone, with an icon rail, areas on request beside a draggable divider, and Settings as a page | The frame the owner asked for after rejecting D20: decision D24, the proposal and the challenge, the rule that sizes the timers, three new end-to-end tests, the fixes from a third independent review, new screenshots and results. One commit, because the frame, the rows and the tests that follow them do not work apart. |
+| `1e4440a` | docs: record the timers-alone commit in the history | The hash of the commit above. |
+| (this one) | docs: add AGENTS.md and CLAUDE.md, a user guide and a development guide, and rework the README | Agent rules in one file with `CLAUDE.md` pointing to it, how to edit them, the two guides, README images in `docs/media/`, the frame in the architecture page, and a docs index that puts the working documents first. |
 
 **Not checked one by one.** The three screen commits (`8aeae7f`, `5b97b95`, `786355f`) and the test commit after them
 were cut out of one working tree in which three people had worked at once. The tree as a whole passed the type

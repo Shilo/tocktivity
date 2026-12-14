@@ -1,6 +1,21 @@
 # Guide to the documents
 
-Read in this order if you are new to the project.
+To use the app, read the [user guide](user-guide.md). To run, build and test it, read the
+[development guide](development.md). Coding agents start from [`../AGENTS.md`](../AGENTS.md).
+
+| Document | What it answers |
+|---|---|
+| [`user-guide.md`](user-guide.md) | How to use the app: timers, clients, History, invoices, backup, installing. |
+| [`development.md`](development.md) | Setup, demonstration data, every command and script, the repo layout, deploying. |
+| [`architecture/overview.md`](architecture/overview.md) | **How the app is put together**, in one page. |
+| [`features.md`](features.md) | Everything the app does. |
+| [`limitations.md`](limitations.md) | What it does not do, and the risks you should know. |
+| [`../AGENTS.md`](../AGENTS.md), [`agent-instructions.md`](agent-instructions.md) | The rules coding agents follow here, and how to edit them. `CLAUDE.md` only points to `AGENTS.md`. |
+| [`media/`](media) | The images the README shows. |
+
+## The record
+
+How the project got here. Read in this order if you are new to it.
 
 | Document | What it answers |
 |---|---|
@@ -9,8 +24,8 @@ Read in this order if you are new to the project.
 | [`research/01-market-landscape.md`](research/01-market-landscape.md) | About 55 existing trackers: what they do with parallel timers and invoices, and the gap. |
 | [`research/02-open-source-implementations.md`](research/02-open-source-implementations.md) | How open-source trackers model timers and invoices, with licences. |
 | [`research/03-ux-and-invoice-design.md`](research/03-ux-and-invoice-design.md) | Interface and invoice patterns worth keeping or avoiding. |
-| [`decisions.md`](decisions.md) | **The decision log.** Every material choice, who argued what, and what was rejected. The second round (D20–D23) is at the end. |
-| [`architecture/`](architecture) | Two independent proposals, two cross-reviews of the draft decisions, the data-layer specification, and the measured PDF spike. |
+| [`decisions.md`](decisions.md) | **The decision log.** Every material choice, who argued what, and what was rejected. The second round (D20–D23) and the timers-alone frame (D24) are at the end. |
+| [`architecture/`](architecture) | The overview above, plus two independent proposals, two cross-reviews of the draft decisions, the data-layer specification, and the measured PDF spike. |
 | [`design/concepts/`](design/concepts) | Three different interface concepts as working HTML, with screenshots. |
 | [`design/critique/`](design/critique) | Three independent critiques of the concepts. |
 | [`design/design-decisions.md`](design/design-decisions.md) | Which concept won, what was taken from the others, and the ten rules of the interface. |
@@ -22,8 +37,6 @@ Read in this order if you are new to the project.
 | [`design/app-feel/v2-proposal.md`](design/app-feel/v2-proposal.md), [`v2-challenge.md`](design/app-feel/v2-challenge.md) | The timers-alone frame (D24): a designer's proposal and an engineer's attack on the lead's plan, written before it was built. |
 | [`reviews/`](reviews) | Independent reviews of the data layer, the interface code and the finished design, each with the response. |
 | [`test-results.md`](test-results.md) | What was tested, how, and the results, including measured performance. |
-| [`features.md`](features.md) | Everything the app does. |
-| [`limitations.md`](limitations.md) | What it does not do, and the risks you should know. |
 | [`git-history.md`](git-history.md) | The commits in order, with what each one added. |
 
 ## Who did what
