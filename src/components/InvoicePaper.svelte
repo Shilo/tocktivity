@@ -74,7 +74,7 @@
             <td class="n">{line.amount}</td>
           </tr>
         {:else}
-          <tr><td colspan="4" class="none">No lines yet. Select some time on the left.</td></tr>
+          <tr><td colspan="4" class="none">No lines yet.</td></tr>
         {/each}
       </tbody>
     </table>

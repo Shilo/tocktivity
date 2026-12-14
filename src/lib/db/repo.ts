@@ -1180,7 +1180,7 @@ export async function openRepo(opts: RepoOptions = {}) {
       if (inv.rev !== rev) return stale(inv);
       const settings = await w.settings();
       const issues: string[] = [];
-      if (!settings.business.name.trim()) issues.push('Add your business name in Settings before issuing.');
+      if (!settings.business.name.trim()) issues.push('Add your name before issuing. It is printed at the top of the invoice.');
       if (inv.lines.length === 0) issues.push('An invoice needs at least one line.');
       if (!isLocalDate(inv.issueDate) || !isLocalDate(inv.dueDate)) issues.push('Invalid dates.');
       const client = await w.tx.objectStore('clients').get(inv.clientId);

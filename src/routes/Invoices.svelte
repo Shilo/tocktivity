@@ -2,31 +2,53 @@
   /*
     Invoices: the list, and under it the builder (`/invoices/new`, `/invoices/<id>/time`) and one
     invoice (`/invoices/<id>`). The list leads with what can be invoiced now, because that is why
-    people come here.
+    people come here: each pile of finished time is a row with one verb, "Invoice".
   */
   import InvoiceBuilder from '../components/invoice/InvoiceBuilder.svelte';
   import InvoiceView from '../components/invoice/InvoiceView.svelte';
-  import Icon from '../components/Icon.svelte';
   import Dur from '../components/Dur.svelte';
-  import { app, clientOf, readFailed, repo } from '$lib/state/app.svelte';
+  import Menu from '../components/Menu.svelte';
+  import { app, clientOf, projectOf, readFailed, repo, run } from '$lib/state/app.svelte';
   import { route } from '$lib/ui/router.svelte';
   import { clock } from '$lib/state/clock.svelte';
+  import { toast } from '$lib/ui/toasts.svelte';
   import { entrySeconds } from '$lib/domain/time';
-  import { toLocalDate } from '$lib/domain/dates';
-  import { displayStatus } from '$lib/domain/invoice';
+  import { addDays, toLocalDate } from '$lib/domain/dates';
+  import { buildTimeLines, displayStatus } from '$lib/domain/invoice';
   import { currencyDigits, formatMoney } from '$lib/domain/money';
-  import type { Id, Invoice } from '$lib/domain/types';
+  import { resolveRate } from '$lib/domain/rates';
+  import type { Id, Invoice, TimeEntry } from '$lib/domain/types';
 
   const sub = $derived(route.parts[1] ?? '');
   const mode = $derived(!sub ? 'list' : sub === 'new' ? 'new' : route.parts[2] === 'time' ? 'time' : 'view');
 
+  interface Waiting {
+    clientId: Id;
+    seconds: number;
+    count: number;
+    /** What the time is worth before tax; null while some of it has no hourly rate. */
+    amount: number | null;
+  }
+
   let invoices = $state.raw<Invoice[]>([]);
-  let waiting = $state.raw<{ clientId: Id; seconds: number; count: number }[]>([]);
+  let waiting = $state.raw<Waiting[]>([]);
   let loaded = $state(false);
   let filter = $state<'all' | 'open' | 'paid' | 'void'>('all');
 
   const today = $derived(toLocalDate(clock.now));
   const settings = $derived(app.settings);
+
+  /** The same sum the builder will show: one line per task, each rounded on its own. */
+  function worth(clientId: Id, entries: TimeEntry[]): number | null {
+    const client = clientOf(clientId);
+    const rated: TimeEntry[] = [];
+    for (const e of entries) {
+      const rate = e.rate ?? (client ? resolveRate(projectOf(e.projectId) ?? { rate: null }, client).rate : null);
+      if (rate === null) return null;
+      rated.push(e.rate === null ? { ...e, rate } : e);
+    }
+    return buildTimeLines(rated, 'task', (id) => projectOf(id)?.name).reduce((sum, l) => sum + l.amount, 0);
+  }
 
   let seq = 0;
   $effect(() => {
@@ -39,17 +61,16 @@
         if ((a.status === 'draft') !== (b.status === 'draft')) return a.status === 'draft' ? -1 : 1;
         return (b.sequence ?? 0) - (a.sequence ?? 0) || b.createdAt - a.createdAt;
       });
-      const map = new Map<Id, { clientId: Id; seconds: number; count: number }>();
+      const map = new Map<Id, TimeEntry[]>();
       for (const e of open) {
-        if (e.stoppedAt === null) continue;
-        const s = entrySeconds(e);
-        if (s <= 0) continue;
-        const w = map.get(e.clientId) ?? { clientId: e.clientId, seconds: 0, count: 0 };
-        w.seconds += s;
-        w.count += 1;
-        map.set(e.clientId, w);
+        if (e.stoppedAt === null || entrySeconds(e) <= 0) continue;
+        const list = map.get(e.clientId);
+        if (list) list.push(e);
+        else map.set(e.clientId, [e]);
       }
-      waiting = [...map.values()].sort((a, b) => b.seconds - a.seconds);
+      waiting = [...map.entries()]
+        .map(([clientId, list]) => ({ clientId, count: list.length, seconds: list.reduce((s, e) => s + entrySeconds(e), 0), amount: worth(clientId, list) }))
+        .sort((a, b) => b.seconds - a.seconds);
       loaded = true;
     }, readFailed);
   });
@@ -63,22 +84,34 @@
   );
   const draftOf = $derived(mode === 'time' ? (invoices.find((i) => i.id === sub && i.status === 'draft') ?? null) : null);
 
+  const liveMoney = (m: number): string => {
+    const currency = settings?.currency ?? 'USD';
+    return formatMoney(m, currency, currencyDigits(currency), settings?.locale ?? 'en-US');
+  };
   function money(i: Invoice): string {
     const currency = i.snapshot?.currency ?? settings?.currency ?? 'USD';
     const digits = i.snapshot?.currencyDigits ?? currencyDigits(currency);
     return formatMoney(i.totals.total, currency, digits, i.snapshot?.locale ?? settings?.locale ?? 'en-US');
   }
-  const dateFmt = $derived(new Intl.DateTimeFormat(settings?.locale, { month: 'short', day: 'numeric', year: 'numeric' }));
-  const showDate = (d: string): string => dateFmt.format(new Date(`${d}T12:00:00`));
-  const WORD = { draft: 'Not issued yet', issued: 'Issued', overdue: 'Overdue', paid: 'Paid', void: 'Void' } as const;
-
-  function detail(i: Invoice): string {
+  /** A date in a list: the year is printed only when it is not this one. */
+  function showDate(d: string): string {
+    const opts: Intl.DateTimeFormatOptions = d.slice(0, 4) === today.slice(0, 4) ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' };
+    return new Intl.DateTimeFormat(settings?.locale, opts).format(new Date(`${d}T12:00:00`));
+  }
+  function word(i: Invoice): string {
     const s = displayStatus(i, today);
     if (s === 'draft') return '';
-    if (s === 'paid') return i.paidOn ? showDate(i.paidOn) : '';
-    if (s === 'void') return `Issued ${showDate(i.issueDate)}`;
-    return `Due ${showDate(i.dueDate)}`;
+    if (s === 'paid') return i.paidOn ? `Paid ${showDate(i.paidOn)}` : 'Paid';
+    if (s === 'void') return 'Void';
+    return s === 'overdue' ? `Overdue · ${showDate(i.dueDate)}` : `Due ${showDate(i.dueDate)}`;
   }
+
+  async function markPaid(i: Invoice, on: string): Promise<void> {
+    const paid = await run(`Marking ${i.number} as paid`, (r) => r.markPaid(i.id, i.rev, on));
+    if (!paid) return;
+    toast(`${i.number} paid.`, { actionLabel: 'Undo', action: () => void run(`Marking ${i.number} as unpaid`, (r) => r.unmarkPaid(paid.id, paid.rev)) });
+  }
+  const markUnpaid = (i: Invoice): Promise<unknown> => run(`Marking ${i.number} as unpaid`, (r) => r.unmarkPaid(i.id, i.rev));
 </script>
 
 {#if mode === 'new'}
@@ -88,21 +121,15 @@
     {#key draftOf.id}<InvoiceBuilder draft={draftOf} />{/key}
   {:else if loaded}
     <div class="page">
-      <div class="empty">
-        <h1>This draft is not available</h1>
-        <p>It may have been issued or deleted.</p>
-        <a class="btn" href="#/invoices">All invoices</a>
-      </div>
+      <h1 class="vh">Draft not found</h1>
+      <p class="none muted">This draft is gone: it was issued or deleted. <a href="#/invoices">Invoices</a></p>
     </div>
   {/if}
 {:else if mode === 'view'}
   {#key sub}<InvoiceView id={sub} />{/key}
 {:else}
   <div class="page">
-    <div class="page-head">
-      <h1>Invoices</h1>
-      <a class="btn primary" href="#/invoices/new"><Icon name="plus" size={16} />New invoice</a>
-    </div>
+    <h1 class="vh">Invoices</h1>
 
     {#if loaded}
       {#if waiting.length}
@@ -114,9 +141,12 @@
               <li>
                 <a class="rowlink ready" href="#/invoices/new/{w.clientId}">
                   <span class="who"><span class="float" data-c={c?.color ?? 7}></span><b>{c?.name ?? 'Unknown client'}</b></span>
-                  <span class="muted small">{w.count} {w.count === 1 ? 'entry' : 'entries'} not yet invoiced</span>
-                  <span class="len"><Dur seconds={w.seconds} exact={false} /></span>
-                  <Icon name="chevron" size={16} />
+                  <span class="facts">
+                    <span class="count">{w.count} {w.count === 1 ? 'entry' : 'entries'}<span class="vh">{' not yet invoiced, '}</span></span>
+                    <span class="len"><Dur seconds={w.seconds} exact={false} /></span>
+                    <span class="num amt">{#if w.amount !== null}{liveMoney(w.amount)}{:else}<span class="tag">No rate yet</span>{/if}</span>
+                  </span>
+                  <span class="btn go">Invoice</span>
                 </a>
               </li>
             {/each}
@@ -127,7 +157,7 @@
       {#if invoices.length}
         <section aria-labelledby="inv-all">
           <div class="list-head">
-            <h2 id="inv-all">All invoices</h2>
+            <h2 id="inv-all" class="vh">All invoices</h2>
             <div class="seg" role="group" aria-label="Show">
               {#each [['all', 'All'], ['open', 'Unpaid'], ['paid', 'Paid'], ['void', 'Void']] as [value, label] (value)}
                 <button type="button" aria-pressed={filter === value} onclick={() => (filter = value as typeof filter)}>{label}</button>
@@ -139,29 +169,34 @@
               {#each shown as i (i.id)}
                 {@const s = displayStatus(i, today)}
                 {@const c = clientOf(i.clientId)}
-                <li>
+                <li class="inv-row">
                   <a class="rowlink inv" href="#/invoices/{i.id}" data-void={s === 'void'}>
                     <span class="num no">{i.number ?? 'Draft'}</span>
                     <span class="who"><span class="float" data-c={c?.color ?? 7}></span><b>{i.snapshot?.client.name ?? c?.name ?? 'Unknown client'}</b></span>
-                    <span class="state"><span class="status" data-s={s}>{WORD[s]}</span><span class="muted small">{detail(i)}</span></span>
+                    <span class="status" data-s={s}>{word(i)}</span>
                     <span class="num total">{money(i)}</span>
                   </a>
+                  {#if i.status === 'issued' || i.status === 'paid'}
+                    <span class="row-menu">
+                      <Menu label="Payment for {i.number}">
+                        {#if i.status === 'issued'}
+                          <button type="button" role="menuitem" class="menu-item" onclick={() => markPaid(i, today)}>Paid today</button>
+                          <button type="button" role="menuitem" class="menu-item" onclick={() => markPaid(i, addDays(today, -1))}>Paid yesterday</button>
+                        {:else}
+                          <button type="button" role="menuitem" class="menu-item" onclick={() => markUnpaid(i)}>Mark unpaid</button>
+                        {/if}
+                      </Menu>
+                    </span>
+                  {/if}
                 </li>
               {/each}
             </ul>
           {:else}
-            <p class="muted none">No invoices here.</p>
+            <p class="muted none">None.</p>
           {/if}
         </section>
       {:else if !waiting.length}
-        <div class="empty">
-          <h2>No invoices yet</h2>
-          <p>
-            An invoice is built from time you have tracked: choose a client, tick the entries, check the page, issue it and download the PDF.
-            Each entry can only ever be on one invoice.
-          </p>
-          <a class="btn" href="#/">Track some time first</a>
-        </div>
+        <p class="muted none">No invoices yet. Finished time shows up here, ready to invoice.</p>
       {/if}
     {/if}
   </div>
@@ -169,7 +204,7 @@
 
 <style>
   section {
-    margin-top: var(--s6);
+    margin-top: var(--s5);
   }
   section h2 {
     font-size: var(--t-md);
@@ -177,14 +212,7 @@
   }
   .list-head {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--s2);
-    padding-bottom: var(--s2);
-  }
-  .list-head h2 {
-    padding: 0;
+    padding-bottom: var(--s3);
   }
   .who {
     display: flex;
@@ -198,32 +226,69 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .small {
-    font-size: var(--t-sm);
-  }
+
+  /* ---------- Ready to invoice: the pile of time, and its one verb ---------- */
   .ready {
-    grid-template-columns: minmax(0, 1fr) auto 5.25rem auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center;
     column-gap: var(--s4);
   }
+  .facts {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s4);
+    min-width: 0;
+  }
+  .count {
+    font-size: var(--t-sm);
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
   .len {
-    justify-self: end;
+    min-width: 3.75rem;
+    text-align: right;
     font-size: var(--t-lg);
     font-weight: 500;
   }
+  .amt {
+    min-width: 6.5rem;
+    text-align: right;
+    font-weight: 600;
+  }
+  .tag {
+    font-size: var(--t-xs);
+    font-weight: 400;
+    color: var(--ink-3);
+  }
+  .ready:hover .go {
+    border-color: var(--ink-2);
+  }
+
+  /* ---------- Issued invoices ---------- */
+  .inv-row {
+    position: relative;
+  }
   .inv {
-    grid-template-columns: 6.5rem minmax(0, 1fr) minmax(0, 14rem) 7rem;
+    grid-template-columns: 6.5rem minmax(0, 1fr) 9rem 7rem;
     align-items: baseline;
     column-gap: var(--s4);
+    /* Room for the row's menu, on every row, so the totals share one edge. */
+    padding-right: calc(var(--hit) + var(--s3));
+  }
+  .row-menu {
+    /* Centred without a transform: a transform would trap the open menu under the rows below. */
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: calc(-1 * var(--s2));
+    display: flex;
+    align-items: center;
   }
   .no {
     font-weight: 600;
   }
-  .state {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 var(--s2);
+  .status {
+    white-space: nowrap;
   }
   .total {
     justify-self: end;
@@ -235,25 +300,34 @@
     text-decoration: line-through;
   }
   .none {
-    padding-block: var(--s4);
+    padding-block: var(--s5);
+    font-size: var(--t-sm);
   }
 
   @container desk (max-width: 39.99rem) {
     .ready {
-      grid-template-columns: minmax(0, 1fr) auto auto;
+      grid-template-columns: minmax(0, 1fr) auto;
       grid-template-areas:
-        'who len go'
-        'sub len go';
+        'who go'
+        'facts go';
+      row-gap: 0.125rem;
     }
     .ready .who {
       grid-area: who;
     }
-    .ready .small {
-      grid-area: sub;
+    .ready .facts {
+      grid-area: facts;
+      flex-wrap: wrap;
+      gap: 0 var(--s3);
       padding-left: 1.125rem;
     }
-    .ready .len {
-      grid-area: len;
+    .ready .go {
+      grid-area: go;
+    }
+    .len,
+    .amt {
+      min-width: 0;
+      font-size: var(--t-sm);
     }
     .inv {
       grid-template-columns: minmax(0, 1fr) auto;
@@ -268,7 +342,7 @@
     .inv .total {
       grid-area: total;
     }
-    .inv .state {
+    .inv .status {
       grid-area: state;
       padding-left: 1.125rem;
     }
