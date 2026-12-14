@@ -78,6 +78,6 @@ Coding agents: read [AGENTS.md](AGENTS.md) first.
 
 ## Licences
 
-The repository has no licence file yet, so the application code is all rights reserved by its owner. Fonts: Red
-Hat Text, Archivo and Noto Sans are under the SIL Open Font License 1.1 (licence files beside the fonts).
+Tocktivity is [MIT-licensed](LICENSE). Fonts: Red Hat Text, Archivo and Noto Sans are under the SIL Open Font
+License 1.1 (licence files beside the fonts).
 Libraries: `idb` (ISC), `pdfmake` (MIT).
