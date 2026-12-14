@@ -1,16 +1,20 @@
 <script lang="ts">
   /*
     Edit one entry (a running timer or finished time), or add time by hand.
+    It opens on three things: who, the note, and when. Rate, billable and extra stretches sit behind "More"
+    while they hold their defaults; anything that differs from a default is shown without asking.
     Time on an invoice is shown read-only.
   */
   import Dialog from './Dialog.svelte';
+  import Dur from './Dur.svelte';
   import Icon from './Icon.svelte';
-  import { app, clientOf, describe, newId, projectOf, repo, refresh } from '$lib/state/app.svelte';
+  import { app, clientOf, describe, isLongRun, nameOf, newId, projectOf, repo, refresh } from '$lib/state/app.svelte';
+  import { clock } from '$lib/state/clock.svelte';
   import { toast } from '$lib/ui/toasts.svelte';
-  import { hm } from '$lib/ui/format';
+  import { hm, timeOfDay } from '$lib/ui/format';
   import { fromLocalInput, toLocalInput } from '$lib/ui/datetime';
   import { elapsedMs, timerState } from '$lib/domain/time';
-  import { manualSpan, parseTimeOfDay, toLocalDate } from '$lib/domain/dates';
+  import { addDays, manualSpan, parseTimeOfDay, toLocalDate } from '$lib/domain/dates';
   import { currencyDigits, decimalString, parseMoneyInput } from '$lib/domain/money';
   import type { EntryPatch, Id, Invoice, Segment, TimeEntry } from '$lib/domain/types';
 
@@ -31,6 +35,8 @@
   let entry = $state<TimeEntry | null>(null);
   let invoice = $state<Invoice | null>(null);
   let loadedFor = $state<string | null>(null);
+  /** False while an entry is being read: its fields are not drawn until they hold its own values. */
+  let ready = $state(false);
   let clientId = $state('');
   let projectId = $state('');
   let description = $state('');
@@ -38,15 +44,27 @@
   let rateText = $state('');
   let rateText0 = '';
   let segs = $state<SegForm[]>([]);
+  /** One stretch within one day is edited as a date and two times of day; these hold them (and a new entry's). */
   let date = $state('');
   let startTime = $state('09:00');
   let endTime = $state('10:00');
+  /** Every stretch as a pair of exact date-times: more than one stretch, or one that ends on another day. */
+  let full = $state(false);
   let stopAt = $state('');
   let problem = $state('');
   let saving = $state(false);
   let confirmDelete = $state(false);
+  let more = $state(false);
+  /*
+    What stands outside "More". Decided once when the panel opens, from the stored entry, so a control
+    never jumps out from under the pointer while it is being changed.
+  */
+  let shown = $state({ rate: false, billable: false, stopAt: false });
+  let rateNote = $state('');
 
-  const digits = $derived(currencyDigits(app.settings?.currency ?? 'USD'));
+  const currency = $derived(app.settings?.currency ?? 'USD');
+  const locale = $derived(app.settings?.locale);
+  const digits = $derived(currencyDigits(currency));
   const isNew = $derived(target === 'new');
   const phase = $derived(entry ? timerState(entry) : 'stopped');
   const active = $derived(!!entry && phase !== 'stopped');
@@ -61,21 +79,28 @@
     if (!date || s === null || e === null) return null;
     return manualSpan(date, s, { time: e });
   });
+  /** A running timer's only stretch has no end yet. */
+  const openEnded = $derived(!isNew && segs.length === 1 && segs[0]!.end0 === null && segs[0]!.end === '');
+  const nextDay = $derived(isNew ? !!span?.ok && span.nextDay : !full && !openEnded && endTime !== '' && endTime < startTime);
 
   $effect(() => {
     // Load fresh from the database each time the panel opens.
     const t = target;
     if (t === null) {
+      // Closed: forget what was shown, so the next opening starts empty instead of drawing the last entry for a moment.
       loadedFor = null;
+      ready = false;
+      more = false;
       return;
     }
     if (loadedFor === t) return;
     loadedFor = t;
     problem = '';
     confirmDelete = false;
+    more = false;
+    entry = null;
+    invoice = null;
     if (t === 'new') {
-      entry = null;
-      invoice = null;
       const last = app.recents[0];
       clientId = last?.clientId ?? app.clients.find((c) => !c.archived)?.id ?? '';
       projectId = last?.projectId ?? '';
@@ -85,28 +110,54 @@
       date = toLocalDate(Date.now());
       startTime = '09:00';
       endTime = '10:00';
+      full = false;
+      shown = { rate: false, billable: false, stopAt: false };
+      rateNote = '';
+      ready = true;
       return;
     }
+    ready = false;
     void (async () => {
       const e = await repo().getEntry(t);
+      const inv = e?.invoiceId ? ((await repo().getInvoice(e.invoiceId)) ?? null) : null;
+      if (loadedFor !== t) return; // Closed, or opened on something else, while this was being read.
       if (!e) {
         onclose();
         return;
       }
+      const d = currencyDigits(app.settings?.currency ?? 'USD');
       entry = e;
-      invoice = e.invoiceId ? ((await repo().getInvoice(e.invoiceId)) ?? null) : null;
+      invoice = inv;
       clientId = e.clientId;
       projectId = e.projectId ?? '';
       description = e.description;
       billable = e.billable;
-      rateText = rateText0 = e.rate === null ? '' : decimalString(e.rate, currencyDigits(app.settings?.currency ?? 'USD'));
+      rateText = rateText0 = e.rate === null ? '' : decimalString(e.rate, d);
       segs = e.segments.map((s) => ({
         start: toLocalInput(s.start),
         end: s.end === null ? '' : toLocalInput(s.end),
         start0: s.start,
         end0: s.end,
       }));
+      const only = e.segments.length === 1 ? e.segments[0]! : null;
+      full = !(only && (only.end === null || toLocalDate(only.end) === toLocalDate(only.start)));
+      const first = toLocalInput(e.segments[0]!.start);
+      date = first.slice(0, 10);
+      startTime = first.slice(11);
+      endTime = only && only.end !== null ? toLocalInput(only.end).slice(11) : '';
       stopAt = toLocalInput(Date.now());
+
+      // The rate was copied from the client or project when the time was tracked. Say so only if it has moved since.
+      const project = projectOf(e.projectId);
+      const today = project?.rate ?? clientOf(e.clientId)?.rate ?? null;
+      const moved = (e.rateSource === 'client' || e.rateSource === 'project') && e.rate !== null && today !== null && today !== e.rate;
+      rateNote = moved ? `The ${project?.rate != null ? 'project' : 'client'}’s rate is now ${decimalString(today, d)}.` : '';
+      shown = {
+        rate: e.rateSource === 'manual' || moved,
+        billable: !e.billable,
+        stopAt: timerState(e) === 'running' && isLongRun(e, Date.now()),
+      };
+      ready = true;
     })();
   });
 
@@ -114,19 +165,31 @@
     if (!app.projects.some((p) => p.id === projectId && p.clientId === clientId)) projectId = '';
   }
 
+  /** The stretch rows as typed. The short form (a date and two times) is written back into its one row. */
+  function forms(): SegForm[] {
+    const f = segs[0];
+    if (full || !f) return segs;
+    const open = f.end0 === null && f.end === '';
+    // An end earlier in the day than the start means the work ran past midnight.
+    const endDate = endTime < startTime ? addDays(date, 1) : date;
+    return [{ ...f, start: `${date}T${startTime}`, end: open ? '' : `${endDate}T${endTime}` }];
+  }
+
   /** Reads the segment rows back, keeping the exact stored instant wherever the field was not touched. */
   function readSegments(): Segment[] | string {
     const out: Segment[] = [];
-    for (let i = 0; i < segs.length; i++) {
-      const f = segs[i]!;
+    const rows = forms();
+    for (let i = 0; i < rows.length; i++) {
+      const f = rows[i]!;
+      const name = full ? `Stretch ${i + 1}: the` : 'The';
       const start = f.start === toLocalInput(f.start0) ? f.start0 : fromLocalInput(f.start);
-      if (start === null) return `Stretch ${i + 1}: the start is not a real time on that day.`;
+      if (start === null) return `${name} start is not a real time on that day.`;
       let end: number | null;
       if (f.end0 === null && f.end === '') end = null;
       else if (f.end0 !== null && f.end === toLocalInput(f.end0)) end = f.end0;
       else {
         end = fromLocalInput(f.end);
-        if (end === null) return `Stretch ${i + 1}: the end is not a real time on that day.`;
+        if (end === null) return `${name} end is not a real time on that day.`;
       }
       out.push({ start, end });
     }
@@ -135,6 +198,33 @@
 
   function changedSegments(next: Segment[]): boolean {
     return !entry || next.length !== entry.segments.length || next.some((s, i) => s.start !== entry!.segments[i]!.start || s.end !== entry!.segments[i]!.end);
+  }
+
+  /** The length of what is in the fields right now, or null while they do not make a length. */
+  const shownMs = $derived.by(() => {
+    if (isNew) return span?.ok ? span.end - span.start : null;
+    if (!entry || locked) return null;
+    const next = readSegments();
+    if (typeof next === 'string' || next.some((s) => s.end !== null && s.end < s.start)) return null;
+    return elapsedMs(next, clock.now);
+  });
+
+  /** What "More" is holding, shown on its closed row. */
+  const rateSummary = $derived.by(() => {
+    if (shown.rate) return '';
+    const text = rateText.trim() || (isNew && inherited !== null ? decimalString(inherited, digits) : '');
+    return text ? `${text} ${currency}/h` : 'No rate';
+  });
+  const canAddStretch = $derived(!isNew && !full && !active);
+  const hasMore = $derived(!shown.rate || !shown.billable || canAddStretch || (phase === 'running' && !shown.stopAt));
+
+  const dayFmt = $derived(new Intl.DateTimeFormat(locale, { weekday: 'short', month: 'short', day: 'numeric' }));
+  function lockedWhen(e: TimeEntry): string {
+    const first = e.segments[0]!;
+    const last = e.segments[e.segments.length - 1]!;
+    const end = last.end ?? e.stoppedAt ?? first.start;
+    const stretches = e.segments.length > 1 ? ` · ${e.segments.length} stretches` : '';
+    return `${dayFmt.format(first.start)}, ${timeOfDay(first.start, locale)} – ${timeOfDay(end, locale)}${stretches}`;
   }
 
   async function save(): Promise<void> {
@@ -151,6 +241,7 @@
         const parsed = parseMoneyInput(rateText, digits);
         if (parsed === null) {
           problem = 'The hourly rate is not a valid amount.';
+          more = true;
           return;
         }
         rate = parsed;
@@ -177,7 +268,7 @@
           problem = describe(res.error);
           return;
         }
-        toast(`Added ${hm(span.end - span.start)} to History.`);
+        toast(`Added ${nameOf({ clientId, projectId: projectId || null })} · ${hm(span.end - span.start)}`);
       } else if (entry) {
         const patch: EntryPatch = {};
         if (description.trim() !== entry.description) patch.description = description.trim();
@@ -228,7 +319,7 @@
       return;
     }
     await refresh();
-    toast('Stopped and saved to History.');
+    toast(`Stopped ${nameOf(entry)} · ${hm(elapsedMs(entry.segments, at))}`);
     onclose();
   }
 
@@ -245,11 +336,51 @@
   }
 
   function addStretch(): void {
-    const last = segs[segs.length - 1];
-    const base = last?.end0 ?? last?.start0 ?? Date.now();
-    segs = [...segs, { start: toLocalInput(base), end: toLocalInput(base), start0: NaN, end0: NaN }];
+    const rows = forms();
+    const last = rows[rows.length - 1];
+    const typed = last ? fromLocalInput(last.end) : null;
+    const base = typed ?? last?.end0 ?? last?.start0 ?? Date.now();
+    segs = [...rows, { start: toLocalInput(base), end: toLocalInput(base), start0: NaN, end0: NaN }];
+    full = true;
   }
 </script>
+
+{#snippet rateRow()}
+  <div class="srow">
+    <label class="srow-label" for="ep-rate">Rate</label>
+    <div class="srow-ctl">
+      <input
+        id="ep-rate"
+        class="input num rate"
+        type="text"
+        inputmode="decimal"
+        aria-label="Hourly rate ({currency})"
+        aria-describedby={rateNote ? 'ep-rate-note' : undefined}
+        bind:value={rateText}
+        placeholder={isNew && inherited !== null ? decimalString(inherited, digits) : 'No rate'}
+      />
+      <span class="unit" aria-hidden="true">{currency}/h</span>
+    </div>
+    {#if rateNote}<p id="ep-rate-note" class="srow-note hint">{rateNote}</p>{/if}
+  </div>
+{/snippet}
+
+{#snippet billableRow()}
+  <label class="srow">
+    <span class="srow-label">Billable</span>
+    <span class="srow-ctl"><input class="switch" type="checkbox" role="switch" bind:checked={billable} /></span>
+  </label>
+{/snippet}
+
+{#snippet stopAtRow()}
+  <div class="srow">
+    <label class="srow-label" for="ep-stopat">Stop at</label>
+    <div class="srow-ctl stop">
+      <input id="ep-stopat" class="input at" type="datetime-local" bind:value={stopAt} />
+      <button type="button" class="btn" onclick={stopAtTime}>Stop</button>
+    </div>
+  </div>
+{/snippet}
 
 <Dialog open={target !== null} kind="panel" label={isNew ? 'Add time' : 'Edit time'} {onclose}>
   <form
@@ -265,79 +396,76 @@
     </header>
 
     <div class="panel-main form-grid">
-      {#if locked && entry}
+      {#if !ready}
+        <!-- Nothing is drawn until the entry has been read, so a field never shows (or takes typing over) another entry's value. -->
+      {:else if locked && entry}
+        {@const c = clientOf(entry.clientId)}
+        {@const p = projectOf(entry.projectId)}
         <p class="banner">
-          <span>
-            This time is on {invoice?.number ? `invoice ${invoice.number}` : 'a draft invoice'}, so it cannot be changed.
-            {#if invoice}<a href="#/invoices/{invoice.id}" onclick={onclose}>Open the invoice</a>{/if}
-          </span>
+          <span>On {invoice?.number ? `invoice ${invoice.number}` : 'a draft invoice'}, so it can’t be changed.</span>
+          {#if invoice}<a href="#/invoices/{invoice.id}" onclick={onclose}>Open invoice</a>{/if}
         </p>
-        <dl class="facts">
-          <dt>Client</dt>
-          <dd>{clientOf(entry.clientId)?.name}{projectOf(entry.projectId) ? ` · ${projectOf(entry.projectId)?.name}` : ''}</dd>
-          <dt>Note</dt>
-          <dd>{entry.description || '—'}</dd>
-          <dt>Duration</dt>
-          <dd class="dur">{hm(elapsedMs(entry.segments, Date.now()))}</dd>
-        </dl>
+        <div class="read">
+          <p class="who">
+            <span class="float" data-c={c?.color ?? 7}></span><b>{c?.name ?? 'Unknown client'}</b>{#if p}<span class="proj">{p.name}</span>{/if}
+            <span class="len"><Dur seconds={Math.floor(elapsedMs(entry.segments, Date.now()) / 1000)} /></span>
+          </p>
+          {#if entry.description}<p>{entry.description}</p>{/if}
+          <p class="muted">{lockedWhen(entry)}</p>
+        </div>
       {:else}
-        <div class="form-row">
-          <div class="field">
-            <label for="ep-client">Client</label>
-            <select id="ep-client" class="select" bind:value={clientId} onchange={onClientChange} required>
-              {#each clients as c (c.id)}<option value={c.id}>{c.name}</option>{/each}
-            </select>
-          </div>
-          <div class="field">
-            <label for="ep-project">Project</label>
-            <select id="ep-project" class="select" bind:value={projectId}>
+        <div class="who">
+          <span class="float" data-c={clientOf(clientId)?.color ?? 7}></span>
+          <select class="select bare client" aria-label="Client" title="Client" bind:value={clientId} onchange={onClientChange} required>
+            {#each clients as c (c.id)}<option value={c.id}>{c.name}</option>{/each}
+          </select>
+          {#if projects.length}
+            <select class="select bare project" aria-label="Project" title="Project" bind:value={projectId}>
               <option value="">No project</option>
               {#each projects as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
             </select>
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="ep-note">Note</label>
-          <input id="ep-note" class="input" type="text" maxlength="200" bind:value={description} placeholder="What was the work?" />
-        </div>
-
-        {#if isNew}
-          <div class="form-row three">
-            <div class="field">
-              <label for="ep-date">Date</label>
-              <input id="ep-date" class="input" type="date" bind:value={date} required />
-            </div>
-            <div class="field">
-              <label for="ep-start">Start</label>
-              <input id="ep-start" class="input" type="time" bind:value={startTime} required />
-            </div>
-            <div class="field">
-              <label for="ep-end">End</label>
-              <input id="ep-end" class="input" type="time" bind:value={endTime} required />
-            </div>
-          </div>
-          {#if span?.ok}
-            <p class="hint">
-              <span class="dur">{hm(span.end - span.start)}</span>{span.nextDay ? ' · ends the next day' : ''}
-            </p>
-          {:else if span}
-            <p class="error-text">{span.issue}</p>
           {/if}
+          {#if shownMs !== null}
+            <span class="len"><Dur seconds={Math.floor(shownMs / 1000)} live={phase === 'running'} exact={!isNew} /></span>
+          {/if}
+        </div>
+
+        <input class="input" type="text" maxlength="200" aria-label="Note" placeholder="Note" bind:value={description} />
+
+        {#if isNew || (entry && !full)}
+          <div class="when-block">
+            <div class="when">
+              <input class="input" type="date" aria-label="Date" title="Date" bind:value={date} required />
+              <span class="times">
+                <input class="input" type="time" aria-label="Start" title="Start" bind:value={startTime} required />
+                <span class="faint" aria-hidden="true">–</span>
+                {#if openEnded}
+                  <span class="now">now</span>
+                {:else}
+                  <input class="input" type="time" aria-label="End" title="End" bind:value={endTime} required />
+                {/if}
+              </span>
+            </div>
+            <!-- Kept: it is what stops an accidental 23-hour entry. -->
+            {#if nextDay}<p class="hint">Ends the next day.</p>{/if}
+            {#if span && !span.ok}<p class="error-text">{span.issue}</p>{/if}
+          </div>
         {:else if entry}
           <fieldset class="stretches">
-            <legend class="label">{segs.length > 1 ? 'Stretches of work' : 'When'}</legend>
+            <legend class={segs.length > 1 ? 'label' : 'vh'}>{segs.length > 1 ? 'Stretches' : 'When'}</legend>
             {#each segs as s, i (i)}
               <div class="stretch">
-                <input class="input" type="datetime-local" bind:value={s.start} aria-label="Stretch {i + 1} start" required />
-                <span class="faint" aria-hidden="true">to</span>
-                {#if s.end0 === null && s.end === ''}
-                  <span class="running">running</span>
-                {:else}
-                  <input class="input" type="datetime-local" bind:value={s.end} aria-label="Stretch {i + 1} end" required />
-                {/if}
+                <!-- Side by side when both fit; otherwise the end sits under its start. -->
+                <span class="pair">
+                  <input class="input" type="datetime-local" bind:value={s.start} aria-label="Stretch {i + 1} start" title="Start" required />
+                  {#if s.end0 === null && s.end === ''}
+                    <span class="now">to now</span>
+                  {:else}
+                    <input class="input" type="datetime-local" bind:value={s.end} aria-label="Stretch {i + 1} end" title="End" required />
+                  {/if}
+                </span>
                 {#if !active && segs.length > 1}
-                  <button type="button" class="btn quiet icon" aria-label="Remove stretch {i + 1}" onclick={() => (segs = segs.filter((_, j) => j !== i))}>
+                  <button type="button" class="btn quiet icon" aria-label="Remove stretch {i + 1}" title="Remove" onclick={() => (segs = segs.filter((_, j) => j !== i))}>
                     <Icon name="x" size={16} />
                   </button>
                 {/if}
@@ -349,34 +477,33 @@
           </fieldset>
         {/if}
 
-        <div class="form-row">
-          <div class="field">
-            <label for="ep-rate">Hourly rate ({app.settings?.currency})</label>
-            <input
-              id="ep-rate"
-              class="input num"
-              type="text"
-              inputmode="decimal"
-              bind:value={rateText}
-              placeholder={isNew && inherited !== null ? decimalString(inherited, digits) : 'None'}
-            />
-            <span class="hint">
-              {#if isNew}Leave empty to use the project or client rate.
-              {:else if entry?.rateSource === 'manual'}Set by hand for this entry.
-              {:else if entry?.rateSource === 'none'}No rate yet. You can set one here or when invoicing.
-              {:else}From the {entry?.rateSource} when this was tracked.{/if}
-            </span>
+        {#if shown.rate || shown.billable || (shown.stopAt && phase === 'running')}
+          <div class="rows">
+            {#if shown.rate}{@render rateRow()}{/if}
+            {#if shown.billable}{@render billableRow()}{/if}
+            {#if shown.stopAt && phase === 'running'}{@render stopAtRow()}{/if}
           </div>
-          <label class="check billable"><input type="checkbox" bind:checked={billable} />Billable</label>
-        </div>
+        {/if}
 
-        {#if active && phase === 'running'}
-          <div class="field stop-at">
-            <label for="ep-stopat">Forgot to stop it? Stop at a time</label>
-            <div class="stretch">
-              <input id="ep-stopat" class="input" type="datetime-local" bind:value={stopAt} />
-              <button type="button" class="btn" onclick={stopAtTime}>Stop then</button>
-            </div>
+        {#if hasMore}
+          <div class="discs">
+            <details class="disc" bind:open={more}>
+              <summary>
+                <span class="disc-name">More</span>
+                <span class="disc-value num">{rateSummary}</span>
+                <Icon name="chevron" size={16} />
+              </summary>
+              <div class="disc-body rows">
+                {#if !shown.rate}{@render rateRow()}{/if}
+                {#if !shown.billable}{@render billableRow()}{/if}
+                {#if phase === 'running' && !shown.stopAt}{@render stopAtRow()}{/if}
+                {#if canAddStretch}
+                  <div class="srow">
+                    <button type="button" class="btn quiet add" onclick={addStretch}><Icon name="plus" size={14} />Add a stretch</button>
+                  </div>
+                {/if}
+              </div>
+            </details>
           </div>
         {/if}
       {/if}
@@ -387,7 +514,7 @@
     <footer class="panel-foot">
       {#if entry && !locked}
         {#if confirmDelete}
-          <span class="muted">{active ? 'Discard this timer and its time?' : 'Delete this entry?'}</span>
+          <span class="muted confirm">{active ? 'Discard this timer and its time?' : 'Delete this entry?'}</span>
           <button type="button" class="btn danger" onclick={remove}>{active ? 'Discard' : 'Delete'}</button>
           <button type="button" class="btn quiet" onclick={() => (confirmDelete = false)}>Keep</button>
         {:else}
@@ -399,19 +526,101 @@
         <button type="button" class="btn primary" onclick={onclose}>Close</button>
       {:else}
         <button type="button" class="btn quiet" onclick={onclose}>Cancel</button>
-        <button type="submit" class="btn primary" disabled={saving} aria-busy={saving}>{isNew ? 'Add time' : 'Save'}</button>
+        <button type="submit" class="btn primary" disabled={saving || !ready} aria-busy={saving}>{isNew ? 'Add time' : 'Save'}</button>
       {/if}
     </footer>
   </form>
 </Dialog>
 
 <style>
-  .form-row.three {
-    grid-template-columns: 1.4fr 1fr 1fr;
+  /* ---------- Who: reads like the row it came from, and each name is its own menu ---------- */
+  .who {
+    display: flex;
+    align-items: center;
+    gap: var(--s1);
+    min-width: 0;
+  }
+  .who .float {
+    margin-right: var(--s1);
+  }
+  .who .select {
+    flex: 0 1 auto;
+    min-width: 0;
+    field-sizing: content;
+  }
+  .who .client {
+    font-size: var(--t-md);
+    font-weight: 600;
+  }
+  .who .project {
+    color: var(--ink-2);
+    font-weight: 400;
+  }
+  .who option {
+    color: var(--ink);
+    font-weight: 400;
+  }
+  .len {
+    flex: none;
+    margin-left: auto;
+    padding-left: var(--s2);
+    font-size: var(--t-lg);
+    font-weight: 500;
+  }
+
+  /* ---------- When ---------- */
+  .when-block {
+    display: grid;
+    gap: var(--s1);
+  }
+  .when {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2);
+  }
+  .when .input,
+  .stretch .input,
+  .at {
+    min-width: 0;
+    padding-inline: 0.5rem;
+    font-size: var(--t-sm);
+  }
+  .when > .input {
+    flex: 1 1 8rem;
+  }
+  .times {
+    display: flex;
+    flex: 3 1 14.5rem;
+    align-items: center;
+    gap: var(--s2);
+    min-width: 0;
+  }
+  .times .input {
+    flex: 1 1 0;
+  }
+  .now {
+    flex: none;
+    color: var(--ink-2);
+    font-size: var(--t-sm);
+  }
+  .pair .now {
+    flex: 1 1 3rem;
+  }
+  .pair {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s1) var(--s2);
+    min-width: 0;
+  }
+  .pair .input {
+    flex: 1 1 11.75rem; /* a date, a time and the picker, unclipped */
   }
   .stretches {
     display: grid;
-    gap: var(--s2);
+    gap: var(--s3);
     margin: 0;
     padding: 0;
     border: 0;
@@ -427,44 +636,83 @@
     gap: var(--s2);
     min-width: 0;
   }
-  .stretch .input {
-    flex: 1 1 0;
-    min-width: 0;
-    padding-inline: 0.5rem;
-    font-size: var(--t-sm);
-  }
-  .running {
-    flex: 1 1 0;
-    font-size: var(--t-sm);
-    color: var(--ink-2);
-  }
   .add {
     justify-self: start;
     margin-left: -0.5rem;
   }
-  .billable {
-    align-self: start;
-    margin-top: 1.4rem;
+
+  /* ---------- The rows behind More (and the ones that stand outside it) ---------- */
+  .rate {
+    width: 6.5rem;
+    text-align: right;
   }
-  .stop-at {
-    padding-top: var(--s4);
-    border-top: 1px solid var(--rule);
-  }
-  .facts {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: var(--s2) var(--s5);
-    margin: 0;
-  }
-  .facts dt {
+  .unit {
     color: var(--ink-2);
     font-size: var(--t-sm);
   }
-  .facts dd {
+  /* On a phone the date-time gives way before the row overflows. */
+  .stop {
+    flex: 1 1 auto;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+  .stop .at {
+    flex: 0 1 12.5rem;
+    width: auto;
+  }
+
+  /* ---------- Time on an invoice: the same lines, as text ---------- */
+  .read {
+    display: grid;
+    gap: var(--s1);
+  }
+  .read p {
     margin: 0;
   }
-  .hint .dur {
-    font-size: var(--t-md);
-    color: var(--ink);
+  .read .who {
+    gap: var(--s2);
+  }
+  .read .float {
+    margin-right: 0;
+  }
+  .read b {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .proj {
+    color: var(--ink-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .proj::before {
+    content: '·';
+    margin-right: 0.4em;
+    color: var(--ink-3);
+  }
+  .banner a {
+    white-space: nowrap;
+  }
+  .confirm {
+    align-self: center;
+    font-size: var(--t-sm);
+  }
+
+  /* The narrowest sheet: the delete, Cancel and Save stay on one line. */
+  @media (max-width: 22rem) {
+    .panel-foot .btn {
+      padding-inline: 0.625rem;
+    }
+  }
+
+  /* Touch keyboards: iOS zooms the page when a focused field's text is under 16px. */
+  @media (pointer: coarse) {
+    .when .input,
+    .stretch .input,
+    .at {
+      font-size: 1rem;
+    }
   }
 </style>
