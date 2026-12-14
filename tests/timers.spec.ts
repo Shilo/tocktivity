@@ -105,3 +105,27 @@ test('Pause all pauses every running timer and stops none', async ({ page }) => 
   await expect(timerRow(page, 'Gorse Lane').getByRole('button', { name: /^Resume/ })).toBeVisible();
   await expect(page).toHaveTitle(/^2 paused/);
 });
+
+test('Resume all brings paused timers back, and the label counts when only some are paused', async ({ page }) => {
+  await openApp(page);
+  await startTimer(page, 'Hazel Yard');
+  // One timer alone offers neither control.
+  await expect(page.getByRole('button', { name: /^(Pause|Resume) (all|\d+)$/ })).toHaveCount(0);
+  await startTimer(page, 'Ivy Court');
+  await startTimer(page, 'Juniper Row');
+
+  await page.getByRole('button', { name: 'Pause all' }).click();
+  await expect(page.getByRole('button', { name: 'Pause all' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Resume all' }).click();
+  for (const name of ['Hazel Yard', 'Ivy Court', 'Juniper Row']) {
+    await expect(timerRow(page, name).getByRole('button', { name: /^Pause/ })).toBeVisible();
+  }
+  await expect(page).toHaveTitle(/^3 running/);
+
+  // Two of three paused: the control says how many it will resume.
+  await timerRow(page, 'Hazel Yard').getByRole('button', { name: /^Pause/ }).click();
+  await timerRow(page, 'Ivy Court').getByRole('button', { name: /^Pause/ }).click();
+  await expect(page.getByRole('button', { name: 'Pause all' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Resume 2' }).click();
+  await expect(page).toHaveTitle(/^3 running/);
+});

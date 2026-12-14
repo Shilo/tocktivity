@@ -29,5 +29,6 @@
     onnote={noop}
     onopen={noop}
     onpauseall={noop}
+    onresumeall={noop}
   />
 </Shell>

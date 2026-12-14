@@ -311,6 +311,17 @@ export async function pauseAll(): Promise<void> {
   if (running.length) toast(`Paused ${running.length} timers.`);
 }
 
+export async function resumeAll(): Promise<void> {
+  const at = Date.now();
+  const paused = app.active.filter((e) => !isRunning(e));
+  for (const e of paused) {
+    const res = await repo().resumeTimer(e.id, e.rev, at);
+    if (failed(res, `Resuming ${nameOf(e)}`)) break;
+  }
+  await refresh();
+  if (paused.length) toast(`Resumed ${paused.length} timers.`);
+}
+
 export async function setNote(id: Id, text: string): Promise<void> {
   const e = app.active.find((x) => x.id === id);
   if (!e) return;

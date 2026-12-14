@@ -13,6 +13,7 @@
   import TimerRow, { type TimerView } from './TimerRow.svelte';
   import Icon from './Icon.svelte';
   import { hm } from '$lib/ui/format';
+  import { bulkLabels } from '$lib/ui/bulk';
   import type { NamedClient, NamedProject, Pairing, Suggestion } from '$lib/ui/suggest';
 
   interface Props {
@@ -36,6 +37,7 @@
     onnote: (id: string, text: string) => void;
     onopen: (id: string) => void;
     onpauseall: () => void;
+    onresumeall: () => void;
     onnotedone?: () => void;
   }
   let {
@@ -57,11 +59,12 @@
     onnote,
     onopen,
     onpauseall,
+    onresumeall,
     onnotedone,
   }: Props = $props();
 
   const density = $derived(timers.length <= 1 ? 'solo' : timers.length <= 4 ? 'few' : timers.length <= 8 ? 'some' : 'many');
-  const runningCount = $derived(timers.filter((t) => t.running).length);
+  const bulk = $derived(bulkLabels(timers.length, timers.filter((t) => t.running).length));
   const firstRun = $derived(!clients.some((c) => !c.archived));
 
   let field = $state<{ focus: () => void }>();
@@ -112,8 +115,15 @@
 
     <div class="foot">
       <a href="#/history" class="today">Today <span class="dur">{hm(todayMs)}</span></a>
-      {#if runningCount >= 2}
-        <button type="button" class="btn quiet" onclick={onpauseall}><Icon name="pause" size={14} />Pause all</button>
+      {#if bulk.resume || bulk.pause}
+        <div class="bulk">
+          {#if bulk.resume}
+            <button type="button" class="btn quiet" onclick={onresumeall}><Icon name="play" size={14} />{bulk.resume}</button>
+          {/if}
+          {#if bulk.pause}
+            <button type="button" class="btn quiet" onclick={onpauseall}><Icon name="pause" size={14} />{bulk.pause}</button>
+          {/if}
+        </div>
       {/if}
     </div>
   {:else if firstRun}
@@ -205,6 +215,10 @@
     min-height: 2.75rem;
     margin-top: var(--s2);
     font-size: var(--t-sm);
+  }
+  .bulk {
+    display: flex;
+    gap: var(--s1);
   }
   .today {
     display: inline-block;

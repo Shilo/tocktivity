@@ -2,7 +2,7 @@
   import TimerBoard, { type RecentChip } from '../components/TimerBoard.svelte';
   import type { TimerView } from '../components/TimerRow.svelte';
   import EntryPanel from '../components/EntryPanel.svelte';
-  import { app, clientOf, isLongRun, isRunning, pause, pauseAll, projectOf, resume, setNote, startFrom, stop, todaySeconds } from '$lib/state/app.svelte';
+  import { app, clientOf, isLongRun, isRunning, pause, pauseAll, projectOf, resume, resumeAll, setNote, startFrom, stop, todaySeconds } from '$lib/state/app.svelte';
   import { clock } from '$lib/state/clock.svelte';
   import { elapsedMs } from '$lib/domain/time';
   import type { Id } from '$lib/domain/types';
@@ -74,6 +74,7 @@
   onnote={setNote}
   onopen={(id) => (editing = id)}
   onpauseall={pauseAll}
+  onresumeall={resumeAll}
   onnotedone={() => (app.noteFor = null)}
 />
 
