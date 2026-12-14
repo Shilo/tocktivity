@@ -38,3 +38,28 @@ was checked (types, unit tests) before they were made, but **those four were not
 intermediate commit may not build on its own. `220f60f` contains the offline test before the change that makes it
 pass (`821cdd5`). From `821cdd5` onward each commit was checked as committed, and the final commit passes every
 check in `test-results.md`.
+
+## Second round: branch `feat/app-feel`
+
+Made on a branch, as the owner asked, and not merged. Oldest first.
+
+| Commit | Message | What it added |
+|---|---|---|
+| `b36e2f8` | feat: add Resume all beside Pause all, with counts when only some timers match | The Resume all rule, its unit tests and an end-to-end test. |
+| `efa040b` | docs: add app-feel research and the team's four brainstorm reports | Two research notes and four brainstorms. |
+| `91f1f08` | feat: rebuild the shell as a timer board with a desk beside it, and Settings as a short sheet | The new frame, container queries, Settings rewritten, tests' helpers. |
+| `c150e48` | feat: step the dark theme apart, make timers compact rows, and trim the board's words | Dark tokens, compact lanes, the shared menu and edit-in-place parts. |
+| `973d6c7` | fix: Settings writes only fields that were typed in, and saves them when the sheet or tab closes | Fixes from the first independent review, including one data-loss bug. |
+| `8aeae7f` | feat: History as a tool row and a list, and an entry editor that shows three things first | History and the entry editor. |
+| `5b97b95` | feat: edit clients, rates and projects in the list itself | Clients and its two panels. |
+| `786355f` | feat: paper-first invoices, with options added on the draft and your name asked when issuing | The invoice list, builder and view. |
+| `0dfcd90` | test: follow the new shell, Settings sheet and in-place editing; docs: record the second-round decisions | Updated end-to-end tests; decisions D20–D22. |
+| `3b2c587` | fix: close the autosave gaps a second review found, and load the timer editor after first paint | Fixes from the second review; a Clients test; smaller first load. |
+| `9cdcbb5` | docs: record the de-forming decision, update features and the document guide | Decision D23, features, the guide. |
+| (last) | docs: update the design record, test results and screenshots for the second round | `DESIGN.md`, `test-results.md`, final screenshots, this section. |
+
+**Not checked one by one.** The three screen commits (`8aeae7f`, `5b97b95`, `786355f`) and the test commit after them
+were cut out of one working tree in which three people had worked at once. The tree as a whole passed the type
+check, the unit tests and the end-to-end tests before they were made, but the tests that match each screen arrive
+in `0dfcd90`, so the end-to-end suite fails on the three commits before it. From `0dfcd90` onward every commit
+passes everything.

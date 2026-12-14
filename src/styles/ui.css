@@ -240,14 +240,6 @@
 .toolrow .grow {
   flex: 1;
 }
-.page-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s3);
-  margin-block: var(--s4) var(--s5);
-}
 @container desk (max-width: 39.99rem) {
   .page {
     padding-inline: var(--s4);

@@ -1,16 +1,17 @@
 # Test results
 
-Run on 13 December 2026, on the final commit of this build, on Windows 11 with Node 25 and the installed Microsoft
-Edge (Chromium). Every number below came from a command in this repository; nothing is estimated.
+Run on 14 December 2026, on the final commit of the second round (branch `feat/app-feel`), on Windows 11 with Node 25
+and the installed Microsoft Edge (Chromium). Every number below came from a command in this repository; nothing is
+estimated. The first version's results (13 December) are in this file's git history.
 
 | Check | Command | Result |
 |---|---|---|
-| Types and Svelte | `npm run check` | 0 errors, 0 warnings in 496 files |
-| Unit tests | `npm test` | **242 passed**, 0 failed, 12 files |
-| End-to-end tests | `npm run test:e2e` | **16 passed**, 0 failed, on the final code; two earlier runs each had one failure, explained below |
+| Types and Svelte | `npm run check` | 0 errors, 0 warnings in 505 files |
+| Unit tests | `npm test` | **251 passed**, 0 failed, 14 files |
+| End-to-end tests | `npm run test:e2e` | **19 passed**, 0 failed, on the final code |
 | Accessibility sweep | `node scripts/a11y.mjs` | 0 findings on 9 screens × 3 widths × 2 themes |
-| Performance budgets | `node scripts/perf.mjs` | all four budgets met; one figure outside them, explained below |
-| Production build | `npm run build` | succeeds; 35 files precached for offline use |
+| Performance budgets | `node scripts/perf.mjs` | all four budgets met |
+| Production build | `npm run build` | succeeds; 40 files precached for offline use |
 
 ## Unit tests (Vitest, with fake-indexeddb for the database)
 
@@ -45,6 +46,9 @@ waiting.
 | A second tab sees the same timers and its changes | Two tabs stay consistent |
 | Stopping saves the time to History, and Undo brings the timer back | Stop, history, undo |
 | Pause all pauses every running timer and stops none | Bulk pause is safe |
+| Resume all brings paused timers back, and the label counts when only some are paused | The owner's Resume all rule |
+| A rate is changed in the list, with Undo, and a project is added under its client | Editing in place; nothing typed during a save is lost |
+| Settings saves what was typed when the sheet closes, without a Save button | Autosave never loses or invents a value |
 | History totals add up, filters narrow the list, and CSV export matches | Totals, filters, search, CSV |
 | An entry can be corrected, and a manual entry can run past midnight | Editing and manual entries |
 | A backup file restores everything into an empty browser | Backup and restore |
@@ -53,10 +57,13 @@ waiting.
 | An entry on an invoice cannot be billed twice or edited | No double billing |
 | Paid, unpaid, then void: the number is kept and the time can be invoiced again | Statuses and safe correction |
 | A draft can be edited: billed hours, a charge, discount and tax all reach the total | Draft editing and arithmetic |
-| Issuing asks for a business name first | An invoice cannot go out without a sender |
+| Issuing asks for your name on the spot when it is missing | An invoice cannot go out without a sender, and nobody is sent to Settings |
 | After one visit the app loads, tracks time and makes a PDF with no network | Offline use |
 
-### Two failed runs before the passing one
+### Two failed runs before the passing one (first version)
+
+This section is about the first version, on 13 December. In the second round the full suite passed on each of its
+last three runs (18, 18 and 19 tests, in 9 to 16 seconds), with no stall.
 
 Stated because a green table alone would hide it. After the last small changes, the full suite was run three times:
 
@@ -80,16 +87,20 @@ size is taken from the real build. Raw output: [`test-results/performance.json`]
 
 | Budget (decision D18) | Measured | |
 |---|---|---|
-| First-load JavaScript ≤ 60 kB gzip | **56.3 kB** (plus 7.0 kB of CSS) | met |
+| First-load JavaScript ≤ 60 kB gzip | **54.6 kB** (plus 8.5 kB of CSS) | met |
 | 50 running timers repaint with no task over 50 ms | 0 long tasks in 10 s; 602 frames; slowest frame 17 ms | met |
-| History with 10,000 entries: repeated actions < 200 ms | open on this month **105 ms**; search across all time **49 ms**; regroup **37 ms** | met |
-| A 100-line invoice PDF < 2 s | 102 lines, 6 pages: **343 ms** the first time (includes loading the generator), then 128 and 116 ms | met |
+| History with 10,000 entries: repeated actions < 200 ms | open on this month **28 ms**; search across all time **32 ms**; regroup **31 ms** | met |
+| A 100-line invoice PDF < 2 s | 102 lines, 6 pages: **225 ms** the first time (includes loading the generator), then 106 and 96 ms | met |
+
+The new frame keeps the timer board loaded at all times and shows History beside it in a wide window, so the first
+load was watched closely: it reached 59.6 kB during this round. The timer editor was then moved out of the first
+load (it is fetched when the browser is idle), which brought it to 54.6 kB.
 
 The PDF generator and its fonts are 316 kB compressed. They are not part of first load: they download the first
 time a PDF is made and are cached for offline use.
 
 The one figure outside its budget is stated rather than hidden: **reading every one of 10,000 entries at once**
-("All time") took 381 ms in this run and between 0.4 and 1.0 s across three runs on this machine. That time is IndexedDB handing over the records; it does not block
+("All time") took 199 ms in this run and between 0.2 and 1.0 s across the runs made on this machine. That time is IndexedDB handing over the records; it does not block
 the page (no task over 50 ms), the previous list stays on screen, dimmed, until the new one is ready, and it happens
 once per change of period. Everything a person does repeatedly is inside the budget: opening History (this month),
 typing in search, changing the grouping. Before this was measured, search re-read the database on every keystroke;
@@ -116,6 +127,8 @@ nothing. Raw output: [`test-results/accessibility.json`](test-results/accessibil
 | Interface code | GPT 6.2 Sol | 18 findings; 14 fixed, 1 partly, 3 declined with reasons |
 | Finished design | Design-review sub-agent | 8 findings; 7 fixed, 1 partly accepted |
 | Changes made after those reviews | GPT 6.2 Sol | 4 findings; 2 fixed, 1 kept as a recorded trade-off, 1 declined with reason |
+| Second round: the frame and Settings | Opus 5.5, who had not written them | 12 findings, 1 of them data loss (a Settings field that was not typed in could overwrite the lines under the name). 10 fixed; 2 accepted as they are: the first edit of the lines under your name re-flows how an unissued draft prints them, and an invalid value still in a field when the sheet is closed is not kept |
+| Second round: History, Clients, Invoices | Opus 5.5, who had not written them | 12 findings, none touching billing or money arithmetic. 11 fixed (commit "close the autosave gaps"); 1 was there before this round and is left: the entry editor does not re-read an entry after another tab changes it, so its Save keeps being refused until the panel is reopened |
 
 ## What was not tested
 

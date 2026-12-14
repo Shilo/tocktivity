@@ -1,15 +1,15 @@
 {
-  "checkedAt": "2026-12-13T20:19:54.053Z",
+  "checkedAt": "2026-12-14T09:03:42.538Z",
   "base": "http://localhost:5183",
   "findings": [],
   "keyboard": {
     "screen": "timers",
-    "stops": 31,
+    "stops": 40,
     "first": [
       "Skip to content",
-      "Tocktivity, go to Timers",
-      "Timers",
-      "History"
+      "History",
+      "Invoices",
+      "Clients"
     ],
     "withoutFocusRing": [],
     "reachesPauseAll": true

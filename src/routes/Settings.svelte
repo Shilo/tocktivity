@@ -711,7 +711,8 @@
     width: 0.5rem;
     height: 0.5rem;
     border-radius: 50%;
-    background: var(--float-2);
+    /* The floats belong to clients; a backup that is in hand uses the accent, one that is due the alarm. */
+    background: var(--accent);
     translate: 0 -0.05em;
   }
   .backup[data-due] .dot {

@@ -15,7 +15,8 @@ Read in this order if you are new to the project.
 | [`design/critique/`](design/critique) | Three independent critiques of the concepts. |
 | [`design/design-decisions.md`](design/design-decisions.md) | Which concept won, what was taken from the others, and the ten rules of the interface. |
 | [`../DESIGN.md`](../DESIGN.md) | The design system as built: colour, type, spacing, components. |
-| [`design/final/shots/`](design/final/shots) | Screenshots of the finished app, taken from the running product. |
+| [`design/final/shots/`](design/final/shots) | Screenshots of the first version, taken from the running product. |
+| [`design/app-feel/shots/`](design/app-feel/shots) | Screenshots of the app as it is now (second round), dark first, taken from the running product. |
 | [`research/app-feel-klocked-pomofocus.md`](research/app-feel-klocked-pomofocus.md), [`research/app-feel-survey.md`](research/app-feel-survey.md) | Second round: what makes small timer apps feel like applications, from Klocked, Pomofocus and a wider survey. |
 | [`design/app-feel/`](design/app-feel) | Second round: four brainstorm reports (the frame, Settings, de-forming the screens, and an integrator's critique with a dark-theme audit). |
 | [`reviews/`](reviews) | Independent reviews of the data layer, the interface code and the finished design, each with the response. |

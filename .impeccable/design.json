@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-13T20:12:41.757Z",
+  "generatedAt": "2026-12-14T09:09:00.240Z",
   "title": "Design System: Tocktivity",
   "extensions": {
     "colorMeta": {
@@ -58,16 +58,16 @@
       "surface-dark": {
         "role": "neutral",
         "displayName": "Surface (dark theme)",
-        "canonical": "oklch(0.225 0.022 238)",
+        "canonical": "oklch(0.25 0.024 238)",
         "tonalRamp": [
-          "oklch(0.15 0.011 238)",
-          "oklch(0.27 0.02 238)",
-          "oklch(0.39 0.022 238)",
-          "oklch(0.51 0.022 238)",
-          "oklch(0.63 0.022 238)",
-          "oklch(0.75 0.018 238)",
-          "oklch(0.86 0.01 238)",
-          "oklch(0.95 0.005 238)"
+          "oklch(0.15 0.012 238)",
+          "oklch(0.27 0.022 238)",
+          "oklch(0.39 0.024 238)",
+          "oklch(0.51 0.024 238)",
+          "oklch(0.63 0.024 238)",
+          "oklch(0.75 0.02 238)",
+          "oklch(0.86 0.011 238)",
+          "oklch(0.95 0.006 238)"
         ],
         "cssVar": "--surface",
         "theme": "dark"
@@ -92,14 +92,14 @@
       "sunk-dark": {
         "role": "neutral",
         "displayName": "Sunk Tile (dark theme)",
-        "canonical": "oklch(0.262 0.025 238)",
+        "canonical": "oklch(0.29 0.026 238)",
         "tonalRamp": [
           "oklch(0.15 0.013 238)",
           "oklch(0.27 0.023 238)",
-          "oklch(0.39 0.025 238)",
-          "oklch(0.51 0.025 238)",
-          "oklch(0.63 0.025 238)",
-          "oklch(0.75 0.021 238)",
+          "oklch(0.39 0.026 238)",
+          "oklch(0.51 0.026 238)",
+          "oklch(0.63 0.026 238)",
+          "oklch(0.75 0.022 238)",
           "oklch(0.86 0.012 238)",
           "oklch(0.95 0.006 238)"
         ],
@@ -126,7 +126,7 @@
       "ink-dark": {
         "role": "neutral",
         "displayName": "Deep-Water Navy (dark theme)",
-        "canonical": "oklch(0.95 0.008 215)",
+        "canonical": "oklch(0.92 0.008 215)",
         "tonalRamp": [
           "oklch(0.15 0.004 215)",
           "oklch(0.27 0.007 215)",
@@ -160,7 +160,7 @@
       "ink-2-dark": {
         "role": "neutral",
         "displayName": "Secondary Ink (dark theme)",
-        "canonical": "oklch(0.8 0.015 222)",
+        "canonical": "oklch(0.76 0.015 222)",
         "tonalRamp": [
           "oklch(0.15 0.007 222)",
           "oklch(0.27 0.014 222)",
@@ -228,7 +228,7 @@
       "rule-dark": {
         "role": "neutral",
         "displayName": "Lane Rule (dark theme)",
-        "canonical": "oklch(0.3 0.022 236)",
+        "canonical": "oklch(0.34 0.022 236)",
         "tonalRamp": [
           "oklch(0.15 0.011 236)",
           "oklch(0.27 0.02 236)",
@@ -262,7 +262,7 @@
       "edge-dark": {
         "role": "neutral",
         "displayName": "Control Edge (dark theme)",
-        "canonical": "oklch(0.56 0.025 232)",
+        "canonical": "oklch(0.6 0.025 232)",
         "tonalRamp": [
           "oklch(0.15 0.013 232)",
           "oklch(0.27 0.023 232)",
@@ -274,6 +274,75 @@
           "oklch(0.95 0.006 232)"
         ],
         "cssVar": "--edge",
+        "theme": "dark"
+      },
+      "fill": {
+        "role": "neutral",
+        "displayName": "Fill",
+        "canonical": "oklch(0.24 0.035 238)",
+        "tonalRamp": [
+          "oklch(0.15 0.018 238)",
+          "oklch(0.27 0.032 238)",
+          "oklch(0.39 0.035 238)",
+          "oklch(0.51 0.035 238)",
+          "oklch(0.63 0.035 238)",
+          "oklch(0.75 0.029 238)",
+          "oklch(0.86 0.016 238)",
+          "oklch(0.95 0.009 238)"
+        ],
+        "cssVar": "--fill",
+        "theme": "light",
+        "note": "var(--ink) in the light theme."
+      },
+      "fill-dark": {
+        "role": "neutral",
+        "displayName": "Fill (dark theme)",
+        "canonical": "oklch(0.84 0.012 220)",
+        "tonalRamp": [
+          "oklch(0.15 0.006 220)",
+          "oklch(0.27 0.011 220)",
+          "oklch(0.39 0.012 220)",
+          "oklch(0.51 0.012 220)",
+          "oklch(0.63 0.012 220)",
+          "oklch(0.75 0.01 220)",
+          "oklch(0.86 0.006 220)",
+          "oklch(0.95 0.003 220)"
+        ],
+        "cssVar": "--fill",
+        "theme": "dark"
+      },
+      "backdrop": {
+        "role": "neutral",
+        "displayName": "Backdrop",
+        "canonical": "oklch(0.2 0.03 238 / 0.32)",
+        "tonalRamp": [
+          "oklch(0.15 0.015 238)",
+          "oklch(0.27 0.027 238)",
+          "oklch(0.39 0.03 238)",
+          "oklch(0.51 0.03 238)",
+          "oklch(0.63 0.03 238)",
+          "oklch(0.75 0.025 238)",
+          "oklch(0.86 0.014 238)",
+          "oklch(0.95 0.007 238)"
+        ],
+        "cssVar": "--backdrop",
+        "theme": "light"
+      },
+      "backdrop-dark": {
+        "role": "neutral",
+        "displayName": "Backdrop (dark theme)",
+        "canonical": "oklch(0.08 0.02 238 / 0.6)",
+        "tonalRamp": [
+          "oklch(0.15 0.01 238)",
+          "oklch(0.27 0.018 238)",
+          "oklch(0.39 0.02 238)",
+          "oklch(0.51 0.02 238)",
+          "oklch(0.63 0.02 238)",
+          "oklch(0.75 0.017 238)",
+          "oklch(0.86 0.009 238)",
+          "oklch(0.95 0.005 238)"
+        ],
+        "cssVar": "--backdrop",
         "theme": "dark"
       },
       "accent": {
@@ -768,15 +837,15 @@
     "typographyMeta": {
       "digits": {
         "displayName": "Digits",
-        "purpose": "Live timer durations in Archivo Digits (condensed, tabular). Size follows board density: 4.5rem, 2.75rem, 2.125rem, 1.625rem; on phones 3.5rem, 2.25rem, 1.75rem, 1.5rem."
+        "purpose": "Live timer durations in Archivo Digits (condensed, tabular). Size follows board density and width: 4.5rem, 2.75rem, 2.125rem, 1.625rem in a board of 40rem or more; 2.5rem, 1.625rem, 1.625rem, 1.375rem in a narrower one."
       },
       "page-title": {
         "displayName": "Page title",
-        "purpose": "h1, one per screen (--t-xl, 22px)."
+        "purpose": "The base h1 (--t-xl, 22px). Areas keep a visually hidden h1; no page title is drawn in the frame."
       },
       "section-title": {
         "displayName": "Section title",
-        "purpose": "h2: Settings sections, panel titles, empty states (--t-lg, 17px)."
+        "purpose": "h2: panel and dialog titles (--t-lg, 17px). List headings are set at --t-md or --t-sm."
       },
       "body": {
         "displayName": "Body",
@@ -784,7 +853,7 @@
       },
       "control": {
         "displayName": "Control",
-        "purpose": "Buttons, segmented control, top navigation (--t-sm, 14px, weight 500)."
+        "purpose": "Buttons, segmented control, strip links, bare selects, menu items (--t-sm, 14px, weight 500)."
       },
       "label": {
         "displayName": "Label",
@@ -846,8 +915,8 @@
     "shadows": [
       {
         "name": "shadow-pop",
-        "value": "0 1px 2px oklch(0.2 0.03 238 / 0.08), 0 10px 30px -8px oklch(0.2 0.03 238 / 0.24)",
-        "purpose": "Toasts, side panels, modals, the start field suggestion list."
+        "value": "0 0 0 1px light-dark(transparent, var(--rule)), 0 1px 2px light-dark(oklch(0.2 0.03 238 / 0.08), transparent), 0 10px 30px -8px light-dark(oklch(0.2 0.03 238 / 0.24), oklch(0 0 0 / 0.6))",
+        "purpose": "Toasts, side panels, modals, menus, the start field suggestion list. In dark it carries a 1px --rule hairline."
       },
       {
         "name": "shadow-paper",
@@ -879,14 +948,59 @@
     ],
     "breakpoints": [
       {
-        "name": "phone",
-        "value": "(max-width: 39.99rem)",
-        "purpose": "Bottom tab bar, two-line ledger rows, bottom sheets, phone lane layouts."
+        "name": "window: board beside desk",
+        "value": "(min-width: 60rem)",
+        "purpose": "matchMedia in src/lib/ui/layout.svelte.ts: the board stands beside the desk."
       },
       {
-        "name": "stack-invoice",
-        "value": "(max-width: 59.99rem)",
-        "purpose": "Invoice builder and invoice view become one column."
+        "name": "window: document beside board",
+        "value": "(min-width: 80rem)",
+        "purpose": "matchMedia: the invoice builder and a single invoice also fit beside the board; below this they take the full window."
+      },
+      {
+        "name": "container strip: icons",
+        "value": "@container strip (max-width: 23.5rem)",
+        "purpose": "Area names in the strip become icons."
+      },
+      {
+        "name": "container board: compact",
+        "value": "@container board (max-width: 39.99rem)",
+        "purpose": "Compact one-row lanes, icon-only controls, smaller digits."
+      },
+      {
+        "name": "container board: stacked",
+        "value": "@container board (max-width: 22.99rem)",
+        "purpose": "Lanes stack: name and time, then note and controls."
+      },
+      {
+        "name": "container desk: stack invoice",
+        "value": "@container desk (max-width: 47.99rem)",
+        "purpose": "Invoice builder and invoice view become one column; total and filled button move to a sticky foot."
+      },
+      {
+        "name": "container desk: search icon",
+        "value": "@container desk (max-width: 43.99rem)",
+        "purpose": "History search shrinks to its icon until used."
+      },
+      {
+        "name": "container desk: narrow",
+        "value": "@container desk (max-width: 39.99rem)",
+        "purpose": "Desk padding --s4, two-line ledger rows, paper tray to the pane edges."
+      },
+      {
+        "name": "container desk: narrowest",
+        "value": "@container desk (max-width: 32.99rem)",
+        "purpose": "History filters and Add time collapse to icons."
+      },
+      {
+        "name": "window: bottom sheet",
+        "value": "(max-width: 39.99rem)",
+        "purpose": "Side panels become bottom sheets."
+      },
+      {
+        "name": "window: short",
+        "value": "(max-height: 22rem)",
+        "purpose": "Nothing is pinned; the frame scrolls as one. Quick-start chips already hide at (max-height: 26rem)."
       },
       {
         "name": "touch",
@@ -896,14 +1010,24 @@
     ],
     "sizes": [
       {
-        "name": "--column",
-        "value": "47.5rem",
-        "purpose": "Page column (760px). .page.wide overrides to 66rem."
+        "name": "--strip",
+        "value": "2.75rem",
+        "purpose": "Height of the one strip across the top (44px)."
       },
       {
-        "name": "--bar",
-        "value": "3.5rem",
-        "purpose": "Top bar and phone tab bar height."
+        "name": "--board",
+        "value": "clamp(22.5rem, 32vw, 31rem)",
+        "purpose": "Width of the timer board when the desk is beside it."
+      },
+      {
+        "name": "--column",
+        "value": "44rem",
+        "purpose": "Cap on the content column inside the board."
+      },
+      {
+        "name": "--measure",
+        "value": "60rem",
+        "purpose": "Cap on desk content. .page.wide raises it to 72rem."
       },
       {
         "name": "--hit",
@@ -918,7 +1042,9 @@
         "digits": "4.5rem",
         "pad": "2rem",
         "name_size": "--t-xl",
-        "phoneDigits": "3.5rem"
+        "narrowDigits": "2.5rem",
+        "narrowPad": "1rem",
+        "narrowName": "--t-lg"
       },
       {
         "name": "few",
@@ -926,7 +1052,9 @@
         "digits": "2.75rem",
         "pad": "1.125rem",
         "name_size": "--t-lg",
-        "phoneDigits": "2.25rem"
+        "narrowDigits": "1.625rem",
+        "narrowPad": "0.5rem",
+        "narrowName": "--t-md"
       },
       {
         "name": "some",
@@ -934,8 +1062,10 @@
         "digits": "2.125rem",
         "pad": "0.75rem",
         "name_size": "--t-md",
-        "phoneDigits": "1.75rem",
-        "change": "Icon-only controls; one row per timer on phones."
+        "narrowDigits": "1.625rem",
+        "narrowPad": "0.5rem",
+        "narrowName": "--t-md",
+        "change": "Icon-only controls."
       },
       {
         "name": "many",
@@ -943,8 +1073,10 @@
         "digits": "1.625rem",
         "pad": "0.5rem",
         "name_size": "--t-md",
-        "phoneDigits": "1.5rem",
-        "change": "One line per timer; only Paused is shown as state."
+        "narrowDigits": "1.375rem",
+        "narrowPad": "0.3125rem",
+        "narrowName": "--t-sm",
+        "change": "One line per timer; only Paused is shown as state; in a narrow board the note is in the timer editor."
       }
     ]
   },
@@ -961,15 +1093,15 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Ink-filled main action of a view or form. When disabled it becomes an outline, not a grey slab.",
+      "description": "The one filled action of a pane, sheet or dialog, filled with --fill. When disabled it becomes an outline, not a grey slab.",
       "html": "<button class=\"ds-btn-primary\">Start</button> <button class=\"ds-btn-primary\" disabled>Save</button>",
-      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: var(--hit); padding: 0 0.875rem; border: 1px solid var(--edge); border-radius: var(--r-sm); background: transparent; color: var(--ink); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: var(--t-sm); font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease); background: var(--ink); border-color: var(--ink); color: var(--on-ink); } .ds-btn-primary:hover { background: color-mix(in oklch, var(--ink) 86%, var(--bg)); border-color: transparent; } .ds-btn-primary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-btn-primary:disabled { border-color: var(--rule); background: transparent; color: var(--ink-3); cursor: not-allowed; }"
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: var(--hit); padding: 0 0.875rem; border: 1px solid var(--edge); border-radius: var(--r-sm); background: transparent; color: var(--ink); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: var(--t-sm); font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease); background: var(--fill); border-color: var(--fill); color: var(--on-ink); } .ds-btn-primary:hover { background: color-mix(in oklch, var(--fill) 86%, var(--bg)); border-color: transparent; } .ds-btn-primary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-btn-primary:disabled { border-color: var(--rule); background: transparent; color: var(--ink-3); cursor: not-allowed; }"
     },
     {
       "name": "Quiet Button",
       "kind": "button",
       "refersTo": "button-quiet",
-      "description": "Borderless secondary action: Stop, Pause all, Cancel, Keep, the Settings gear.",
+      "description": "Borderless secondary action: Stop, Pause all, Resume all, Cancel, Keep, the default menu button.",
       "html": "<button class=\"ds-btn-quiet\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 20 20\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M5.6 4.5h8.8a1.1 1.1 0 0 1 1.1 1.1v8.8a1.1 1.1 0 0 1-1.1 1.1H5.6a1.1 1.1 0 0 1-1.1-1.1V5.6a1.1 1.1 0 0 1 1.1-1.1Z\"/></svg>Stop</button>",
       "css": ".ds-btn-quiet { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: var(--hit); padding: 0 0.875rem; border: 1px solid var(--edge); border-radius: var(--r-sm); background: transparent; color: var(--ink); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: var(--t-sm); font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease); border-color: transparent; color: var(--ink-2); } .ds-btn-quiet:hover { background: var(--sunk); color: var(--ink); } .ds-btn-quiet:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }"
     },
@@ -993,17 +1125,17 @@
       "name": "Segmented Control",
       "kind": "custom",
       "refersTo": "segmented-selected",
-      "description": "A small exclusive choice: Day, Week, Month; paper size; theme.",
-      "html": "<div class=\"ds-seg\" role=\"group\" aria-label=\"Total by\"><button aria-pressed=\"true\">Day</button><button aria-pressed=\"false\">Week</button><button aria-pressed=\"false\">Month</button></div>",
-      "css": ".ds-seg { display: inline-flex; padding: 2px; border: 1px solid var(--edge); border-radius: var(--r-sm); } .ds-seg button { min-height: calc(var(--hit) - 6px); padding: 0 0.75rem; border: 0; border-radius: 4px; background: transparent; color: var(--ink-2); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: var(--t-sm); font-weight: 500; cursor: pointer; } .ds-seg button:hover { color: var(--ink); } .ds-seg button[aria-pressed='true'] { background: var(--ink); color: var(--on-ink); } .ds-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }"
+      "description": "A small exclusive choice that stays visible: All, Unpaid, Paid, Void; paper size; theme; days to pay.",
+      "html": "<div class=\"ds-seg\" role=\"group\" aria-label=\"Show\"><button aria-pressed=\"true\">All</button><button aria-pressed=\"false\">Unpaid</button><button aria-pressed=\"false\">Paid</button><button aria-pressed=\"false\">Void</button></div>",
+      "css": ".ds-seg { display: inline-flex; padding: 2px; border: 1px solid var(--edge); border-radius: var(--r-sm); } .ds-seg button { min-height: calc(var(--hit) - 6px); padding: 0 0.75rem; border: 0; border-radius: 4px; background: transparent; color: var(--ink-2); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: var(--t-sm); font-weight: 500; cursor: pointer; } .ds-seg button:hover { color: var(--ink); } .ds-seg button[aria-pressed='true'] { background: var(--fill); color: var(--on-ink); } .ds-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }"
     },
     {
       "name": "Start Field",
       "kind": "input",
       "refersTo": "start-field",
       "description": "The one field that starts every timer: a combobox with the primary Start button inside it. Focus is drawn on the box.",
-      "html": "<div class=\"ds-start\"><span class=\"ds-start-lead\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 20 20\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M6.5 4.3v11.4a.6.6 0 0 0 .9.5l9.3-5.7a.6.6 0 0 0 0-1L7.4 3.8a.6.6 0 0 0-.9.5Z\"/></svg></span><input type=\"text\" placeholder=\"Start a timer: client or project\" aria-label=\"Start a timer: client or project\"><button class=\"ds-start-go\">Start</button></div>",
-      "css": ".ds-start { display: flex; align-items: center; gap: var(--s2); height: 3.25rem; padding: 0 0.4375rem 0 var(--s4); border: 1px solid var(--edge); border-radius: var(--r-md); background: var(--surface); transition: border-color var(--dur) var(--ease); } .ds-start:hover { border-color: var(--ink-2); } .ds-start:focus-within { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: -1px; } .ds-start-lead { display: flex; color: var(--ink-3); } .ds-start input { flex: 1; min-width: 0; height: 100%; padding: 0 var(--s1); border: 0; background: none; color: var(--ink); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: var(--t-lg); } .ds-start input::placeholder { color: var(--ink-3); opacity: 1; } .ds-start input:focus-visible { outline: none; } .ds-start-go { min-height: 2.375rem; padding: 0 1.125rem; border: 1px solid var(--ink); border-radius: var(--r-sm); background: var(--ink); color: var(--on-ink); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: var(--t-md); font-weight: 500; cursor: pointer; } .ds-start-go:hover { background: color-mix(in oklch, var(--ink) 86%, var(--bg)); }"
+      "html": "<div class=\"ds-start\"><span class=\"ds-start-lead\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 20 20\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M6.5 4.3v11.4a.6.6 0 0 0 .9.5l9.3-5.7a.6.6 0 0 0 0-1L7.4 3.8a.6.6 0 0 0-.9.5Z\"/></svg></span><input type=\"text\" placeholder=\"Client or project\" aria-label=\"Start a timer: client or project\"><button class=\"ds-start-go\">Start</button></div>",
+      "css": ".ds-start { display: flex; align-items: center; gap: var(--s2); height: 3.25rem; padding: 0 0.4375rem 0 var(--s4); border: 1px solid var(--edge); border-radius: var(--r-md); background: var(--surface); transition: border-color var(--dur) var(--ease); } .ds-start:hover { border-color: var(--ink-2); } .ds-start:focus-within { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: -1px; } .ds-start-lead { display: flex; color: var(--ink-3); } .ds-start input { flex: 1; min-width: 0; height: 100%; padding: 0 var(--s1); border: 0; background: none; color: var(--ink); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: var(--t-lg); } .ds-start input::placeholder { color: var(--ink-3); opacity: 1; } .ds-start input:focus-visible { outline: none; } .ds-start-go { min-height: 2.375rem; padding: 0 1.125rem; border: 1px solid var(--fill); border-radius: var(--r-sm); background: var(--fill); color: var(--on-ink); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: var(--t-md); font-weight: 500; cursor: pointer; } .ds-start-go:hover { background: color-mix(in oklch, var(--fill) 86%, var(--bg)); }"
     },
     {
       "name": "Quick-start Chip",
@@ -1011,41 +1143,107 @@
       "refersTo": "chip",
       "description": "A recent client and project pairing with no active timer; one press starts it.",
       "html": "<button class=\"ds-chip\"><span class=\"ds-chip-float\"></span><span>Halden &amp; Co<span class=\"ds-chip-proj\">Website redesign</span></span></button>",
-      "css": ".ds-chip { display: inline-flex; align-items: center; gap: var(--s2); max-width: 18rem; min-height: 2rem; padding: 0 0.75rem 0 0.625rem; border: 1px solid var(--rule); border-radius: var(--r-full); background: transparent; color: var(--ink-2); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: var(--t-sm); cursor: pointer; transition: border-color var(--dur) var(--ease), color var(--dur) var(--ease), background-color var(--dur) var(--ease); } .ds-chip:hover { border-color: var(--edge); background: var(--surface); color: var(--ink); } .ds-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-chip-float { flex: none; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--float-0); } .ds-chip-proj::before { content: '·'; margin-inline: 0.35em; color: var(--ink-3); }"
+      "css": ".ds-chip { display: inline-flex; align-items: center; gap: var(--s2); max-width: 16rem; min-height: 1.75rem; padding: 0 0.625rem 0 0.5rem; border: 1px solid var(--rule); border-radius: var(--r-full); background: transparent; color: var(--ink-2); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: var(--t-xs); cursor: pointer; transition: border-color var(--dur) var(--ease), color var(--dur) var(--ease), background-color var(--dur) var(--ease); } .ds-chip:hover { border-color: var(--edge); background: var(--surface); color: var(--ink); } .ds-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-chip-float { flex: none; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--float-0); } .ds-chip-proj::before { content: '·'; margin-inline: 0.35em; color: var(--ink-3); }"
     },
     {
       "name": "Timer Lane",
       "kind": "custom",
       "refersTo": "digits",
-      "description": "The signature row at the two-to-four density: float, client and project, note, digits with quiet seconds over the state line, then Pause and Stop.",
-      "html": "<div class=\"ds-lane\"><div class=\"ds-lane-who\"><div class=\"ds-lane-name\"><span class=\"ds-lane-float\"></span><b>Halden &amp; Co</b><span class=\"ds-lane-proj\">Website redesign</span></div><div class=\"ds-lane-note\">Homepage copy pass</div></div><div class=\"ds-lane-time\"><span class=\"ds-lane-digits\">1:42<span class=\"ds-lane-ss\">:07</span></span><span class=\"ds-lane-state\">since 10:22 AM</span></div><div class=\"ds-lane-ctl\"><button class=\"ds-lane-btn\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 20 20\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M5.5 4h2.6a.5.5 0 0 1 .5.5v11a.5.5 0 0 1-.5.5H5.5a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5Zm6.4 0h2.6a.5.5 0 0 1 .5.5v11a.5.5 0 0 1-.5.5h-2.6a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5Z\"/></svg>Pause</button><button class=\"ds-lane-btn ds-lane-quiet\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 20 20\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M5.6 4.5h8.8a1.1 1.1 0 0 1 1.1 1.1v8.8a1.1 1.1 0 0 1-1.1 1.1H5.6a1.1 1.1 0 0 1-1.1-1.1V5.6a1.1 1.1 0 0 1 1.1-1.1Z\"/></svg>Stop</button></div></div>",
-      "css": ".ds-lane { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: var(--s4); align-items: center; padding-block: 1.125rem; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); color: var(--ink); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; } .ds-lane-name { display: flex; align-items: center; font-size: var(--t-lg); line-height: 1.3; } .ds-lane-name b { font-weight: 600; } .ds-lane-float { flex: none; width: 0.625rem; height: 0.625rem; margin-right: 0.75rem; border-radius: 50%; background: var(--float-0); } .ds-lane-proj { color: var(--ink-2); } .ds-lane-proj::before { content: '·'; margin-inline: 0.4em; color: var(--ink-3); } .ds-lane-note { padding-left: 1.375rem; font-size: var(--t-sm); color: var(--ink-2); } .ds-lane-time { display: grid; justify-items: end; gap: 0.125rem; } .ds-lane-digits { font-family: 'Archivo Digits', 'Red Hat Text Variable', system-ui, sans-serif; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; white-space: nowrap; font-size: 2.75rem; font-weight: 500; line-height: 1; letter-spacing: -0.01em; } .ds-lane-ss { margin-left: 0.06em; font-size: 0.5em; color: var(--ink-3); } .ds-lane-state { font-size: var(--t-xs); line-height: 1.2; color: var(--ink-3); white-space: nowrap; } .ds-lane-ctl { display: flex; gap: var(--s3); } .ds-lane-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: var(--hit); padding: 0 0.875rem; border: 1px solid var(--edge); border-radius: var(--r-sm); background: transparent; color: var(--ink); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: var(--t-sm); font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease); } .ds-lane-btn:first-child { min-width: 6.5rem; } .ds-lane-btn:hover { background: var(--sunk); border-color: var(--ink-2); } .ds-lane-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-lane-quiet { border-color: transparent; color: var(--ink-2); } .ds-lane-quiet:hover { border-color: transparent; color: var(--ink); }"
+      "description": "The signature row as it stands in a narrow board (beside the desk, or a small window): name over note, digits with quiet seconds, then icon-only Pause and Stop.",
+      "html": "<div class=\"ds-lane\"><div class=\"ds-lane-name\"><span class=\"ds-lane-float\"></span><b>Halden &amp; Co</b><span class=\"ds-lane-proj\">Website redesign</span></div><div class=\"ds-lane-note\">Homepage copy pass</div><div class=\"ds-lane-time\"><span class=\"ds-lane-digits\">1:42<span class=\"ds-lane-ss\">:07</span></span></div><div class=\"ds-lane-ctl\"><button class=\"ds-lane-btn\" aria-label=\"Pause Halden &amp; Co, Website redesign\" title=\"Pause\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 20 20\" fill=\"currentColor\" stroke=\"none\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5.5 4h2.6a.5.5 0 0 1 .5.5v11a.5.5 0 0 1-.5.5H5.5a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5Zm6.4 0h2.6a.5.5 0 0 1 .5.5v11a.5.5 0 0 1-.5.5h-2.6a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5Z\"/></svg></button><button class=\"ds-lane-btn ds-lane-quiet\" aria-label=\"Stop Halden &amp; Co, Website redesign\" title=\"Stop and save\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 20 20\" fill=\"currentColor\" stroke=\"none\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5.6 4.5h8.8a1.1 1.1 0 0 1 1.1 1.1v8.8a1.1 1.1 0 0 1-1.1 1.1H5.6a1.1 1.1 0 0 1-1.1-1.1V5.6a1.1 1.1 0 0 1 1.1-1.1Z\"/></svg></button></div></div>",
+      "css": ".ds-lane { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 'who time controls' 'sub time controls'; column-gap: var(--s3); align-items: center; max-width: 26rem; padding-block: 0.5rem; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); color: var(--ink); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; } .ds-lane-name { grid-area: who; display: flex; align-items: center; min-width: 0; font-size: var(--t-md); line-height: 1.3; white-space: nowrap; } .ds-lane-name b { font-weight: 600; } .ds-lane-float { flex: none; width: 0.625rem; height: 0.625rem; margin-right: 0.5rem; border-radius: 50%; background: var(--float-0); } .ds-lane-proj { overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); } .ds-lane-proj::before { content: '·'; margin-inline: 0.4em; color: var(--ink-3); } .ds-lane-note { grid-area: sub; min-height: 1.5rem; padding-left: 1.125rem; font-size: var(--t-sm); color: var(--ink-2); } .ds-lane-time { grid-area: time; display: grid; justify-items: end; } .ds-lane-digits { font-family: 'Archivo Digits', 'Red Hat Text Variable', system-ui, sans-serif; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; white-space: nowrap; font-size: 1.625rem; font-weight: 500; line-height: 1; letter-spacing: -0.01em; } .ds-lane-ss { margin-left: 0.06em; font-size: 0.5em; color: var(--ink-3); } .ds-lane-ctl { grid-area: controls; display: flex; gap: var(--s1); } .ds-lane-btn { display: inline-flex; align-items: center; justify-content: center; width: var(--hit); min-height: var(--hit); padding: 0; border: 1px solid var(--edge); border-radius: var(--r-sm); background: transparent; color: var(--ink); cursor: pointer; transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease); } .ds-lane-btn:hover { background: var(--sunk); border-color: var(--ink-2); } .ds-lane-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-lane-quiet { border-color: transparent; color: var(--ink-2); } .ds-lane-quiet:hover { border-color: transparent; color: var(--ink); }"
     },
     {
-      "name": "Top Navigation",
+      "name": "Strip",
       "kind": "nav",
-      "refersTo": "control",
-      "description": "Wordmark and four destinations. The current one is ink with a 2px underline; a count badge appears beside Timers on other screens.",
-      "html": "<nav class=\"ds-nav\" aria-label=\"Main\"><a class=\"ds-nav-mark\" href=\"#\">Tocktivity</a><a href=\"#\">Timers<span class=\"ds-nav-count\">4</span></a><a href=\"#\" aria-current=\"page\">History</a><a href=\"#\">Invoices</a><a href=\"#\">Clients</a></nav>",
-      "css": ".ds-nav { display: flex; align-items: center; gap: var(--s1); height: var(--bar); padding-inline: var(--s5); border-bottom: 1px solid var(--rule); background: var(--bg); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; } .ds-nav a { display: inline-flex; align-items: center; gap: 0.4em; height: 2.25rem; padding-inline: 0.75rem; border-radius: var(--r-sm); color: var(--ink-2); font-size: var(--t-sm); font-weight: 500; text-decoration: none; transition: color var(--dur) var(--ease), background-color var(--dur) var(--ease); } .ds-nav a:hover { color: var(--ink); background: var(--sunk); } .ds-nav a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-nav a[aria-current='page'] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--ink); border-radius: var(--r-sm) var(--r-sm) 0 0; } .ds-nav a.ds-nav-mark { margin-right: var(--s4); padding: 0; color: var(--ink); font-size: var(--t-lg); font-weight: 700; letter-spacing: -0.015em; } .ds-nav a.ds-nav-mark:hover { background: none; } .ds-nav-count { display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding-inline: 0.3rem; border-radius: var(--r-full); background: var(--ink); color: var(--on-ink); font-size: 0.75rem; font-weight: 600; line-height: 1; }"
+      "refersTo": "strip",
+      "description": "The one 44px row across the top at every width: the wordmark as plain text, three areas, the gear. The current area sits on a sunk ground. No Timers item: the board is always there or one link away.",
+      "html": "<header class=\"ds-strip\"><span class=\"ds-strip-mark\">Tocktivity</span><nav class=\"ds-strip-nav\" aria-label=\"Main\"><a href=\"#\" aria-current=\"page\">History</a><a href=\"#\">Invoices</a><a href=\"#\">Clients</a></nav><a class=\"ds-strip-gear\" href=\"#\" aria-label=\"Settings\" title=\"Settings\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 12.6a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2Zm6.2-2.6c0-.5 0-.9-.2-1.3l1.4-1.2-1.5-2.6-1.8.6a6 6 0 0 0-2.2-1.3L11.5 2.5h-3l-.4 1.7a6 6 0 0 0-2.2 1.3l-1.8-.6-1.5 2.6L4 8.7a6 6 0 0 0 0 2.6l-1.4 1.2 1.5 2.6 1.8-.6c.6.6 1.400 1 2.200 1.300l.4 1.700h3l.4-1.700a6 6 0 0 0 2.200-1.300l1.800.6 1.500-2.600-1.400-1.200c.2-.400.2-.8.2-1.300Z\"/></svg></a></header>",
+      "css": ".ds-strip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s2); height: var(--strip); padding-inline: var(--s4) var(--s2); border-bottom: 1px solid var(--rule); background: var(--bg); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; } .ds-strip-mark { font-size: var(--t-md); font-weight: 700; letter-spacing: -0.015em; color: var(--ink); } .ds-strip-nav { display: flex; gap: 2px; min-width: 0; } .ds-strip-nav a { display: inline-flex; align-items: center; height: 2rem; padding-inline: 0.75rem; border-radius: var(--r-sm); color: var(--ink-2); font-size: var(--t-sm); font-weight: 500; text-decoration: none; transition: color var(--dur) var(--ease), background-color var(--dur) var(--ease); } .ds-strip-nav a:hover { color: var(--ink); background: var(--sunk); } .ds-strip-nav a[aria-current='page'] { color: var(--ink); background: var(--sunk); font-weight: 600; } .ds-strip-nav a:focus-visible, .ds-strip-gear:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-strip-gear { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: var(--r-sm); color: var(--ink-2); transition: color var(--dur) var(--ease), background-color var(--dur) var(--ease); } .ds-strip-gear:hover { color: var(--ink); background: var(--sunk); }"
+    },
+    {
+      "name": "Back to Timers",
+      "kind": "nav",
+      "refersTo": "strip",
+      "description": "What the first cell of the strip becomes while an area covers the board: a chevron, the word Timers and a count of active timers on the fill colour.",
+      "html": "<a class=\"ds-home\" href=\"#\" aria-label=\"Timers, 3 active\"><span class=\"ds-home-back\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m7.5 5 5 5-5 5\"/></svg></span><span>Timers</span><span class=\"ds-home-count\" aria-hidden=\"true\">3</span></a>",
+      "css": ".ds-home { display: inline-flex; align-items: center; gap: 0.25rem; height: 2rem; padding-inline: 0.25rem 0.625rem; border-radius: var(--r-sm); color: var(--ink); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: var(--t-sm); font-weight: 600; text-decoration: none; transition: background-color var(--dur) var(--ease); } .ds-home:hover { background: var(--sunk); } .ds-home:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-home-back { display: flex; rotate: 180deg; color: var(--ink-2); } .ds-home-count { display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; margin-left: 0.125rem; padding-inline: 0.3rem; border-radius: var(--r-full); background: var(--fill); color: var(--on-ink); font-size: 0.75rem; font-weight: 600; line-height: 1; }"
+    },
+    {
+      "name": "Tool Row",
+      "kind": "custom",
+      "refersTo": "toolrow",
+      "description": "The first thing in an area, in place of a title: bare selects that say what is listed, then an outlined action and a menu button. A select that is narrowing the list takes the accent-soft ground.",
+      "html": "<div class=\"ds-toolrow\"><select class=\"ds-bare\" aria-label=\"Period\"><option>This month</option><option>Last month</option><option>All time</option></select><select class=\"ds-bare\" data-on aria-label=\"Client\"><option>Halden &amp; Co</option><option>All clients</option></select><span class=\"ds-toolrow-grow\"></span><button class=\"ds-toolrow-btn\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 4.5v11M4.5 10h11\"/></svg>Add time</button><button class=\"ds-toolrow-btn ds-toolrow-more\" aria-label=\"More\" title=\"More\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 20 20\" fill=\"currentColor\" stroke=\"none\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4.5 11.4a1.4 1.4 0 1 0 0-2.8 1.4 1.4 0 0 0 0 2.8Zm5.5 0a1.4 1.4 0 1 0 0-2.8 1.4 1.4 0 0 0 0 2.8Zm5.5 0a1.4 1.4 0 1 0 0-2.8 1.4 1.4 0 0 0 0 2.8Z\"/></svg></button></div>",
+      "css": ".ds-toolrow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); min-height: 3.25rem; padding: var(--s2) var(--s5); border-bottom: 1px solid var(--rule); background: var(--bg); } .ds-toolrow-grow { flex: 1; } .ds-bare { min-height: var(--hit); padding: 0 1.875rem 0 0.5rem; border: 1px solid transparent; border-radius: var(--r-sm); appearance: none; background-color: transparent; background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%23708090' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E\"); background-repeat: no-repeat; background-position: right 0.625rem center; color: var(--ink); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: var(--t-sm); font-weight: 500; field-sizing: content; cursor: pointer; transition: background-color var(--dur) var(--ease); } .ds-bare:hover { background-color: var(--sunk); } .ds-bare[data-on] { background-color: var(--accent-soft); } .ds-bare:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); } .ds-toolrow-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: var(--hit); padding: 0 0.875rem; border: 1px solid var(--edge); border-radius: var(--r-sm); background: transparent; color: var(--ink); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: var(--t-sm); font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease); } .ds-toolrow-btn:hover { background: var(--sunk); border-color: var(--ink-2); } .ds-toolrow-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-toolrow-more { width: var(--hit); padding: 0; border-color: transparent; color: var(--ink-2); } .ds-toolrow-more:hover { border-color: transparent; color: var(--ink); }"
+    },
+    {
+      "name": "Menu",
+      "kind": "custom",
+      "refersTo": "menu",
+      "description": "The list a menu button opens: rare actions and choices that need not stay on screen. Radio items keep a tick column; a danger item is alarm red.",
+      "html": "<div class=\"ds-menu\" role=\"menu\" aria-label=\"More\"><div class=\"ds-menu-label\" aria-hidden=\"true\">Total by</div><button class=\"ds-menu-item\" role=\"menuitemradio\" aria-checked=\"true\">Day</button><button class=\"ds-menu-item\" role=\"menuitemradio\" aria-checked=\"false\">Week</button><button class=\"ds-menu-item\" role=\"menuitemradio\" aria-checked=\"false\">Month</button><div class=\"ds-menu-sep\" role=\"separator\"></div><button class=\"ds-menu-item\" role=\"menuitem\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 3.500v9m-3.500-3.500L10 12.500 13.500 9M4 16.500h12\"/></svg>Export CSV</button></div>",
+      "css": ".ds-menu { display: inline-block; min-width: 12rem; max-width: 20rem; padding: var(--s1); border: 1px solid var(--rule); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-pop); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; } .ds-menu-item { display: flex; align-items: center; gap: var(--s2); width: 100%; min-height: 2rem; padding: 0 var(--s3) 0 var(--s2); border: 0; border-radius: var(--r-sm); background: none; color: var(--ink); font-family: inherit; font-size: var(--t-sm); text-align: left; white-space: nowrap; cursor: pointer; } .ds-menu-item:hover, .ds-menu-item:focus-visible { background: var(--sunk); outline: none; } .ds-menu-item[role='menuitemradio']::before { content: ''; flex: none; width: 0.875rem; height: 0.875rem; } .ds-menu-item[aria-checked='true']::before { background: currentColor; mask: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 10.5 3.5 3.5 7.5-8'/%3E%3C/svg%3E\") center / contain no-repeat; } .ds-menu-label { padding: var(--s2) var(--s2) var(--s1); color: var(--ink-3); font-size: var(--t-xs); font-weight: 500; } .ds-menu-sep { height: 1px; margin: var(--s1) calc(-1 * var(--s1)); background: var(--rule); }"
+    },
+    {
+      "name": "Edit-in-place Value",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "A value changed where it stands. At rest it is a button showing the value; a click turns it into a field in the same place. An empty value shows its verb.",
+      "html": "<div class=\"ds-ie-row\"><button class=\"ds-ie\" aria-label=\"Hourly rate for Halden &amp; Co: $85.00/h. Edit\">$85.00/h</button><input class=\"ds-ie-input\" type=\"text\" value=\"85.00\" size=\"8\" aria-label=\"Hourly rate for Otter Labs\"><button class=\"ds-ie ds-ie-empty\" aria-label=\"Hourly rate for Brightwater Clinic: Set rate. Edit\">Set rate</button></div>",
+      "css": ".ds-ie-row { display: flex; align-items: center; gap: var(--s5); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: var(--t-md); font-weight: 500; font-variant-numeric: tabular-nums; color: var(--ink); } .ds-ie { display: inline-flex; align-items: center; min-height: 1.75rem; padding: 0 0.375rem; border: 0; border-radius: var(--r-sm); background: none; color: inherit; font: inherit; cursor: text; transition: background-color var(--dur) var(--ease); } .ds-ie:hover { background: var(--sunk); } .ds-ie:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-ie-empty { color: var(--ink-3); cursor: pointer; } .ds-ie-input { min-height: 1.75rem; padding: 0 0.3125rem; border: 1px solid var(--accent); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font: inherit; text-align: right; } .ds-ie-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }"
+    },
+    {
+      "name": "Disclosure Row",
+      "kind": "custom",
+      "refersTo": "disclosure-row",
+      "description": "A ruled row that shows its current value while closed and hides it while open, because the body then shows it.",
+      "html": "<div class=\"ds-discs\"><details class=\"ds-disc\"><summary><span class=\"ds-disc-name\">How you get paid</span><span class=\"ds-disc-value\">Bank transfer, quote the invoice number</span><svg width=\"16\" height=\"16\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m7.5 5 5 5-5 5\"/></svg></summary><div class=\"ds-disc-body\">Printed under the total.</div></details><details class=\"ds-disc\"><summary><span class=\"ds-disc-name\">Tax or VAT number</span><span class=\"ds-disc-value\">Not set</span><svg width=\"16\" height=\"16\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m7.5 5 5 5-5 5\"/></svg></summary><div class=\"ds-disc-body\">Printed at the foot of every page.</div></details></div>",
+      "css": ".ds-discs { max-width: 26rem; border-top: 1px solid var(--rule); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--ink); } .ds-disc { border-bottom: 1px solid var(--rule); } .ds-disc > summary { display: flex; align-items: center; gap: var(--s3); min-height: 2.75rem; padding-inline: var(--s2); border-radius: var(--r-sm); list-style: none; cursor: pointer; font-size: var(--t-sm); transition: background-color var(--dur) var(--ease); } .ds-disc > summary::-webkit-details-marker { display: none; } .ds-disc > summary:hover { background: var(--sunk); } .ds-disc > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-disc-name { flex: none; font-weight: 500; } .ds-disc-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: var(--ink-2); } .ds-disc > summary > svg { flex: none; color: var(--ink-3); transition: rotate var(--dur) var(--ease); } .ds-disc[open] > summary > svg { rotate: 90deg; } .ds-disc[open] > summary .ds-disc-value { visibility: hidden; } .ds-disc-body { padding: var(--s1) var(--s2) var(--s4); font-size: var(--t-xs); color: var(--ink-3); }"
+    },
+    {
+      "name": "Switch",
+      "kind": "input",
+      "refersTo": "switch",
+      "description": "An on/off setting that saves at once: a checkbox with role=\"switch\" at the right end of a setting row. On, it takes the fill colour.",
+      "html": "<label class=\"ds-srow\"><span>Seconds on running timers</span><input class=\"ds-switch\" type=\"checkbox\" role=\"switch\" checked></label><label class=\"ds-srow\"><span>Press N to start a timer</span><input class=\"ds-switch\" type=\"checkbox\" role=\"switch\"></label>",
+      "css": ".ds-srow { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); max-width: 26rem; min-height: 2.75rem; font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: var(--t-sm); color: var(--ink); } .ds-switch { appearance: none; flex: none; position: relative; width: 2.25rem; height: 1.375rem; margin: 0; border: 1px solid var(--edge); border-radius: var(--r-full); background: transparent; cursor: pointer; transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease); } .ds-switch::before { content: ''; position: absolute; top: 2px; left: 2px; width: 1rem; height: 1rem; border-radius: 50%; background: var(--ink-2); transition: translate var(--dur) var(--ease), background-color var(--dur) var(--ease); } .ds-switch:checked { border-color: var(--fill); background: var(--fill); } .ds-switch:checked::before { translate: 0.875rem 0; background: var(--on-ink); } .ds-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }"
+    },
+    {
+      "name": "Board Foot",
+      "kind": "custom",
+      "refersTo": "button-quiet",
+      "description": "Pinned to the bottom of the timer board: today's total on the left, Pause all and Resume all on the right. Above it, only while a backup is due, the one-line reminder.",
+      "html": "<div class=\"ds-foot-wrap\"><div class=\"ds-nudge\"><span class=\"ds-nudge-text\"><span class=\"ds-nudge-dot\" aria-hidden=\"true\"></span>Last backup 9 days ago</span><button class=\"ds-nudge-link\">Download backup</button><button class=\"ds-nudge-later\">Later</button></div><div class=\"ds-foot\"><a class=\"ds-foot-today\" href=\"#\">Today <span class=\"ds-foot-dur\">5:24</span></a><button class=\"ds-foot-btn\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 20 20\" fill=\"currentColor\" stroke=\"none\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5.5 4h2.6a.5.5 0 0 1 .5.5v11a.5.5 0 0 1-.5.5H5.5a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5Zm6.4 0h2.6a.5.5 0 0 1 .5.5v11a.5.5 0 0 1-.5.5h-2.6a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5Z\"/></svg>Pause all</button></div></div>",
+      "css": ".ds-foot-wrap { max-width: 26rem; font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; } .ds-nudge { display: flex; align-items: center; gap: var(--s3); min-height: 2rem; border-top: 1px solid var(--rule); font-size: var(--t-xs); } .ds-nudge-text { display: inline-flex; align-items: center; gap: var(--s2); margin-right: auto; color: var(--ink-2); } .ds-nudge-dot { width: 0.4375rem; height: 0.4375rem; border-radius: 50%; background: var(--alarm); } .ds-nudge-link { padding: 0.125rem 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; cursor: pointer; } .ds-nudge-link:hover { text-decoration-thickness: 2px; } .ds-nudge-later { padding: 0.125rem 0; border: 0; background: none; color: var(--ink-2); font: inherit; cursor: pointer; } .ds-nudge-later:hover { color: var(--ink); } .ds-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); min-height: 2.75rem; border-top: 1px solid var(--rule); font-size: var(--t-sm); } .ds-foot-today { color: var(--ink-2); text-decoration: none; } .ds-foot-today:hover { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; } .ds-foot-dur { margin-left: 0.35em; font-family: 'Archivo Digits', 'Red Hat Text Variable', system-ui, sans-serif; font-variant-numeric: tabular-nums; font-size: var(--t-md); font-weight: 500; color: var(--ink); } .ds-foot-btn { display: inline-flex; align-items: center; gap: var(--s2); min-height: 2rem; padding: 0 0.625rem; border: 1px solid transparent; border-radius: var(--r-sm); background: transparent; color: var(--ink-2); font-family: inherit; font-size: var(--t-sm); font-weight: 500; line-height: 1; cursor: pointer; transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease); } .ds-foot-btn:hover { background: var(--sunk); color: var(--ink); } .ds-foot-btn:focus-visible, .ds-nudge-link:focus-visible, .ds-nudge-later:focus-visible, .ds-foot-today:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }"
+    },
+    {
+      "name": "Paper Tray",
+      "kind": "custom",
+      "refersTo": "paper-tray",
+      "description": "The sunk tray the white invoice page lies on in both themes, with a foot for the controls that only reshape the page.",
+      "html": "<div class=\"ds-tray\"><div class=\"ds-tray-sheet\"><b>Invoice</b></div><div class=\"ds-tray-foot\"><div class=\"ds-tray-seg\" role=\"group\" aria-label=\"Paper size\"><button aria-pressed=\"true\">A4</button><button aria-pressed=\"false\">Letter</button></div></div></div>",
+      "css": ".ds-tray { display: grid; gap: var(--s3); max-width: 20rem; padding: var(--s4); border-radius: var(--r-md); background: var(--sunk); font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; } .ds-tray-sheet { aspect-ratio: 1 / 1.4142; padding: 8%; border-radius: 2px; background: #fff; color: #0e1f29; color-scheme: light; box-shadow: var(--shadow-paper); text-align: right; font-size: 1.25rem; } .ds-tray-foot { display: flex; justify-content: center; } .ds-tray-seg { display: inline-flex; padding: 2px; border: 1px solid var(--edge); border-radius: var(--r-sm); } .ds-tray-seg button { min-height: calc(var(--hit) - 6px); padding: 0 0.75rem; border: 0; border-radius: 4px; background: transparent; color: var(--ink-2); font-family: inherit; font-size: var(--t-sm); font-weight: 500; cursor: pointer; } .ds-tray-seg button:hover { color: var(--ink); } .ds-tray-seg button[aria-pressed='true'] { background: var(--fill); color: var(--on-ink); } .ds-tray-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }"
     }
   ],
   "narrative": {
     "northStar": "The Pool-Deck Timing Board",
-    "overview": "A timing board, not a dashboard. Every running job is an equal lane in one column, and every duration ends on the same right-hand edge, so one glance down that edge reads the whole day. The ground is tile white with a faint aqua cast, the ink is deep-water navy, and lanes are separated by hairline rules. The interface is glanced at far more than it is operated, so it stays still: nothing on the Timers screen is a metric, and the only thing that moves is the seconds.\n\nThe same restraint carries to History, Invoices, Clients and Settings: ruled ledger rows instead of cards, one type family for words, one condensed digit face for durations, and outlined controls with an ink-filled primary. The invoice is the one object that leaves the app, so it is a white page with its own fixed palette in both themes.",
+    "overview": "A timing board, not a dashboard. Every running job is an equal lane on a board that never leaves the window, and every duration ends on the same right-hand edge, so one glance down that edge reads the whole day. The ground is tile white with a faint aqua cast, the ink is deep-water navy, and lanes are separated by hairline rules. The interface is glanced at far more than it is operated, so it stays still: nothing on the board is a metric, and the only thing that moves is the seconds.\n\nThe frame is an application window, not a page. One 44px strip runs across the top; under it the timer board is a pane of its own, and History, Invoices or Clients open on a desk beside it when the window is wide, or over it when it is not. The window never scrolls; each pane does. No area has a visible title: the strip names it, and the area starts with a row of tools and then its object.\n\nThe same restraint carries to the desk: ruled ledger rows instead of cards, values changed where they stand instead of in forms, rare actions in a menu, options closed until they are wanted, one type family for words and one condensed digit face for durations. The invoice is the one object that leaves the app, so it is a white page with its own fixed palette in both themes, lying on a tray.",
     "keyCharacteristics": [
-      "One centred column (`--column: 47.5rem`, 760px); the invoice builder and invoice view widen to 66rem for a form beside a page.",
+      "One strip (`--strip`, 2.75rem), a permanent timer board (`--board`), and a desk beside it from a 60rem window; below that an area covers the board and the strip offers one link back.",
+      "Panes scroll, the window does not. Layout follows the width of the pane (CSS containers `strip`, `board`, `desk`), not the width of the window.",
       "Durations right-aligned in one shared grid column, set in condensed tabular digits.",
-      "Hue only on the client float (a 10px disc), the water-blue focus/selection/link colour, and the red kept for overdue and errors.",
-      "Structure by hairline rules, not boxes. Boxes are reserved for the start field, fields, banners and floating layers.",
-      "Timers are equals: row size follows how many timers there are, never which one it is.",
-      "No charts, tiles, hero metrics, sidebars or eyebrow labels. One quiet line gives today's total.",
+      "Hue only on the client float (a 10px disc), the water-blue focus/selection/link colour, and the red kept for overdue, errors and a backup that is due.",
+      "Structure by hairline rules, not boxes. Boxes are reserved for the start field, fields, banners, the paper tray and floating layers.",
+      "Timers are equals: row size follows how many timers there are and how wide the board is, never which one it is.",
+      "No visible page titles, charts, tiles, hero metrics or eyebrow labels. One quiet line at the foot of the board gives today's total.",
+      "Values are edited in place and saved as you go; a Save button appears only where pressing it is a real commitment.",
       "Sentence-case labels and plain verbs; controls name what they act on."
     ],
     "rules": [
       {
         "name": "The Float-Only Hue Rule",
-        "body": "Hue appears in three places and nowhere else: a client's float, the water-blue accent for focus, selection and links, and the red alarm for overdue and errors. Buttons, headings, rows and statuses other than \"Overdue\" are ink on ground.",
+        "body": "Hue appears in three places and nowhere else: a client's float, the water-blue accent for focus, selection, links and a filter that is set, and the red alarm for overdue, errors and a backup that is due. Buttons, headings, rows and statuses other than \"Overdue\" are ink on ground. The \"backed up\" dot in Settings is the accent, and the alarm when a backup is due.",
         "section": "colors"
       },
       {
@@ -1055,12 +1253,17 @@
       },
       {
         "name": "The Not-Colour-Alone Rule",
-        "body": "State is carried by a word and a control change as well as colour: a paused lane dims its digits to `--ink-3`, says \"Paused\" in weight 600, and its button becomes Resume with a play icon. A void invoice is struck through; overdue is red and weight 600.",
+        "body": "State is carried by a word and a control change as well as colour: a paused lane dims its digits to `--ink-3`, says \"Paused\" in weight 600, and its button becomes Resume with a play icon. A void invoice is struck through; overdue is red and weight 600. A filter that is set changes its ground and also shows its own value.",
+        "section": "colors"
+      },
+      {
+        "name": "The Quiet Fill Rule",
+        "body": "The strong control is filled with `--fill`, not `--ink`. In light the two are the same; in dark the fill is one step dimmer than text, so a button never outshines the digits.",
         "section": "colors"
       },
       {
         "name": "The Quiet Seconds Rule",
-        "body": "Hours and minutes are loud; seconds are small and muted. On a lane, `.ss` is 0.5em of the digits (0.42em for a single timer, 0.62em at nine or more), weight 500, `--ink-3`. Everywhere else, `.dur .qs` is `max(0.68em, 0.6875rem)` (never under 11px), weight 400, `--ink-2`. The colon never blinks. A preference (\"Show seconds on running timers\") can hide lane seconds.",
+        "body": "Hours and minutes are loud; seconds are small and muted. On a lane, `.ss` is 0.5em of the digits (0.42em for a single timer, 0.62em at nine or more), weight 500, `--ink-3`. Everywhere else, `.dur .qs` is `max(0.68em, 0.6875rem)` (never under 11px), weight 400, `--ink-2`. The colon never blinks. A preference (\"Seconds on running timers\") can hide lane seconds.",
         "section": "typography"
       },
       {
@@ -1075,7 +1278,7 @@
       },
       {
         "name": "The Equal Lanes Rule",
-        "body": "There is one row component. Its size is a function of the count, never of which timer it is. Rows do not reorder while running; a new lane opens at the top.",
+        "body": "There is one row component. Its size is a function of the count and of the board's width, never of which timer it is. Rows do not reorder while running; a new lane opens at the top.",
         "section": "layout"
       },
       {
@@ -1084,30 +1287,57 @@
         "section": "layout"
       },
       {
+        "name": "The Panes Scroll Rule",
+        "body": "The window never scrolls; a pane does. What must stay reachable is pinned inside its pane: the start field and the foot of the board, the tool row of an area.",
+        "section": "layout"
+      },
+      {
+        "name": "The Pane Width Rule",
+        "body": "A layout rule is written against the container it lives in (`strip`, `board` or `desk`). The window's width decides only how many panes there are.",
+        "section": "layout"
+      },
+      {
+        "name": "The Hairline in the Dark Rule",
+        "body": "A floating layer in the dark theme has a border as well as a shadow. Use `--shadow-pop`, which carries the hairline, or add a 1px `--rule` border.",
+        "section": "elevation"
+      },
+      {
         "name": "The White Page Rule",
         "body": "The invoice never takes app tokens or the dark theme. Its four colours are literals shared with the PDF.",
         "section": "components"
       }
     ],
     "dos": [
-      "Do put a new screen in the 47.5rem column and separate its rows with 1px `--rule` hairlines.",
+      "Do open a new area on the desk: a `.page` that starts with a `.toolrow` and then its object, with rows separated by 1px `--rule` hairlines.",
+      "Do write layout rules against the pane (`@container board` or `@container desk`), so a screen behaves the same beside the board and alone in a small window.",
       "Do right-align durations and money in the last column, in `.dur` or `.num`, so figures share an edge.",
       "Do show seconds quietly (`.dur .qs`) wherever rows are summed, and `h:mm` where a figure stands alone.",
+      "Do let a value be changed where it stands and saved when it is left; close a panel that saves as it goes with \"Done\".",
+      "Do put rare actions in a menu and options behind a disclosure row that shows its current value.",
+      "Do hide defaults, never differences: a setting at its default may sit behind \"More\"; one that differs, and a filter that is narrowing a list, is always in view.",
       "Do use `--ink-2` for secondary text and `--ink-3` only on `--bg`, `--surface` or `--sunk`.",
       "Do give every state a word and a control change as well as any colour.",
       "Do keep controls at `--hit` and inline text controls at 24px or more.",
       "Do write labels in sentence case and buttons as verbs that name their object.",
-      "Do build floating layers on native `<dialog>` with `--shadow-pop`."
+      "Do build panels and dialogs on native `<dialog>`, and give every floating layer `--shadow-pop`, so that in dark it has a border as well as a shadow.",
+      "Do lay the invoice page on the paper tray."
     ],
     "donts": [
-      "Don't add a second column, sidebar, or hero timer. One column; timers are equals.",
-      "Don't use hue outside the client float, the accent (focus, selection, links) and the alarm (overdue, errors).",
+      "Don't show a page title that repeats a navigation label. The strip names the area; keep a `.vh` heading for screen readers.",
+      "Don't put more than one filled button in a pane, sheet or dialog. On the board it is Start.",
+      "Don't add a Save button except for a real commitment (saving an entry, creating a draft, issuing an invoice). Settings, clients, projects and draft figures save as you go.",
+      "Don't unmount, replace or mirror the timer board, and don't make it a hero: timers are equals.",
+      "Don't add a bottom bar, an icon rail or a second strip. One frame at every width.",
+      "Don't let the window scroll, and don't size a layout by the window when it lives in a pane.",
+      "Don't use hue outside the client float, the accent (focus, selection, links, a set filter) and the alarm (overdue, errors, a backup that is due).",
       "Don't give a client a colour with a hue between 15 and 45.",
-      "Don't use cards as structure. Lists are ruled rows; boxes are for fields, banners and floating layers.",
+      "Don't fill a control with `--ink` in place of `--fill`.",
+      "Don't use cards as structure. Lists are ruled rows; boxes are for fields, banners, the paper tray and floating layers.",
+      "Don't lay out a screen as a form of labelled boxes when its values can be read as a row and edited in place.",
       "Don't add charts, tiles, KPI figures or hero metrics. Today's total is one quiet line.",
       "Don't add eyebrow labels, uppercase or letter-spaced text.",
       "Don't set durations in the interface font or in a monospaced face.",
-      "Don't put a shadow on anything at rest in the column.",
+      "Don't put a shadow on anything at rest in a pane, or rely on a shadow alone to lift a layer in dark.",
       "Don't theme the invoice paper, or label its columns Quantity or Unit Price.",
       "Don't let a total use a different precision from the rows it sums.",
       "Don't blink the colon or animate anything that is not a state change."
