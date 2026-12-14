@@ -54,8 +54,10 @@
     if (e.key === 'n' || e.key === 'N') {
       e.preventDefault();
       // From an area that covers the board, come back to it first.
-      if (!layout.boardVisible) go('/');
-      void tick().then(() => board?.focusStart());
+      if (!layout.boardVisible) {
+        go('/');
+        window.addEventListener('hashchange', () => void tick().then(() => board?.focusStart()), { once: true });
+      } else board?.focusStart();
     }
   }
 </script>

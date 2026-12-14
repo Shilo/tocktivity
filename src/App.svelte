@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import Shell, { type Area, type Layer } from './components/Shell.svelte';
   import Dialog from './components/Dialog.svelte';
   import Icon from './components/Icon.svelte';
   import Toasts from './components/Toasts.svelte';
   import Timers from './routes/Timers.svelte';
-  import { go, route } from '$lib/ui/router.svelte';
+  import { route } from '$lib/ui/router.svelte';
   import { layout } from '$lib/ui/layout.svelte';
   import { app, boot, clientOf, isRunning } from '$lib/state/app.svelte';
   import { backupDue } from '$lib/state/backup.svelte';
@@ -37,9 +38,10 @@
     cameFromApp = true;
   });
   function closeSettings(): void {
-    // Back closes the sheet when it was opened from inside the app; a cold link to it has nowhere to go back to.
+    // Back closes the sheet when it was opened from inside the app. A cold link to it has nowhere to go back to,
+    // so the sheet's own history entry is replaced: Back must never reopen Settings and then leave the app.
     if (cameFromApp && history.length > 1) history.back();
-    else go(under.path);
+    else location.replace(`${location.pathname}${location.search}#${under.path}`);
   }
 
   const here = $derived(settingsOpen ? under.parts : route.parts);
@@ -72,12 +74,13 @@
     };
   });
 
-  // Returning to the board on a narrow window removes the link that had focus; put focus somewhere real.
+  // Covering or uncovering the board on a narrow window removes whatever had focus; put focus somewhere real.
   let lastLayer: Layer | null = null;
   $effect(() => {
     const now = layer;
-    if (lastLayer === 'full' && now === 'none' && document.activeElement === document.body) document.getElementById('main')?.focus();
+    const changed = lastLayer !== null && lastLayer !== now && (lastLayer === 'full' || now === 'full');
     lastLayer = now;
+    if (changed) void tick().then(() => document.activeElement === document.body && document.getElementById('main')?.focus());
   });
 
   // `?db=name` opens a separate database (used for demonstration data and tests).
@@ -180,6 +183,18 @@
         <button type="button" class="btn quiet icon" onclick={closeSettings} aria-label="Close"><Icon name="x" /></button>
       </header>
       <div class="panel-main">
+        <!-- The page behind a sheet cannot be read or reached, so what stops the work is repeated here. -->
+        {#if app.mustReload}
+          <div class="banner sheet-alert" data-tone="alarm" role="alert">
+            <span>This tab is out of date. Reload before changing anything.</span>
+            <button class="btn" onclick={() => location.reload()}>Reload</button>
+          </div>
+        {:else if app.error}
+          <div class="banner sheet-alert" data-tone="alarm" role="alert">
+            <span>{app.error.text}</span>
+            <button class="btn quiet" onclick={() => (app.error = null)}>Dismiss</button>
+          </div>
+        {/if}
         {#await settings() then m}
           <m.default />
         {:catch}
@@ -190,9 +205,11 @@
         {/await}
       </div>
     </div>
+    <!-- Inside the sheet, or a confirmation such as "Backup saved" would sit dimmed and silent behind it. -->
+    {#if settingsOpen}<Toasts />{/if}
   </Dialog>
 
-  <Toasts />
+  {#if !settingsOpen}<Toasts />{/if}
 {/if}
 
 <style>

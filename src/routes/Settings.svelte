@@ -31,7 +31,6 @@
 
   let d = $state({ name: '', under: '', pay: '', taxId: '', notes: '', prefix: '', next: '', due: '', taxOn: false, taxLabel: '', taxRate: '' });
   let errors = $state<Partial<Record<Key, string>>>({});
-  let focused = $state<Key | null>(null);
   let savedKey = $state<Key | null>(null);
   let announce = $state('');
   /** Fields typed in but not yet saved. */
@@ -66,16 +65,17 @@
     }
   }
 
-  // Follow the stored settings (another tab may change them), but never overwrite a field that is being typed in.
+  // Follow the stored settings (another tab may change them), but never overwrite a field that has been typed in.
   $effect(() => {
     const s = app.settings;
     if (!s) return;
     untrack(() => {
       for (const key of TEXT_KEYS) {
-        if (key === focused || dirty.has(key)) continue;
+        if (dirty.has(key)) continue;
         d[key as Exclude<Key, 'tax'>] = stored(s, key);
+        delete errors[key];
       }
-      if (focused !== 'tax') {
+      if (!dirty.has('tax')) {
         d.taxOn = s.defaultTax !== null;
         d.taxLabel = s.defaultTax?.label ?? '';
         d.taxRate = s.defaultTax ? percentText(s.defaultTax.bps) : '';
@@ -136,21 +136,30 @@
     }
   }
 
+  /** Stores a field that was typed in. A field nobody touched is never written back. */
   async function commit(key: Key): Promise<void> {
-    dirty.delete(key);
+    if (!dirty.has(key)) return;
     const s = app.settings;
-    if (!s || app.mustReload) return;
+    if (!s) return;
+    if (app.mustReload) {
+      errors[key] = 'This tab is out of date, so this was not saved. Reload, then change it again.';
+      return;
+    }
     const patch = patchFor(key, s);
     if (patch === null) {
+      dirty.delete(key);
       delete errors[key];
       return;
     }
+    // A value that cannot be stored stays as typed, with its message, until it is corrected.
     if (typeof patch === 'object' && 'problem' in patch) {
       errors[key] = patch.problem;
       return;
     }
+    dirty.delete(key);
     const res = patch === 'sequence' ? await repo().setNextSequence(Number(d.next.trim())) : await repo().saveSettings(patch);
     if (!res.ok) {
+      dirty.add(key);
       errors[key] = describe(res.error);
       return;
     }
@@ -173,20 +182,30 @@
     dirty.add(key);
   }
   function leave(key: Key): void {
-    focused = null;
     void commit(key);
   }
-  onDestroy(() => {
-    // Closing the sheet with the cursor still in a field saves what was typed.
+  function flush(): void {
     for (const key of [...dirty]) void commit(key);
+  }
+  // Closing the sheet, switching away or closing the tab with the cursor still in a field saves what was typed.
+  function onhide(): void {
+    if (document.visibilityState === 'hidden') flush();
+  }
+  document.addEventListener('visibilitychange', onhide);
+  window.addEventListener('pagehide', flush);
+  onDestroy(() => {
+    document.removeEventListener('visibilitychange', onhide);
+    window.removeEventListener('pagehide', flush);
+    flush();
     clearTimeout(savedTimer);
   });
 
   function setTax(on: boolean): void {
     d.taxOn = on;
+    dirty.add('tax');
     if (on && !d.taxLabel.trim()) d.taxLabel = 'Tax';
-    if (!on) void commit('tax');
-    else if (parseMoneyInput(d.taxRate, 2) !== null) void commit('tax');
+    // Turning tax on waits for a rate; it is stored when the rate field is left.
+    if (!on || parseMoneyInput(d.taxRate, 2) !== null) void commit('tax');
   }
 
   // ------------------------------------------------------------ choices that save at once
@@ -385,7 +404,6 @@
           aria-label="Your name"
           placeholder="Your name"
           bind:value={d.name}
-          onfocus={() => (focused = 'name')}
           oninput={() => soon('name')}
           onblur={() => leave('name')}
         />
@@ -396,7 +414,6 @@
           aria-label="Lines under your name"
           placeholder={'What you do\nAddress\nEmail or phone'}
           bind:value={d.under}
-          onfocus={() => (focused = 'under')}
           oninput={() => soon('under')}
           onblur={() => leave('under')}
         ></textarea>
@@ -419,7 +436,6 @@
               aria-describedby="pay-hint"
               placeholder={'Bank transfer to …\nPlease quote the invoice number.'}
               bind:value={d.pay}
-              onfocus={() => (focused = 'pay')}
               oninput={() => soon('pay')}
               onblur={() => leave('pay')}
             ></textarea>
@@ -443,7 +459,6 @@
               aria-label="Tax or VAT number"
               aria-describedby="taxid-hint"
               bind:value={d.taxId}
-              onfocus={() => (focused = 'taxId')}
               oninput={() => soon('taxId')}
               onblur={() => leave('taxId')}
             />
@@ -470,7 +485,7 @@
                   aria-label="Number prefix"
                   placeholder="None"
                   bind:value={d.prefix}
-                  onfocus={() => (focused = 'prefix')}
+                  oninput={() => soon('prefix')}
                   onblur={() => leave('prefix')}
                 />
                 <input
@@ -482,7 +497,7 @@
                   aria-invalid={errors.next ? 'true' : undefined}
                   aria-describedby="i-next-msg"
                   bind:value={d.next}
-                  onfocus={() => (focused = 'next')}
+                  oninput={() => soon('next')}
                   onblur={() => leave('next')}
                 />
               </div>
@@ -505,7 +520,7 @@
                   aria-invalid={errors.due ? 'true' : undefined}
                   aria-describedby={errors.due ? 'i-due-msg' : undefined}
                   bind:value={d.due}
-                  onfocus={() => (focused = 'due')}
+                  oninput={() => soon('due')}
                   onblur={() => leave('due')}
                 />
                 <span class="unit">days</span>
@@ -526,7 +541,7 @@
               {#if d.taxOn}
                 <div
                   class="srow-ctl tax"
-                  onfocusin={() => (focused = 'tax')}
+                  oninput={() => soon('tax')}
                   onfocusout={(e) => {
                     // Save when focus leaves both tax fields, not when it moves between them.
                     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) leave('tax');
@@ -548,7 +563,6 @@
                 rows="2"
                 placeholder="Thank you!"
                 bind:value={d.notes}
-                onfocus={() => (focused = 'notes')}
                 oninput={() => soon('notes')}
                 onblur={() => leave('notes')}
               ></textarea>
