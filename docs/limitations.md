@@ -53,6 +53,16 @@ Stated plainly so nobody discovers them the hard way.
 - Current and previous major versions of Chrome, Edge, Firefox and Safari. Automated end-to-end tests ran in Edge
   (Chromium) only; Firefox and Safari were not exercised in this build.
 
+## The app frame
+
+- The window itself does not scroll; each pane does. On a phone browser this means the address bar does not slide
+  away as you scroll a list. Installed as an app there is no address bar, so nothing is lost there.
+- In a narrow window an area covers the timer board. Pausing or resuming everything is then two clicks
+  ("‹ Timers", then the button), not one.
+- An installed app opens with the dark page colour before its first paint, whatever the theme. A person who uses
+  the light theme sees a dark flash for a moment at launch.
+- The layout relies on CSS container queries, which all supported browsers have (see Browsers).
+
 ## What has not been tried
 
 - A real phone, a screen reader, Firefox, Safari, an actual laptop sleep, and printing the PDF on paper. What was

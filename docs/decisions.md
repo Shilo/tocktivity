@@ -219,7 +219,10 @@ Rejected: splitting entries across midnight; a per-entry time zone. **Disagreeme
 business reporting zone so that travel cannot regroup History; the lead and Opus hold that locks and frozen invoice
 dates already prevent wrong billing, and the builder's "older uninvoiced work" line catches the stragglers.
 
-## D12–D14. Navigation and layout — Decided
+## D12–D14. Navigation and layout — Decided, navigation superseded by D20
+
+*The top bar, the phone bottom bar and "no sidebar" below were replaced by D20 after the owner used the first version.
+The timer rows, the start field, the totals line and the themes stand.*
 
 - A full responsive app with timers as home. Slim top bar: wordmark; **Timers · History · Invoices · Clients**;
   Settings behind a gear. Phones: the same four in a bottom bar, gear in the header. No sidebar, dock or second window.
@@ -280,3 +283,83 @@ screens it has not yet opened. The PDF generator and its fonts are in the precac
 can be exported offline. Cost: three development packages (`vite-plugin-pwa` and `workbox-build` run at build time; a small part of
 `workbox-window` is bundled to register the worker) and `npm audit` advisories in the build-only dependencies,
 recorded in `limitations.md`.
+
+---
+
+# Second round: app feel
+
+The owner used the first version and asked for it to be "more web app-based and not heavily website layout, and also
+not heavily form-based", with settings and options behind progressive discovery, and tested in dark mode. Inputs:
+research `docs/research/app-feel-klocked-pomofocus.md` and `app-feel-survey.md`; four brainstorm reports in
+`docs/design/app-feel/` (shell, Settings, de-forming, and an integrator's critique). Team for this round: Claude
+Fable 5.2 (lead, shell and de-forming brainstorms, survey) and Claude Opus 5.5 at high effort (Klocked and Pomofocus
+research, Settings brainstorm, integrator), as the owner asked.
+
+Klocked was studied from its public site only. It was **not installed**: it is a Windows program with an unsigned
+installer whose own site tells people to click past the SmartScreen warning, and it has no public source. Its ideas
+(a small fixed object, one dominant control per row, no page titles, settings as a short sheet) were taken as
+principles. Nothing of its layout or functions was copied.
+
+## D20. Board and desk — Decided (supersedes the navigation in D12–D14)
+
+- **The timer board is a pane that never unmounts.** From 60rem (960px) it stands on the left
+  (`clamp(22.5rem, 32vw, 31rem)`) and History, Invoices or Clients open on a "desk" beside it. Below that width an
+  area covers the board and the first cell of the strip becomes "‹ Timers" with the count of timers, one click back.
+  The invoice builder and a single invoice take the full window below 80rem, because a page of paper needs the width.
+- **One 44px strip at every width** replaces the site header and the phone bottom bar: the wordmark as plain text
+  (it is the brand, not a link), History · Invoices · Clients, the update button when a new version is waiting, and
+  the gear. Labels become icons when the strip is narrower than 23.5rem. "Timers" is no longer a destination,
+  because the board is always there or one click away.
+- **In a wide window at home the desk rests on History**, so the two panes show the same day: live on the left,
+  recorded on the right.
+- **Panes scroll; the window does not.** Each pane is a CSS container and all layout rules follow the pane's width,
+  not the window's, so the board looks the same in a 400px window as beside an area in a 1440px one.
+- **Today, Pause all and Resume all are pinned to the foot of the board**, in the same place with one timer or twelve.
+- **Notices leave the page flow.** An update is a button in the strip; the backup reminder is one line above the
+  board's foot; only errors and "this copy is out of date" still take a bar.
+- **No visible page titles.** The strip already names the area; each area starts with a tool row and its object. A
+  hidden heading is kept for screen readers.
+
+Why: 47% of a 1440px window was empty margin, every area change threw the timers away, and a header with a
+wordmark, a centred column and page titles is what makes a tool read as a site. The shell brainstorm and the
+integrator reached the same shape independently.
+
+Rejected: areas as modal sheets over the board (the timers behind a modal cannot be clicked, and editors would
+stack dialog on dialog); a left icon rail (a fourth of a phone's width for three links); a bottom bar on phones
+(the integrator still prefers one for touch — kept on record; the strip won because one frame at every size is
+simpler to learn and to test); a command palette as the main navigation (hidden); a mirror of the timers on other
+screens that shows clocks it cannot control (D12's objection, which stands). **Cost recorded in `limitations.md`:**
+on a phone browser the address bar no longer collapses on scroll, because the document itself does not scroll.
+
+## D21. Settings is a short sheet that saves itself — Decided
+
+- Settings opens as a sheet from the gear, over whatever is on screen, at `#/settings`.
+- **What shows:** the backup (first, never folded away), "On your invoices" — your **name** and one free block of
+  **lines under your name** — and the theme. **Behind disclosures, each showing its current value:** how you get
+  paid, tax or VAT number, invoice defaults (numbering, due days, tax, note, paper, currency), and "More"
+  (seconds, the N shortcut, the first day of the week).
+- **"Business name" is now "Your name".** The owner invoices under their own name and does not use a tax number.
+- **The free block is stored in the fields that already exist**: no schema, backup-format or PDF change. It reads as
+  the old second line, address and email joined; the first edit writes it all into the address field and clears the
+  other two, in one write. An old backup restores and prints exactly as before.
+- **No Save buttons.** A field is saved when you leave it; switches and choices save at once. Changing the currency
+  to one with different decimals still asks, because it changes how every amount is read.
+- The tax number prints in the invoice's footer line, on screen and in the PDF alike, not in the sender block.
+
+Why: the old page showed 22 fields and three Save buttons to a person who needs two of them. Rejected: one field per
+line of the letterhead (the form the owner objected to); a wizard; saving on a typing timer — the integrator showed
+that each timed save counts as a change and would bring the backup reminder forward, so the field saves once, on
+leaving. Invoice options are also offered on the draft itself, where their effect can be seen (D23).
+
+## D22. Resume all, and the dark theme — Decided
+
+- **Pause all / Resume all:** the board offers "Pause all" when two or more timers run and "Resume all" when two or
+  more are paused. When only some of several match, the button counts them ("Pause 2", "Resume 2"). With one timer
+  there is no bulk button. This is the owner's rule, word for word. The survey suggested "Resume" should bring back
+  only the timers that Pause all had paused; the simpler count-based rule was kept because it needs no hidden memory.
+- **Dark is the reference theme for testing**, because it is the owner's. The integrator computed that panels sat
+  1.09:1 above the page (no visible layer), hairlines at 1.26:1, shadows invisible, and the dialog backdrop slightly
+  *lighter* than the page. Dark values were re-stepped (page, surface, sunk now 1.17 and 1.32 apart; rules 1.59),
+  floating layers carry a hairline as well as a shadow, the backdrop dims, text is a step less bright, and the one
+  filled button uses a new `--fill` that is strong without being a white slab (11.4:1 for its label). Light values
+  did not change. The installed app's title bar and launch colour are now the dark page colour.

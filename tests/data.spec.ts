@@ -16,16 +16,17 @@ test('History totals add up, filters narrow the list, and CSV export matches', a
   await expect(today.getByRole('heading')).toBeVisible();
   await expect(today).toContainText('2 hours 15 minutes'); // 1:30 + 0:45
   const main = page.getByRole('main');
-  await expect(main).toContainText('tracked in 3 entries');
+  await expect(main).toContainText('3 entries');
 
   await page.getByLabel('Client', { exact: true }).selectOption({ label: 'Kestrel Films' });
-  await expect(main).toContainText('tracked in 2 entries');
+  await expect(main).toContainText('2 entries');
   await page.getByLabel('Search notes').fill('story');
-  await expect(main).toContainText('tracked in 1 entry');
+  await expect(main).toContainText('1 entry');
   await expect(historyRow(page, 'Kestrel Films')).toContainText('Storyboard');
 
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Export CSV' }).click();
+  await page.getByRole('button', { name: 'More' }).click();
+  await page.getByRole('menuitem', { name: 'Export CSV' }).click();
   const csv = (await readFile(await (await download).path())).toString('utf8');
   const rows = csv.trim().split(/\r\n/);
   expect(rows).toHaveLength(2); // header + the one filtered entry
@@ -98,4 +99,29 @@ test('a file that is not a backup is refused and nothing changes', async ({ page
   await goTo(page, 'Clients');
   await expect(page.getByRole('button', { name: /^Oak Lane, / })).toBeVisible();
   expect(info.errors).toHaveLength(0);
+});
+
+test('Settings saves what was typed when the sheet closes, without a Save button', async ({ page }) => {
+  await openApp(page);
+  let sheet = await openSettings(page);
+  await sheet.getByLabel('Your name', { exact: true }).fill('Rowan Vale');
+  // Tab through the next field without typing: it must not be written, and the name must be saved.
+  await page.keyboard.press('Tab');
+  await expect(sheet.getByLabel('Lines under your name')).toBeFocused();
+  await page.keyboard.type('Illustration\n12 Mill Road');
+  // Escape closes the sheet with the cursor still in the field.
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+
+  await page.reload();
+  sheet = await openSettings(page);
+  await expect(sheet.getByLabel('Your name', { exact: true })).toHaveValue('Rowan Vale');
+  await expect(sheet.getByLabel('Lines under your name')).toHaveValue('Illustration\n12 Mill Road');
+
+  // A number that cannot be stored says so and is not saved.
+  await sheet.getByText('Invoice defaults').click();
+  const next = sheet.getByLabel('Next number');
+  await next.fill('0');
+  await next.blur();
+  await expect(sheet.locator('#i-next-msg')).toContainText('whole number');
 });

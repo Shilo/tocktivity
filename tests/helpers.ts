@@ -57,9 +57,13 @@ export function historyRow(page: Page, text: string) {
 export async function addClient(page: Page, name: string, rate: string): Promise<void> {
   await goTo(page, 'Clients');
   await page.getByRole('button', { name: 'New client' }).first().click();
-  await page.getByLabel('Name', { exact: true }).fill(name);
-  await page.getByLabel(/Default hourly rate/).fill(rate);
-  await page.getByRole('button', { name: 'Add client' }).click();
+  // A client is typed into the list itself: Enter creates it and opens its rate for typing.
+  const field = page.getByRole('textbox', { name: 'Client name' });
+  await field.fill(name);
+  await field.press('Enter');
+  const rateField = page.getByRole('textbox', { name: `Hourly rate for ${name}` });
+  await rateField.fill(rate);
+  await rateField.press('Enter');
   await expect(page.getByRole('button', { name: new RegExp(`^${name}, `) })).toBeVisible();
 }
 

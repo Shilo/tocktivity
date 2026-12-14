@@ -81,16 +81,20 @@ test('paid, unpaid, then void: the number is kept and the time can be invoiced a
   await createDraft(page);
   await issue(page);
 
-  await page.getByRole('button', { name: 'Mark as paid' }).click();
-  // The status line under the heading ends with a full stop; the same words on the invoice page do not.
-  await expect(page.getByText(/^Paid on .+\.$/)).toBeVisible();
-  await page.getByRole('button', { name: 'Mark as unpaid' }).click();
+  const tools = page.getByRole('region', { name: 'Invoices', exact: true });
+  await tools.getByRole('button', { name: 'Mark paid' }).click();
+  await page.getByRole('menuitem', { name: 'Paid today' }).click();
+  await expect(tools.locator('.status')).toHaveText(/^Paid \w+ \d+/);
+  await tools.getByRole('button', { name: 'More' }).click();
+  await page.getByRole('menuitem', { name: 'Mark unpaid' }).click();
+  await expect(tools.getByRole('button', { name: 'Mark paid' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Void this invoice…' }).click();
+  await tools.getByRole('button', { name: 'More' }).click();
+  await page.getByRole('menuitem', { name: 'Void…' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel(/Bill it again later/).check();
   await dialog.getByRole('button', { name: 'Void invoice' }).click();
-  await expect(page.getByText(/^Void\. Kept for your records/)).toBeVisible();
+  await expect(tools.locator('.status')).toHaveText('Void');
 
   // The voided invoice stays listed, and the time is back under "Ready to invoice".
   await goTo(page, 'Invoices');
@@ -104,18 +108,25 @@ test('a draft can be edited: billed hours, a charge, discount and tax all reach 
   await seed(page);
   await createDraft(page);
 
-  const hours = page.getByLabel(/^Hours billed for/);
+  // A figure is changed where it stands: click it, type, Enter.
+  await page.getByRole('button', { name: /^Hours billed for/ }).click();
+  const hours = page.getByRole('textbox', { name: /^Hours billed for/ });
   await hours.fill('2');
-  await hours.press('Tab');
+  await hours.press('Enter');
   await expect(page.getByText('Tracked 2.50 h.')).toBeVisible();
 
+  // Nothing optional is on the draft until it is asked for.
+  await expect(page.getByLabel('Tax name')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Add a charge' }).click();
   await page.getByLabel('Charge description').fill('Stock photos');
   await page.getByLabel(/Charge amount/).fill('40');
   await page.getByLabel(/Charge amount/).press('Enter');
 
+  await page.getByRole('button', { name: 'Add a discount' }).click();
   await page.getByLabel('Discount', { exact: true }).selectOption('percent');
   await page.getByLabel('Discount value').fill('10');
   await page.getByLabel('Discount value').press('Tab');
+  await page.getByRole('button', { name: 'Add tax' }).click();
   await page.getByLabel('Tax name').fill('VAT');
   await page.getByLabel('Tax percent').fill('20');
   await page.getByLabel('Tax percent').press('Tab');
@@ -132,7 +143,7 @@ test('a draft can be edited: billed hours, a charge, discount and tax all reach 
   await expect(page.getByRole('article', { name: /Invoice/ })).toContainText('$259.20');
 });
 
-test('issuing asks for a business name first', async ({ page }) => {
+test('issuing asks for your name on the spot when it is missing', async ({ page }) => {
   await openApp(page);
   await addClient(page, 'Juniper Ltd', '80');
   await addTime(page, { client: 'Juniper Ltd', date: '2026-03-09', start: '13:00', end: '14:00' });
@@ -140,5 +151,13 @@ test('issuing asks for a business name first', async ({ page }) => {
   await page.getByRole('link', { name: /Juniper Ltd.*not yet invoiced/ }).click();
   await page.getByRole('button', { name: 'Create draft' }).click();
   await page.getByRole('button', { name: 'Issue invoice…' }).click();
-  await expect(page.getByRole('dialog')).toContainText('Add your business name first');
+  const dialog = page.getByRole('dialog', { name: 'Issue invoice' });
+  await expect(dialog).toContainText('It will be INV-0001');
+  // Without a name the invoice is not issued.
+  await dialog.getByRole('button', { name: 'Issue invoice' }).click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel('Your name').fill('Juno Reed');
+  await dialog.getByRole('button', { name: 'Issue invoice' }).click();
+  await expect(page.getByRole('heading', { name: /INV-0001 for Juniper Ltd/ })).toBeVisible();
+  await expect(page.getByRole('article', { name: /Invoice/ })).toContainText('Juno Reed');
 });
