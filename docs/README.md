@@ -16,9 +16,10 @@ Read in this order if you are new to the project.
 | [`design/design-decisions.md`](design/design-decisions.md) | Which concept won, what was taken from the others, and the ten rules of the interface. |
 | [`../DESIGN.md`](../DESIGN.md) | The design system as built: colour, type, spacing, components. |
 | [`design/final/shots/`](design/final/shots) | Screenshots of the first version, taken from the running product. |
-| [`design/app-feel/shots/`](design/app-feel/shots) | Screenshots of the app as it is now (second round), dark first, taken from the running product. |
+| [`design/app-feel/shots/`](design/app-feel/shots) | Screenshots of the app as it is now (timers alone, D24), dark first, taken from the running product. |
 | [`research/app-feel-klocked-pomofocus.md`](research/app-feel-klocked-pomofocus.md), [`research/app-feel-survey.md`](research/app-feel-survey.md) | Second round: what makes small timer apps feel like applications, from Klocked, Pomofocus and a wider survey. |
-| [`design/app-feel/`](design/app-feel) | Second round: four brainstorm reports (the frame, Settings, de-forming the screens, and an integrator's critique with a dark-theme audit). |
+| [`design/app-feel/`](design/app-feel) | Second round: four brainstorm reports (the frame, Settings, de-forming the screens, and an integrator's critique with a dark-theme audit). The frame they led to (D20) was rejected by the owner. |
+| [`design/app-feel/v2-proposal.md`](design/app-feel/v2-proposal.md), [`v2-challenge.md`](design/app-feel/v2-challenge.md) | The timers-alone frame (D24): a designer's proposal and an engineer's attack on the lead's plan, written before it was built. |
 | [`reviews/`](reviews) | Independent reviews of the data layer, the interface code and the finished design, each with the response. |
 | [`test-results.md`](test-results.md) | What was tested, how, and the results, including measured performance. |
 | [`features.md`](features.md) | Everything the app does. |

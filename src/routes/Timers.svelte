@@ -3,7 +3,7 @@
   import type { TimerView } from '../components/TimerRow.svelte';
   import { app, clientOf, isLongRun, isRunning, pause, pauseAll, projectOf, resume, resumeAll, setNote, startFrom, stop, todaySeconds } from '$lib/state/app.svelte';
   import { clock } from '$lib/state/clock.svelte';
-  import { backupDue, backupSaving, downloadBackup, restBackupReminder } from '$lib/state/backup.svelte';
+  import { backupDue, backupSaving, downloadBackup } from '$lib/state/backup.svelte';
   import { layout } from '$lib/ui/layout.svelte';
   import { go } from '$lib/ui/router.svelte';
   import { tick } from 'svelte';
@@ -41,7 +41,6 @@
         description: e.description,
         elapsed: elapsedMs(e.segments, clock.now),
         running: isRunning(e),
-        startedAt: e.startedAt,
         longRun: isLongRun(e, clock.now),
         busy: !!app.busy[e.id],
       };
@@ -89,6 +88,7 @@
   {chips}
   todayMs={todaySeconds(clock.now) * 1000}
   showSeconds={app.settings?.showSeconds ?? true}
+  beside={layout.beside}
   starting={app.starting}
   noteFor={app.noteFor}
   onstart={startFrom}
@@ -100,10 +100,9 @@
   onpauseall={pauseAll}
   onresumeall={resumeAll}
   onnotedone={() => (app.noteFor = null)}
-  backupDue={backupDue(clock.now)}
+  backupDue={!!backupDue(clock.now)}
   backupSaving={backupSaving()}
   onbackup={downloadBackup}
-  onbackuplater={restBackupReminder}
 />
 
 {#if Panel}<Panel target={editing} onclose={() => (editing = null)} />{/if}

@@ -2,7 +2,7 @@
   /*
     Settings is short on purpose. On arrival: the backup, the name and lines that print on invoices, and
     the theme. Everything else sits behind a disclosure that shows its current value while closed.
-    Every control saves as you go, so the sheet can be closed at any moment without losing anything.
+    Every control saves as you go, so the page can be left at any moment without losing anything.
   */
   import { onDestroy, untrack } from 'svelte';
   import Icon from '../components/Icon.svelte';
@@ -187,7 +187,7 @@
   function flush(): void {
     for (const key of [...dirty]) void commit(key);
   }
-  // Closing the sheet, switching away or closing the tab with the cursor still in a field saves what was typed.
+  // Leaving the page, switching away or closing the tab with the cursor still in a field saves what was typed.
   function onhide(): void {
     if (document.visibilityState === 'hidden') flush();
   }
@@ -352,6 +352,8 @@
   {#if savedKey === key}<span class="saved" aria-hidden="true"><Icon name="check" size={14} />Saved</span>{/if}
 {/snippet}
 
+<div class="page">
+  <h1 class="vh">Settings</h1>
 <div class="settings">
   {#if app.settings}
     {@const s = app.settings}
@@ -655,6 +657,7 @@
     <p class="vh" aria-live="polite">{announce}</p>
   {/if}
 </div>
+</div>
 
 <Dialog open={!!currencyAsk} label="Change currency" onclose={() => answerCurrency(false)}>
   {#if currencyAsk && app.settings}
@@ -678,6 +681,8 @@
     display: grid;
     gap: var(--s6);
     align-content: start;
+    max-width: 34rem;
+    padding-top: var(--s5);
   }
   section {
     display: grid;

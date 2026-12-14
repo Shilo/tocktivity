@@ -1,11 +1,9 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import Shell, { type Area, type Layer } from './components/Shell.svelte';
-  import Dialog from './components/Dialog.svelte';
-  import Icon from './components/Icon.svelte';
   import Toasts from './components/Toasts.svelte';
   import Timers from './routes/Timers.svelte';
-  import { route } from '$lib/ui/router.svelte';
+  import { go, route } from '$lib/ui/router.svelte';
   import { layout } from '$lib/ui/layout.svelte';
   import { app, boot, clientOf, isRunning } from '$lib/state/app.svelte';
   import { backupDue } from '$lib/state/backup.svelte';
@@ -15,45 +13,36 @@
   import { applyUpdate, pwa, registerOffline } from '$lib/ui/pwa.svelte';
   import { toast } from '$lib/ui/toasts.svelte';
 
-  // The timer board is always there. The other areas load on first visit.
+  // The timers are the app. Every other area loads when it is first asked for, and is shown only then.
   const areas = {
     history: () => import('./routes/History.svelte'),
     invoices: () => import('./routes/Invoices.svelte'),
     clients: () => import('./routes/Clients.svelte'),
+    settings: () => import('./routes/Settings.svelte'),
   };
-  const settings = () => import('./routes/Settings.svelte');
   // Demonstration and performance data exist in development and in `vite build --mode demo`, never in the real build.
   const withDemo = import.meta.env.DEV || import.meta.env.MODE === 'demo';
   const demo = withDemo ? () => import('./dev/seed') : null;
   const perf = withDemo ? () => import('./dev/perf') : null;
 
-  // Settings is a sheet over whatever is on screen, so the route underneath is remembered while it is open.
-  const first = $derived(route.parts[0] ?? '');
-  const settingsOpen = $derived(first === 'settings');
-  let under = $state({ path: '/', parts: [] as string[] });
-  let cameFromApp = false;
-  $effect(() => {
-    if (first === 'settings') return;
-    under = { path: route.path, parts: [...route.parts] };
-    cameFromApp = true;
-  });
-  function closeSettings(): void {
-    // Back closes the sheet when it was opened from inside the app. A cold link to it has nowhere to go back to,
-    // so the sheet's own history entry is replaced: Back must never reopen Settings and then leave the app.
-    if (cameFromApp && history.length > 1) history.back();
-    else location.replace(`${location.pathname}${location.search}#${under.path}`);
-  }
-
-  const here = $derived(settingsOpen ? under.parts : route.parts);
-  const routed = $derived<Area | null>((here[0] ?? '') in areas ? (here[0] as Area) : null);
-  /** An invoice being built or read needs the width of a page beside its controls. */
-  const isDocument = $derived(routed === 'invoices' && here.length > 1);
-  const layer = $derived<Layer>(layout.wide && (!isDocument || layout.roomy) ? 'side' : routed ? 'full' : 'none');
-  // Beside the board there is always an area; with nothing else asked for, it is the record the timers are building.
-  const area = $derived<Area | null>(routed ?? (layer === 'side' ? 'history' : null));
+  /** The area that was asked for. Home (`#/`) is the timers alone, at every window size. */
+  const area = $derived<Area | null>((route.parts[0] ?? '') in areas ? (route.parts[0] as Area) : null);
+  /** An invoice being built or read is a page and its outline: it takes the window, and the timers wait behind it. */
+  const isDocument = $derived(area === 'invoices' && route.parts.length > 1);
+  const layer = $derived<Layer>(!area ? 'none' : layout.wide && !isDocument ? 'side' : 'full');
   $effect(() => {
     layout.boardVisible = layer !== 'full';
+    layout.beside = layer === 'side';
   });
+
+  /** Escape puts the open area away, unless something smaller is open or being typed in: that gets Escape first. */
+  function onkey(e: KeyboardEvent): void {
+    if (e.key !== 'Escape' || e.defaultPrevented || !area || isDocument) return;
+    const t = e.target as HTMLElement | null;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    if (document.querySelector('dialog[open], [role="menu"], [role="listbox"]')) return;
+    go('/');
+  }
 
   // Keep the last area on screen until the next one has loaded, so the desk is never blank.
   type AreaModule = Awaited<ReturnType<(typeof areas)[Area]>>;
@@ -118,6 +107,8 @@
   });
 </script>
 
+<svelte:window onkeydown={onkey} />
+
 {#if app.status === 'failed'}
   <main class="fatal">
     <h1>Tocktivity could not open its data</h1>
@@ -129,7 +120,7 @@
     <button class="btn primary" onclick={() => location.reload()}>Reload</button>
   </main>
 {:else if app.status === 'ready'}
-  <Shell {area} {layer} activeCount={app.active.length} updateReady={pwa.updateReady && !app.mustReload} backupDue={!!backupDue(clock.now)} {settingsOpen} onupdate={applyUpdate}>
+  <Shell {area} {layer} activeCount={app.active.length} updateReady={pwa.updateReady && !app.mustReload} backupDue={!!backupDue(clock.now)} onupdate={applyUpdate}>
     {#snippet alerts()}
       <!-- Only what stops the work is shown as a bar: everything else is a mark on its own control. -->
       {#if app.mustReload}
@@ -176,40 +167,7 @@
     {/snippet}
   </Shell>
 
-  <Dialog open={settingsOpen} kind="panel" label="Settings" onclose={closeSettings}>
-    <div class="panel-body">
-      <header class="panel-head">
-        <h2>Settings</h2>
-        <button type="button" class="btn quiet icon" onclick={closeSettings} aria-label="Close"><Icon name="x" /></button>
-      </header>
-      <div class="panel-main">
-        <!-- The page behind a sheet cannot be read or reached, so what stops the work is repeated here. -->
-        {#if app.mustReload}
-          <div class="banner sheet-alert" data-tone="alarm" role="alert">
-            <span>This tab is out of date. Reload before changing anything.</span>
-            <button class="btn" onclick={() => location.reload()}>Reload</button>
-          </div>
-        {:else if app.error}
-          <div class="banner sheet-alert" data-tone="alarm" role="alert">
-            <span>{app.error.text}</span>
-            <button class="btn quiet" onclick={() => (app.error = null)}>Dismiss</button>
-          </div>
-        {/if}
-        {#await settings() then m}
-          <m.default />
-        {:catch}
-          <div class="banner" data-tone="alarm" role="alert">
-            <span>Settings could not load, probably because the app was updated.</span>
-            <button class="btn" onclick={() => location.reload()}>Reload</button>
-          </div>
-        {/await}
-      </div>
-    </div>
-    <!-- Inside the sheet, or a confirmation such as "Backup saved" would sit dimmed and silent behind it. -->
-    {#if settingsOpen}<Toasts />{/if}
-  </Dialog>
-
-  {#if !settingsOpen}<Toasts />{/if}
+  <Toasts />
 {/if}
 
 <style>

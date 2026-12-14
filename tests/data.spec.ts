@@ -95,13 +95,13 @@ test('a file that is not a backup is refused and nothing changes', async ({ page
   const sheet = await openSettings(page);
   await page.locator('input[type="file"]').setInputFiles({ name: 'notes.json', mimeType: 'application/json', buffer: Buffer.from('{"hello":1}') });
   await expect(page.getByRole('alert').first()).toBeVisible();
-  await sheet.getByRole('button', { name: 'Close' }).click();
+  await expect(sheet).toBeVisible();
   await goTo(page, 'Clients');
   await expect(page.getByRole('button', { name: /^Oak Lane, / })).toBeVisible();
   expect(info.errors).toHaveLength(0);
 });
 
-test('Settings saves what was typed when the sheet closes, without a Save button', async ({ page }) => {
+test('Settings saves what was typed when the page is left, without a Save button', async ({ page }) => {
   await openApp(page);
   let sheet = await openSettings(page);
   await sheet.getByLabel('Your name', { exact: true }).fill('Rowan Vale');
@@ -109,8 +109,11 @@ test('Settings saves what was typed when the sheet closes, without a Save button
   await page.keyboard.press('Tab');
   await expect(sheet.getByLabel('Lines under your name')).toBeFocused();
   await page.keyboard.type('Illustration\n12 Mill Road');
-  // Escape closes the sheet with the cursor still in the field.
+  // Escape belongs to the field while the cursor is in it: Settings stays.
   await page.keyboard.press('Escape');
+  await expect(sheet).toBeVisible();
+  // Leaving for the timers with the cursor still in the field saves what was typed.
+  await goTo(page, 'Timers');
   await expect(sheet).toBeHidden();
 
   await page.reload();

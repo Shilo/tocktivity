@@ -1,17 +1,17 @@
 # Test results
 
-Run on 14 December 2026, on the final commit of the second round (branch `feat/app-feel`), on Windows 11 with Node 25
+Run on 14 December 2026, on the final commit of the timers-alone frame (D24, branch `feat/app-feel`), on Windows 11 with Node 25
 and the installed Microsoft Edge (Chromium). Every number below came from a command in this repository; nothing is
 estimated. The first version's results (13 December) are in this file's git history.
 
 | Check | Command | Result |
 |---|---|---|
-| Types and Svelte | `npm run check` | 0 errors, 0 warnings in 505 files |
-| Unit tests | `npm test` | **251 passed**, 0 failed, 14 files |
-| End-to-end tests | `npm run test:e2e` | **19 passed**, 0 failed, on the final code |
+| Types and Svelte | `npm run check` | 0 errors, 0 warnings in 510 files |
+| Unit tests | `npm test` | **269 passed**, 0 failed, 16 files |
+| End-to-end tests | `npm run test:e2e` | **22 passed**, 0 failed, on the final code |
 | Accessibility sweep | `node scripts/a11y.mjs` | 0 findings on 9 screens × 3 widths × 2 themes |
 | Performance budgets | `node scripts/perf.mjs` | all four budgets met |
-| Production build | `npm run build` | succeeds; 40 files precached for offline use |
+| Production build | `npm run build` | succeeds; 41 files precached for offline use |
 
 ## Unit tests (Vitest, with fake-indexeddb for the database)
 
@@ -48,7 +48,10 @@ waiting.
 | Pause all pauses every running timer and stops none | Bulk pause is safe |
 | Resume all brings paused timers back, and the label counts when only some are paused | The owner's Resume all rule |
 | A rate is changed in the list, with Undo, and a project is added under its client | Editing in place; nothing typed during a save is lost |
-| Settings saves what was typed when the sheet closes, without a Save button | Autosave never loses or invents a value |
+| Settings saves what was typed when the page is left, without a Save button | Autosave never loses or invents a value |
+| The app opens on the timers alone, and an area appears only when asked for | Home is timers only; the close control, the area's icon, Escape and Timers all lead back; Settings is a page |
+| The divider moves with the keyboard and the mouse, and is remembered | Drag, arrow keys, Home and End, the limits on both sides, Escape cancelling a drag, and the width after a reload |
+| In a narrow window an area covers the timers, and Timers brings them back | The phone layout, with the names printed on the bar |
 | History totals add up, filters narrow the list, and CSV export matches | Totals, filters, search, CSV |
 | An entry can be corrected, and a manual entry can run past midnight | Editing and manual entries |
 | A backup file restores everything into an empty browser | Backup and restore |
@@ -63,7 +66,10 @@ waiting.
 ### Two failed runs before the passing one (first version)
 
 This section is about the first version, on 13 December. In the second round the full suite passed on each of its
-last three runs (18, 18 and 19 tests, in 9 to 16 seconds), with no stall.
+last three runs (18, 18 and 19 tests, in 9 to 16 seconds), with no stall. On the timers-alone frame the suite
+failed twice before it passed, both times for a reason that is recorded here: an icon on the rail closed an
+invoice instead of going back to the invoice list (fixed in the app), and a project name confirmed just before
+its field was closed was dropped (a real bug in the app, fixed; see D24). The final run was 22 passed in 16 s.
 
 Stated because a green table alone would hide it. After the last small changes, the full suite was run three times:
 
@@ -87,20 +93,25 @@ size is taken from the real build. Raw output: [`test-results/performance.json`]
 
 | Budget (decision D18) | Measured | |
 |---|---|---|
-| First-load JavaScript ≤ 60 kB gzip | **54.6 kB** (plus 8.5 kB of CSS) | met |
+| First-load JavaScript ≤ 60 kB gzip | **56.1 kB** (plus 8.8 kB of CSS) | met |
 | 50 running timers repaint with no task over 50 ms | 0 long tasks in 10 s; 602 frames; slowest frame 17 ms | met |
-| History with 10,000 entries: repeated actions < 200 ms | open on this month **28 ms**; search across all time **32 ms**; regroup **31 ms** | met |
-| A 100-line invoice PDF < 2 s | 102 lines, 6 pages: **225 ms** the first time (includes loading the generator), then 106 and 96 ms | met |
+| History with 10,000 entries: repeated actions < 200 ms | open on this month **40 ms**; search across all time **62 ms**; regroup **51 ms** | met |
+| A 100-line invoice PDF < 2 s | 102 lines, 6 pages: **1,433 ms** the first time (includes loading the generator), then 216 and 318 ms | met |
+
+The last run was made while another job was using the machine, and its History and PDF figures are two to six
+times slower than the run an hour before it on nearly the same code (31, 28 and 22 ms; PDF 210 ms). Both runs are
+inside the budgets. The slower one is the one recorded, because it is the one made on the final code.
 
 The new frame keeps the timer board loaded at all times and shows History beside it in a wide window, so the first
 load was watched closely: it reached 59.6 kB during this round. The timer editor was then moved out of the first
-load (it is fetched when the browser is idle), which brought it to 54.6 kB.
+load (it is fetched when the browser is idle), which brought it to 54.6 kB. The rail, the divider and the rule that
+sizes the timers then added 1.5 kB.
 
 The PDF generator and its fonts are 316 kB compressed. They are not part of first load: they download the first
 time a PDF is made and are cached for offline use.
 
 The one figure outside its budget is stated rather than hidden: **reading every one of 10,000 entries at once**
-("All time") took 199 ms in this run and between 0.2 and 1.0 s across the runs made on this machine. That time is IndexedDB handing over the records; it does not block
+("All time") took 794 ms in this run and between 0.2 and 1.0 s across the runs made on this machine. That time is IndexedDB handing over the records; it does not block
 the page (no task over 50 ms), the previous list stays on screen, dimmed, until the new one is ready, and it happens
 once per change of period. Everything a person does repeatedly is inside the budget: opening History (this month),
 typing in search, changing the grouping. Before this was measured, search re-read the database on every keystroke;
@@ -128,6 +139,7 @@ nothing. Raw output: [`test-results/accessibility.json`](test-results/accessibil
 | Finished design | Design-review sub-agent | 8 findings; 7 fixed, 1 partly accepted |
 | Changes made after those reviews | GPT 6.2 Sol | 4 findings; 2 fixed, 1 kept as a recorded trade-off, 1 declined with reason |
 | Second round: the frame and Settings | Opus 5.5, who had not written them | 12 findings, 1 of them data loss (a Settings field that was not typed in could overwrite the lines under the name). 10 fixed; 2 accepted as they are: the first edit of the lines under your name re-flows how an unissued draft prints them, and an invalid value still in a field when the sheet is closed is not kept |
+| The timers-alone frame (D24) | Opus 5.5, who had not written it | Asked two things. *Does it do what the owner asked?* Timers only on first load, areas on request with a way back, Settings as a page, the rail: met. Dragging, density and "fit the screen": partly, with eight points; six were acted on (names cut short in narrow panes, a misaligned list, the app mark that looked like a menu button, the backup mark shown twice, one-line rows drawn too small, the start field out of line with the area's tools), and the divider was given a visible grip and two were not (the timers stay at the top of the window rather than centred, so they do not move when one is stopped; Stop stays a quieter glyph than Pause). *Defects:* 9 found; 7 fixed (a project could be added twice; the divider could stay in drag mode after Escape or a lost pointer; a cancelled touch counted as a click; a note field could open hidden when each timer had one line; rows could stay small after the last timer was stopped by mouse; a queued name could be dropped; the divider covered part of a scrollbar). 2 left: the backup reminder can no longer be put off (deliberate, see D24), and the rail's hover names cannot be dismissed with Escape |
 | Second round: History, Clients, Invoices | Opus 5.5, who had not written them | 12 findings, none touching billing or money arithmetic. 11 fixed (commit "close the autosave gaps"); 1 was there before this round and is left: the entry editor does not re-read an entry after another tab changes it, so its Save keeps being refused until the panel is reopened |
 
 ## What was not tested

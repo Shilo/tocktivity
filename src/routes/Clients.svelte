@@ -11,7 +11,7 @@
   import Menu from '../components/Menu.svelte';
   import Icon from '../components/Icon.svelte';
   import { app, describe, newId, nextColor, refresh, repo } from '$lib/state/app.svelte';
-  import { announce } from '$lib/ui/toasts.svelte';
+  import { announce, toast } from '$lib/ui/toasts.svelte';
   import { currencyDigits, decimalString, parseMoneyInput } from '$lib/domain/money';
   import type { Client, Id, Minor, Project } from '$lib/domain/types';
 
@@ -103,6 +103,7 @@
       void rateEdits[res.value.id]?.edit();
     } finally {
       saving = false;
+      void addWaiting();
     }
   }
 
@@ -127,21 +128,33 @@
     await tick();
     document.querySelector<HTMLElement>(`[data-add-for="${CSS.escape(was)}"]`)?.focus();
   }
-  /** Enter keeps the field open for the next project; leaving it adds what was typed and closes it. */
-  let enterWaiting = false;
+  /**
+   * Enter keeps the field open for the next project; leaving it adds what was typed and closes it.
+   * A name confirmed while the one before it is still being saved waits its turn. Nothing that was confirmed
+   * is dropped, even if the field is closed before its turn comes.
+   */
+  const waiting: { clientId: Id; name: string }[] = [];
+  /** The project being saved right now, so a second Enter or leaving the field does not add it again. */
+  let inFlight: { clientId: Id; name: string } | null = null;
   async function addProject(clientId: Id, keepOpen: boolean): Promise<void> {
     const name = projectDraft.trim();
     if (saving) {
-      // Enter pressed for the next project while the last one is still being saved: it is added right after.
-      enterWaiting = keepOpen;
+      const again = inFlight?.clientId === clientId && inFlight.name === name;
+      if (name && !again) {
+        waiting.push({ clientId, name });
+        projectDraft = '';
+      }
+      if (!keepOpen && addingFor === clientId) void closeProjectAdder(false);
       return;
     }
     if (!name) return closeProjectAdder(keepOpen);
     saving = true;
+    inFlight = { clientId, name };
     try {
       const res = await repo().saveProject({ id: newId(), clientId, name }, null);
       if (!res.ok) {
-        projectProblem = describe(res.error);
+        if (addingFor === clientId) projectProblem = describe(res.error);
+        else toast(describe(res.error));
         return;
       }
       await refresh();
@@ -154,10 +167,27 @@
       } else void closeProjectAdder(false);
     } finally {
       saving = false;
-      if (enterWaiting) {
-        enterWaiting = false;
-        if (addingFor === clientId && projectDraft.trim()) void addProject(clientId, true);
+      inFlight = null;
+      void addWaiting();
+    }
+  }
+  async function addWaiting(): Promise<void> {
+    if (saving) return;
+    const next = waiting.shift();
+    if (!next) return;
+    saving = true;
+    try {
+      const res = await repo().saveProject({ id: newId(), clientId: next.clientId, name: next.name }, null);
+      if (!res.ok) {
+        // Its field has moved on, so the reason is said where it will be seen, with the name it is about.
+        toast(`${next.name}: ${describe(res.error)}`);
+        return;
       }
+      await refresh();
+      announce(`Added ${res.value.name}.`);
+    } finally {
+      saving = false;
+      void addWaiting();
     }
   }
 </script>

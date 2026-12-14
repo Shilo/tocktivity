@@ -1,61 +1,63 @@
 /*
-  The timer list. Every timer is the same row; size follows how many there are, never which one it is.
-  All rows share one grid, so the durations form a single right-hand edge.
+  The timer list. Every timer is the same row, and every row is drawn from one number: the height of the
+  digits, which the board sets from the room it has (see lib/ui/fit.ts). One timer in a big window is large;
+  a dozen in a small pane are one line each. All rows share one grid, so the times form a single right edge.
 */
 
 .lanes {
   --digits: 2.75rem;
-  --pad: 1.125rem;
-  --name: var(--t-lg);
-  --indent: 1.375rem;
+  --name: clamp(1rem, calc(var(--digits) * 0.36), 1.75rem);
+  --pad: clamp(0.5rem, calc(var(--digits) * 0.28), 2rem);
+  --ctl: clamp(var(--hit), calc(var(--digits) * 0.62), 3.5rem);
+  --indent: calc(0.625rem + var(--name) * 0.6);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
-  column-gap: var(--s4);
+  column-gap: clamp(var(--s3), calc(var(--digits) * 0.35), var(--s6));
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--rule);
-}
-.lanes[data-density='solo'] {
-  --digits: 4.5rem;
-  --pad: 2rem;
-  --name: var(--t-xl);
-}
-.lanes[data-density='some'] {
-  --digits: 2.125rem;
-  --pad: 0.75rem;
-  --name: var(--t-md);
-}
-.lanes[data-density='many'] {
-  --digits: 1.625rem;
-  --pad: 0.5rem;
-  --name: var(--t-md);
 }
 
 .lane {
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
+  grid-template-areas:
+    'who time controls'
+    'sub time controls';
   align-items: center;
   padding-block: var(--pad);
   border-bottom: 1px solid var(--rule);
-  transition:
-    opacity 220ms var(--ease),
-    transform 220ms var(--ease);
+  transition: opacity 220ms var(--ease);
+}
+.lane:last-child {
+  border-bottom-color: transparent;
 }
 @starting-style {
   .lane {
     opacity: 0;
-    transform: translateY(-0.375rem);
   }
 }
 .lane[aria-busy='true'] {
   opacity: 0.6;
 }
 
-/* Who: the client's float, client and project. */
+/* Who: the client's float, client and project, with the note under them. */
 .lane .who {
+  display: contents;
+}
+.lane .title {
+  grid-area: who;
+  align-self: end;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
   min-width: 0;
+}
+/* A timer with no note is its name alone, centred on the time. */
+.lane:not(:has(.sub)) .title {
+  grid-row: 1 / -1;
+  align-self: center;
 }
 .lane h3 {
   min-width: 0;
@@ -101,12 +103,14 @@
 
 /* Note line */
 .lane .sub {
+  grid-area: sub;
+  align-self: start;
   display: flex;
   align-items: center;
   min-width: 0;
   min-height: 1.75rem;
   padding-left: var(--indent);
-  font-size: var(--t-sm);
+  font-size: clamp(var(--t-sm), calc(var(--name) * 0.8), var(--t-md));
 }
 .lane .note {
   display: inline-flex;
@@ -130,18 +134,35 @@
   background: var(--sunk);
   color: var(--ink);
 }
-.lane .note.add {
+/* A timer without a note shows a pencil beside its name once you are on the row, and nothing before that. */
+.lane .add {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
   color: var(--ink-3);
+  opacity: 0;
+  transition:
+    opacity var(--dur) var(--ease),
+    background-color var(--dur) var(--ease);
 }
-/* With a mouse, a timer without a note shows only the pencil until you are near it. Touch keeps the words. */
-@media (hover: hover) and (pointer: fine) {
-  .lane .note.add > span {
-    opacity: 0;
-    transition: opacity var(--dur) var(--ease);
-  }
-  .lane:hover .note.add > span,
-  .lane .note.add:focus-visible > span {
-    opacity: 1;
+.lane:hover .add,
+.lane .add:focus-visible {
+  opacity: 1;
+}
+.lane .add:hover {
+  background: var(--sunk);
+  color: var(--ink);
+}
+/* Touch has no hover. There the note is added in the timer's editor, one tap on its name. */
+@media (hover: none) {
+  .lane .add {
+    display: none;
   }
 }
 .lane .note-input {
@@ -170,6 +191,7 @@
 
 /* Duration: hours and minutes loud, seconds quiet. */
 .lane .time {
+  grid-area: time;
   display: grid;
   justify-items: end;
   gap: 0.125rem;
@@ -178,11 +200,11 @@
   font-size: var(--digits);
   font-weight: 500;
   line-height: 1;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 .lane .ss {
   margin-left: 0.06em;
-  font-size: 0.5em;
+  font-size: 0.45em;
   font-weight: 500;
   color: var(--ink-3);
 }
@@ -191,235 +213,149 @@
 }
 .lane .state {
   font-size: var(--t-xs);
+  font-weight: 600;
   line-height: 1.2;
-  color: var(--ink-3);
+  color: var(--ink-2);
   white-space: nowrap;
 }
-.lane[data-state='paused'] .state {
-  font-weight: 600;
-  color: var(--ink-2);
-}
 
+/* Controls: two glyphs everyone knows. Their names are spoken and shown on hover, not printed in every row. */
 .lane .controls {
+  grid-area: controls;
   display: flex;
-  gap: var(--s3);
-}
-/* Pause and Resume share one width, so Stop never shifts between rows. */
-.lane .controls .btn:first-child {
-  min-width: 6.5rem;
-}
-
-/* Solo: one timer gets room, in the same anatomy. */
-.lanes[data-density='solo'] .controls .btn {
-  min-height: 2.75rem;
-  padding-inline: 1.125rem;
-  font-size: var(--t-md);
-}
-.lanes[data-density='solo'] .controls .btn:first-child {
-  min-width: 7.5rem;
-}
-.lanes[data-density='solo'] .sub {
-  margin-top: var(--s1);
-  font-size: var(--t-md);
-}
-.lanes[data-density='solo'] .ss {
-  font-size: 0.42em;
-}
-
-/* Some and many: icon-only controls. */
-.lanes[data-density='some'] .lbl,
-.lanes[data-density='many'] .lbl {
-  display: none;
-}
-.lanes[data-density='some'] .controls .btn,
-.lanes[data-density='many'] .controls .btn {
-  width: var(--hit);
-  min-width: 0;
-  padding: 0;
-}
-.lanes[data-density='some'] .controls,
-.lanes[data-density='many'] .controls {
   gap: var(--s2);
 }
+.lane .controls .btn {
+  width: var(--ctl);
+  min-width: 0;
+  min-height: var(--ctl);
+  padding: 0;
+}
+.lane .controls svg {
+  width: max(1rem, calc(var(--ctl) * 0.4));
+  height: max(1rem, calc(var(--ctl) * 0.4));
+}
 
-/* Many: one line per timer. The note moves beside the name; the state sits beside the digits. */
-.lanes[data-density='many'] .ss {
-  font-size: 0.62em;
+/* Many timers: one line each. The note is in the timer's editor; play in place of pause says "paused". */
+.lanes[data-density='line'] {
+  --pad: 0.3125rem;
+  --name: var(--t-md);
+  --ctl: var(--hit);
+  column-gap: var(--s3);
 }
-.lanes[data-density='many'] .who {
-  display: flex;
-  align-items: center;
-  gap: var(--s3);
+.lanes[data-density='line'] .lane {
+  grid-template-areas: 'who time controls';
+  min-height: 3.5rem;
 }
-.lanes[data-density='many'] h3 {
-  flex: 0 1 auto;
-  max-width: 68%;
+.lanes[data-density='line'] .title {
+  align-self: center;
 }
-.lanes[data-density='many'] .sub {
-  flex: 1 1 0;
-  min-height: 0;
-  padding-left: 0;
-}
-.lanes[data-density='many'] .note.add {
+.lanes[data-density='line'] .add {
   display: none;
 }
-.lanes[data-density='many'] .hint-line {
-  flex-wrap: nowrap;
+.lanes[data-density='line'] .sub,
+.lanes[data-density='line'] .state {
+  display: none;
+}
+.lanes[data-density='line'] .ss {
+  font-size: 0.6em;
+}
+.lanes[data-density='line'] .controls {
+  gap: var(--s1);
+}
+/* A timer left running overnight keeps its warning, and a note being typed its field, on a line of their own. */
+.lanes[data-density='line'] .lane:is([data-long], :has(.note-input)) {
+  grid-template-areas:
+    'who time controls'
+    'sub sub sub';
+}
+.lanes[data-density='line'] .lane:is([data-long], :has(.note-input)) .sub {
+  display: flex;
+}
+
+/*
+  Beside an open area: client over project, so neither is cut short, and the note left to the timer's editor.
+*/
+.lanes[data-compact] .title,
+.lanes[data-compact] .lane:not(:has(.sub)) .title {
+  grid-row: 1 / -1;
+  align-self: center;
+}
+.lanes[data-compact] .name {
+  align-items: flex-start;
+}
+.lanes[data-compact] .name .float {
+  margin-top: 0.4em;
+}
+.lanes[data-compact] .names {
+  display: grid;
+  white-space: normal;
+}
+.lanes[data-compact] :is(.client, .project) {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
-.lanes[data-density='many'] .hint-line > span {
+.lanes[data-compact] .project {
+  font-size: var(--t-sm);
+}
+.lanes[data-compact] .project::before {
+  content: none;
+}
+.lanes[data-compact] .sub {
   display: none;
 }
-.lanes[data-density='many'] .time {
-  grid-auto-flow: column;
-  align-items: baseline;
-  gap: var(--s3);
+.lanes[data-compact] .lane:is([data-long], :has(.note-input)) {
+  grid-template-areas:
+    'who time controls'
+    'sub sub sub';
 }
-.lanes[data-density='many'] .time .state {
-  order: -1;
+.lanes[data-compact] .lane:is([data-long], :has(.note-input)) .title {
+  grid-row: auto;
 }
-.lanes[data-density='many'] .lane[data-state='running'] .state {
-  display: none;
+.lanes[data-compact] .lane:is([data-long], :has(.note-input)) .sub {
+  display: flex;
 }
 
 /*
-  A narrow board (the pane beside an area, a small window, a phone): each timer is one compact row.
-  Name over note on the left, the duration and its two controls on the right, all on one shared grid.
+  A narrow pane (a phone, or the timers at their narrowest beside an area): the name has a line to itself, so
+  "Brightwater Clinic" is never cut to "Brightwat…"; the note follows; the time and its controls share the
+  last line. The board decides when (lib/ui/fit.ts).
 */
-@container board (max-width: 39.99rem) {
-  .lanes,
-  .lanes[data-density='some'] {
-    --digits: 1.625rem;
-    --pad: 0.5rem;
-    --name: var(--t-md);
-    --indent: 1.125rem;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    column-gap: var(--s3);
-  }
-  .lanes[data-density='solo'] {
-    --digits: 2.5rem;
-    --pad: 1rem;
-    --name: var(--t-lg);
-  }
-  .lanes[data-density='many'] {
-    --digits: 1.375rem;
-    --pad: 0.3125rem;
-    --name: var(--t-sm);
-  }
-
-  .lane {
-    grid-template-areas:
-      'who time controls'
-      'sub time controls';
-    row-gap: 0;
-  }
-  .lane .who,
-  .lanes[data-density='many'] .who {
-    display: contents;
-  }
-  .lane h3,
-  .lanes[data-density='many'] h3 {
-    grid-area: who;
-    max-width: none;
-  }
-  .lane .sub,
-  .lanes[data-density='solo'] .sub {
-    grid-area: sub;
-    min-height: 1.5rem;
-    margin-top: 0;
-    font-size: var(--t-sm);
-  }
-  .lane .time,
-  .lanes[data-density='many'] .time {
-    grid-area: time;
-    align-self: center;
-    grid-auto-flow: row;
-    gap: 0;
-  }
-  .lanes[data-density='many'] .time .state {
-    order: 0;
-  }
-  /* The start time is one click away in the timer's editor; only "Paused" earns a word under the digits. */
-  .lane[data-state='running'] .state {
-    display: none;
-  }
-  .lane .controls,
-  .lanes[data-density='some'] .controls,
-  .lanes[data-density='many'] .controls {
-    grid-area: controls;
-    align-self: center;
-    gap: var(--s1);
-  }
-  .lane .lbl {
-    display: none;
-  }
-  .lane .controls .btn,
-  .lane .controls .btn:first-child,
-  .lanes[data-density='solo'] .controls .btn,
-  .lanes[data-density='some'] .controls .btn,
-  .lanes[data-density='many'] .controls .btn {
-    width: var(--hit);
-    min-width: 0;
-    min-height: var(--hit);
-    padding: 0;
-    font-size: var(--t-sm);
-  }
-
-  /* Nine timers or more: one line each, so the whole day still fits the pane. The note is in the timer's editor. */
-  .lanes[data-density='many'] .lane {
-    grid-template-areas: 'who time controls';
-  }
-  .lanes[data-density='many'] .sub {
-    display: none;
-  }
-  /* A timer left running overnight keeps its warning, on a line of its own. */
-  .lanes[data-density='many'] .lane[data-long] {
-    grid-template-areas:
-      'who time controls'
-      'sub sub sub';
-  }
-  .lanes[data-density='many'] .lane[data-long] .sub {
-    display: flex;
-    flex: none;
-    padding-left: var(--indent);
-  }
-  .lanes[data-density='many'] .lane[data-long] .hint-line > span {
-    display: inline;
-  }
+.lanes[data-stacked] {
+  grid-template-columns: minmax(0, 1fr) auto;
+  --ctl: var(--hit);
 }
-
-/*
-  The narrowest board (a 320px phone): the name keeps the first line to itself beside the time, and the
-  controls drop to the note's line, so "Brightwater Clinic" is not cut to "Brightwat…".
-*/
-@container board (max-width: 22.99rem) {
-  .lanes:not([data-density='many']) {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .lanes:not([data-density='many']) .lane {
-    grid-template-areas:
-      'who time'
-      'sub controls';
-    row-gap: var(--s1);
-  }
-  .lanes:not([data-density='many']) .time {
-    align-self: baseline;
-    justify-items: end;
-  }
-  .lanes:not([data-density='many']) .controls {
-    justify-self: end;
-  }
-  /* Play in place of pause, and dimmed digits, already say "paused" here; the word would cost the name its room. */
-  .lanes:not([data-density='many']) .lane .state {
-    display: none;
-  }
-  .lanes[data-density='many'] {
+.lanes[data-stacked] .lane {
+  grid-template-areas:
+    'who who'
+    'sub sub'
+    'time controls';
+  row-gap: 0.125rem;
+}
+.lanes[data-stacked] .time {
+  justify-items: start;
+  align-self: center;
+  padding-left: var(--indent);
+}
+.lanes[data-stacked] .title,
+.lanes[data-stacked] .lane:not(:has(.sub)) .title {
+  grid-row: auto;
+  align-self: center;
+}
+.lanes[data-stacked] .sub {
+  align-self: center;
+}
+.lanes[data-stacked] .controls {
+  justify-self: end;
+  align-self: center;
+}
+/* Play in place of pause, and dimmed digits, already say "paused" here. */
+.lanes[data-stacked] .state {
+  display: none;
+}
+@container board (max-width: 25.99rem) {
+  .lanes[data-density='line'] {
     column-gap: var(--s2);
-  }
-}
-
-@media (forced-colors: active) {
-  .lane[data-state='paused'] .hm {
-    color: GrayText;
   }
 }

@@ -75,10 +75,14 @@
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --dur: 180ms;
 
-  /* The frame: one strip across the top, the timer board as a pane of its own, areas measured for reading. */
-  --strip: 2.75rem;
-  --board: clamp(22.5rem, 32vw, 31rem);
-  --column: 44rem;
+  /*
+    The frame: a rail of icons, the timers, and one area beside them when it is asked for. `--split` is the
+    width the person dragged the divider to; it is held inside limits here so no pane can get too thin.
+  */
+  --rail: 3.25rem;
+  --rail-open: 11.5rem;
+  --board: clamp(20rem, var(--split, clamp(22.5rem, 32vw, 31rem)), 100vw - var(--rail) - 26rem);
+  --column: 60rem;
   --measure: 60rem;
   --hit: 2.25rem;
 }
@@ -93,5 +97,17 @@
 @media (pointer: coarse) {
   :root {
     --hit: 2.75rem;
+  }
+}
+
+/* The rail opened out to show names, and laid along the bottom of a narrow window (where it takes no width). */
+@media (min-width: 40rem) {
+  :root[data-rail='open'] {
+    --rail: var(--rail-open);
+  }
+}
+@media (max-width: 39.99rem) {
+  :root {
+    --rail: 0rem;
   }
 }

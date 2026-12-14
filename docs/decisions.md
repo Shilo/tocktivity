@@ -300,7 +300,7 @@ installer whose own site tells people to click past the SmartScreen warning, and
 (a small fixed object, one dominant control per row, no page titles, settings as a short sheet) were taken as
 principles. Nothing of its layout or functions was copied.
 
-## D20. Board and desk — Decided (supersedes the navigation in D12–D14)
+## D20. Board and desk — Superseded in part by D24 (the strip, History resting beside the timers, the notices)
 
 - **The timer board is a pane that never unmounts.** From 60rem (960px) it stands on the left
   (`clamp(22.5rem, 32vw, 31rem)`) and History, Invoices or Clients open on a "desk" beside it. Below that width an
@@ -331,7 +331,7 @@ simpler to learn and to test); a command palette as the main navigation (hidden)
 screens that shows clocks it cannot control (D12's objection, which stands). **Cost recorded in `limitations.md`:**
 on a phone browser the address bar no longer collapses on scroll, because the document itself does not scroll.
 
-## D21. Settings is a short sheet that saves itself — Decided
+## D21. Settings is a short sheet that saves itself — Decided; it is a page since D24, not a sheet
 
 - Settings opens as a sheet from the gear, over whatever is on screen, at `#/settings`.
 - **What shows:** the backup (first, never folded away), "On your invoices" — your **name** and one free block of
@@ -410,3 +410,83 @@ under the name — which was fixed by saving only fields that were typed in, wit
 findings (values lost on Escape or tab close, problems hidden behind the sheet, Back leaving the app after a
 cold-opened sheet, the N shortcut not focusing, a switch invisible in forced colours) were fixed in the same
 commit. The three screen reworks were reviewed the same way; see `test-results.md`.
+
+## D24. Timers alone — Decided (supersedes the frame in D20 and the sheet in D21)
+
+The owner tried D20 and rejected the frame: "still overcomplicating this… too [much] text density or element
+density", "on the first load, it shows the timer only", "the settings page should be a page itself", "we also need a
+way to drag the split view", and a side rail of icons instead of the top bar. "Use as much of the screen" was
+clarified as "fit the timer within the screen instead of adding more content".
+
+Two agents worked before anything was built: a Fable 5.2 designer wrote a proposal
+(`design/app-feel/v2-proposal.md`) and an Opus 5.5 engineer attacked the lead's draft plan
+(`design/app-feel/v2-challenge.md`). Where they disagreed the choice and its reason are below.
+
+- **Home is the timers and nothing else.** `#/` shows a field to start a timer, the timers, and one quiet line at
+  the foot (today's total, Pause all or Resume all). History no longer rests beside them. The app always launches
+  here.
+- **Areas open when asked for and close again.** History, Invoices, Clients and Settings open from the rail: beside
+  the timers from 60rem, over them below that. Ways back to the timers alone: the Timers icon, the open area's own
+  icon, the × at the top of the area (from 40rem; below that the bar's Timers is the way), Escape (never while a
+  field, menu or dialog has it, and not from inside an invoice, which has its own way back to the list), and the
+  browser's Back.
+- **Settings is a page** like the other three. It still saves as you go; leaving the page saves the field the
+  cursor is in.
+- **The divider can be dragged.** Pointer, arrow keys (16px, 64px with Shift), Home and End; a click or Enter steps
+  through three widths, so a drag is never required. The timers keep at least 20rem and the area at least 26rem.
+  The width is remembered on the device, in pixels, and CSS holds it inside the limits when the window shrinks.
+- **A rail of icons replaces the top strip.** Timers, History, Invoices, Clients; Settings at the foot. Each icon
+  shows its name at once on hover and on keyboard focus, and the app's mark at the top of the rail opens it out to
+  show every name and the word "Tocktivity" (remembered; it starts opened out on touch screens, which have no
+  hover). Below 40rem the rail lies along the bottom with the names printed under the icons.
+- **The timers are sized to the room** (`lib/ui/fit.ts`). One number, the height of the digits, is worked out from
+  the pane's size and the number of timers; the name, padding and controls follow it. One timer in a laptop window
+  has 128px digits; four have 75px; eleven still show their notes; from twelve each timer is one line; thirteen fit
+  a 1440×900 window without scrolling. Beside an open area the timers become a compact list, because the area has
+  the attention and the names need the room. Stopping a timer makes the rest larger only after the pointer has left
+  the list, so the next row's controls never slide under a hand about to click again.
+- **Fewer things in a row.** Pause, Resume and Stop are glyphs with spoken names, not words. "since 9:14" is gone;
+  "Paused" stays under dimmed digits. A timer without a note shows a pencil beside its name on hover or focus and
+  nothing before that; on touch a note is added in the timer's editor.
+- **The start field rests as one quiet line** ("+ New timer") and becomes a field, with its Start button, when you
+  go to it. It is as wide as a name, not as wide as the window.
+- **"Start again" is offered only while nothing is running.** With a timer on screen, recent jobs are in the start
+  field's list.
+- **Notices are marks, not lines.** A backup that is due is a "Back up" control at the foot of the timers that
+  downloads one in a click, and a red dot on Settings while the timers are covered. There is no "Later": it stays until a backup is made. A new
+  version is an icon on the rail.
+- **An invoice being built or read takes the whole window** at every width (D20 allowed it beside the timers from
+  80rem). A page and its outline need the room; the Timers icon shows how many timers are going (running or paused) behind it.
+
+Counted on the home screen at 1440px with four timers: about 90 things to read or press before (the proposal's
+count), about 40 now: 7 on the rail, 2 in the start field, 28 in the four rows, 2 at the foot.
+
+Where the two agents disagreed:
+- *Fill the window, or fit it?* The proposal divided the height equally among the timers (rows up to 220px); the
+  challenge wanted fixed steps and rows that never stretch, because rows that resize on every start and stop move
+  the Stop button. Taken: sizes follow the room continuously but rows keep their natural height at the top of the
+  pane, sizes are capped (one timer 8rem, several 6rem), and growing waits for the pointer to leave.
+- *Opening the rail out.* The challenge called it a second layout for little gain; the owner had asked for "some
+  intuitive way to see the text of each icon", and it also gives the name of the app a home. Taken, as one
+  remembered switch with no hover-to-expand.
+- *The start field.* The proposal moved it into a right-hand panel behind "+ New timer". Kept in place: typing a
+  name and pressing Enter is the fastest thing the app does, and a panel would add a step to it. It was made quiet
+  instead.
+
+Rejected: a single menu button in a corner (History two clicks away, the way back hidden); hover-to-expand on the
+rail (fires by accident); storing the divider as a ratio (the timers pane then changes width whenever the window
+does); a rail on phones (an eighth of the width).
+
+**Found on the way.** A project name confirmed with Enter and followed at once by Escape was dropped if the
+project before it was still being saved. Names confirmed during a save now wait in a queue and are added even if
+the field has been closed. An existing end-to-end test caught it.
+
+**Independent review of D24 as built.** An Opus 5.5 agent that had not written it checked the result against the
+owner's words, screenshot by screenshot, and reviewed the code. It found nine defects, seven of them fixed before
+the commit, and eight points of design, six acted on. The list is in `test-results.md`. Two of its design points
+were declined: centring a short list of timers in the window (the rows would move every time a timer is started or
+stopped), and making Stop as prominent as Pause (stopping is the rarer and weightier act).
+
+Not done, and said plainly: with one timer in a wide window the digits stop at 128px, because the name sits beside
+them and would be cut if they grew; a layout with the name above very large digits was not built. The rail's hover
+names cannot be dismissed with Escape. None of this was tried on a real phone or with a screen reader.

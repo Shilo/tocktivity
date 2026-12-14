@@ -57,8 +57,13 @@ Stated plainly so nobody discovers them the hard way.
 
 - The window itself does not scroll; each pane does. On a phone browser this means the address bar does not slide
   away as you scroll a list. Installed as an app there is no address bar, so nothing is lost there.
-- In a narrow window an area covers the timer board. Pausing or resuming everything is then two clicks
-  ("‹ Timers", then the button), not one.
+- In a narrow window an area covers the timers. Pausing or resuming everything is then two clicks (Timers, then
+  the button), not one.
+- On a touch screen a timer's note is added in its editor (tap the timer's name), or straight after starting it.
+  The pencil beside the name needs a pointer that can hover, or the keyboard.
+- With twelve or more timers each one is a single line and its note is not shown; it is in the timer's editor.
+- The backup reminder has no "Later". It is a dot and a small control, and it stays until a backup is made.
+- The divider's position is remembered on this device only, like the theme.
 - An installed app opens with the dark page colour before its first paint, whatever the theme. A person who uses
   the light theme sees a dark flash for a moment at launch.
 - The layout relies on CSS container queries, which all supported browsers have (see Browsers).

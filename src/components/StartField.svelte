@@ -99,7 +99,7 @@
   {onfocusout}
 >
   <div class="box" data-open={shown}>
-    <span class="lead"><Icon name="play" size={18} /></span>
+    <span class="lead"><Icon name="plus" size={18} /></span>
     <input
       bind:this={input}
       bind:value={query}
@@ -114,13 +114,13 @@
       aria-controls="start-list"
       aria-autocomplete="list"
       aria-activedescendant={shown ? `start-opt-${active}` : undefined}
-      placeholder={hasClients ? 'Client or project' : 'Type a client’s name'}
+      placeholder={hasClients ? 'New timer' : 'Type a client’s name'}
       {oninput}
       onkeydown={onkey}
       onfocus={() => (open = true)}
       onclick={() => (open = true)}
     />
-    <button type="submit" class="btn primary" disabled={busy} aria-busy={busy}>Start</button>
+    <button type="submit" class="btn primary" data-idle={!query.trim() || undefined} disabled={busy} aria-busy={busy}>Start</button>
   </div>
 
   {#if shown}
@@ -160,20 +160,27 @@
     display: flex;
     align-items: center;
     gap: var(--s2);
-    height: 3.25rem;
-    padding: 0 0.4375rem 0 var(--s4);
-    border: 1px solid var(--edge);
+    height: 2.75rem;
+    padding: 0 0.3125rem 0 var(--s3);
+    border: 1px solid transparent;
     border-radius: var(--r-md);
-    background: var(--surface);
-    transition: border-color var(--dur) var(--ease);
+    background: var(--sunk);
+    transition:
+      border-color var(--dur) var(--ease),
+      background-color var(--dur) var(--ease);
   }
+  /* At rest the field is one quiet line. It becomes a field, with its button, when you go to it. */
   .box:hover {
-    border-color: var(--ink-2);
+    border-color: var(--edge);
   }
   .box:focus-within {
     border-color: var(--accent);
+    background: var(--surface);
     outline: 2px solid var(--accent);
     outline-offset: -1px;
+  }
+  .box:not(:focus-within) .btn[data-idle] {
+    display: none;
   }
   .lead {
     display: flex;
@@ -186,7 +193,7 @@
     padding: 0 var(--s1);
     border: 0;
     background: none;
-    font-size: var(--t-lg);
+    font-size: var(--t-md);
   }
   input::placeholder {
     color: var(--ink-3);
@@ -196,9 +203,8 @@
     outline: none;
   }
   .box .btn {
-    min-height: 2.375rem;
-    padding-inline: 1.125rem;
-    font-size: var(--t-md);
+    min-height: 2.125rem;
+    padding-inline: 1rem;
   }
 
   .pop {

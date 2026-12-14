@@ -33,7 +33,7 @@
   }
   /* As wide as the pane allows, but no wider than lets the whole sheet stand in the window. */
   .fit {
-    width: min(100%, clamp(22rem, calc((100dvh - 13.5rem) / var(--ratio)), 40rem));
+    width: min(100%, clamp(22rem, calc((100dvh - 11rem) / var(--ratio)), 40rem));
     margin-inline: auto;
   }
   .fit:empty {

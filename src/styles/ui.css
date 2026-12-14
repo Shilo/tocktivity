@@ -249,6 +249,12 @@
     padding-inline: var(--s4);
   }
 }
+/* Room at the end of the row for the control that closes the area. */
+@media (min-width: 40rem) {
+  .page > .toolrow {
+    padding-right: 3.5rem;
+  }
+}
 
 /* ---------- Ledger rows (History, Invoices, Clients) ---------- */
 .ledger {
@@ -450,13 +456,18 @@ dialog.modal[open] {
     animation-name: sheet-in;
   }
 }
-/* Beside the board, confirmations appear over the board: they come from Stop and Undo. */
+/* Beside an area, confirmations appear over the timers: they come from Stop and Undo. */
 .app[data-layer='side'] ~ .toasts {
-  left: calc(var(--board) / 2);
+  left: calc(var(--rail) + var(--board) / 2);
   width: min(var(--board) - 2 * var(--s4), 30rem);
 }
 .app:not([data-layer='side']) ~ .toasts {
   bottom: calc(3.5rem + env(safe-area-inset-bottom));
+}
+@media (max-width: 39.99rem) {
+  .app ~ .toasts {
+    bottom: calc(7rem + env(safe-area-inset-bottom));
+  }
 }
 @keyframes sheet-in {
   from {
@@ -717,6 +728,3 @@ dialog.modal[open] {
 }
 
 /* A problem repeated at the top of a sheet, because the page behind it cannot be read. */
-.sheet-alert {
-  margin-bottom: var(--s4);
-}

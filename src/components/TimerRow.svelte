@@ -7,7 +7,6 @@
     description: string;
     elapsed: number;
     running: boolean;
-    startedAt: number;
     /** An open stretch longer than ten hours. */
     longRun: boolean;
     busy: boolean;
@@ -17,7 +16,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import Icon from './Icon.svelte';
-  import { clockParts, spoken, timeOfDay } from '$lib/ui/format';
+  import { clockParts, spoken } from '$lib/ui/format';
 
   interface Props {
     timer: TimerView;
@@ -76,6 +75,7 @@
 
 <li class="lane" data-state={timer.running ? 'running' : 'paused'} data-long={timer.longRun || undefined} aria-busy={timer.busy}>
   <div class="who">
+    <div class="title">
     <h3>
       <button type="button" class="name" onclick={onopen} title="Edit this timer">
         <span class="float" data-c={timer.color}></span>
@@ -84,6 +84,13 @@
         >
       </button>
     </h3>
+    {#if !timer.description && !editing && !timer.longRun}
+      <button bind:this={noteButton} type="button" class="add" onclick={startEdit} aria-label="Add a note to {label}" title="Add a note">
+        <Icon name="pencil" size={14} />
+      </button>
+    {/if}
+    </div>
+    {#if timer.longRun || editing || timer.description}
     <div class="sub">
       {#if timer.longRun && !editing}
         <p class="hint-line">
@@ -106,36 +113,31 @@
         <button bind:this={noteButton} type="button" class="note" onclick={startEdit} aria-label="Edit note for {label}: {timer.description}">
           <span>{timer.description}</span>
         </button>
-      {:else}
-        <button bind:this={noteButton} type="button" class="note add" onclick={startEdit} aria-label="Add a note to {label}">
-          <Icon name="pencil" size={14} /><span>Add a note</span>
-        </button>
       {/if}
     </div>
+    {/if}
   </div>
 
   <div class="time">
     <span class="dur digits" aria-hidden="true"
       ><span class="hm">{parts.hm}</span>{#if showSeconds}<span class="ss">:{parts.ss}</span>{/if}</span
     >
-    <span class="state">
-      {#if timer.running}since {timeOfDay(timer.startedAt)}{:else}Paused{/if}
-    </span>
+    {#if !timer.running}<span class="state">Paused</span>{/if}
     <span class="vh">{timer.running ? 'Running' : 'Paused'}, {spoken(timer.elapsed)}</span>
   </div>
 
   <div class="controls">
     {#if timer.running}
       <button type="button" class="btn" onclick={onpause} disabled={timer.busy} aria-label="Pause {label}" title="Pause">
-        <Icon name="pause" size={16} /><span class="lbl">Pause</span>
+        <Icon name="pause" size={16} />
       </button>
     {:else}
       <button type="button" class="btn" onclick={onresume} disabled={timer.busy} aria-label="Resume {label}" title="Resume">
-        <Icon name="play" size={16} /><span class="lbl">Resume</span>
+        <Icon name="play" size={16} />
       </button>
     {/if}
     <button type="button" class="btn quiet" onclick={onstop} disabled={timer.busy} aria-label="Stop {label}" title="Stop and save">
-      <Icon name="stop" size={16} /><span class="lbl">Stop</span>
+      <Icon name="stop" size={16} />
     </button>
   </div>
 </li>

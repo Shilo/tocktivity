@@ -6,15 +6,17 @@
   client (or the project under a client) on the spot.
 - Any number of timers run at the same time, including several for one client or project. Starting one never stops
   another. Each row has its own Pause, Resume and Stop.
-- Up to four "start again" buttons for the pairings used most recently that have no timer going.
+- While nothing is running, up to four "start again" rows for the jobs used most recently. Once a timer is on
+  screen they step aside; recent jobs are then in the start field's list.
 - A note per timer, typed straight after starting and editable at any time.
-- Pause all and Resume all, pinned to the foot of the board with today's total. They appear when two or more
+- Pause all and Resume all, at the foot of the timers with today's total. They appear when two or more
   timers would be affected and count them when only some are ("Pause 2", "Resume 2"). There is deliberately no
   Stop all.
-- The timer board is always there: beside History, Invoices or Clients in a wide window, and one click back
-  ("‹ Timers" with the count) in a narrow one.
-- The list tightens as it grows: one timer is shown large, nine or more as one-line rows. In a narrow board every
-  timer is a compact row, down to a 320 px window.
+- The app opens on the timers alone. History, Invoices, Clients and Settings open when you click them: beside the
+  timers in a wide window, with a divider you can drag (or move with the arrow keys), and over them in a narrow
+  one. The Timers icon, the open area's icon, the × on the area or Escape gives the window back to the timers.
+- The timers are sized to the window: one timer is shown very large, four are large, and thirteen still fit a
+  laptop window without scrolling, one line each. Beside an open area they become a compact list.
 - Elapsed time is derived from saved start, pause and resume timestamps. A reload, a sleeping laptop, a background
   tab or a browser restart changes nothing. The tab title shows the running time or the number of running timers.
 - Undo for eight seconds after Stop. A hint appears on a timer that has run for more than ten hours, with "Stop at a
@@ -72,18 +74,21 @@
 
 - Stored in the browser's IndexedDB with strict durability; a change is shown as done only after it is saved.
 - One-file backup (JSON) and restore with a preview that names what would be lost, and an automatic safety copy.
-- A reminder after a week of changes without a backup: one line on the timer board and a dot on the gear.
-- Settings is a short sheet: the backup, your name and the lines under it as they print on invoices, and the
+- A reminder after a week of changes without a backup: a "Back up" control at the foot of the timers that
+  downloads one in a click, and a dot on Settings while the timers are covered. It stays until a backup is made.
+- Settings is a short page: the backup, your name and the lines under it as they print on invoices, and the
   theme. Payment details, a tax number, invoice defaults and the rest are behind labelled rows that show their
   current value. There are no Save buttons; a field is saved when you leave it.
 - Works offline after the first visit and can be installed as an app. A new version waits for you to reload.
 
 ## Look and feel
 
-- An application frame, not a page: one slim strip, the timer board, and the current area beside it. Panes
-  scroll; the window does not. No page titles, and very little explanatory text.
+- An application frame, not a page: a rail of icons, the timers, and at most one other area. Each icon shows its
+  name on hover and keyboard focus, and the rail opens out to show all the names. Panes scroll; the window does
+  not. No page titles, and very little explanatory text.
 - Light and dark themes following the system, with an override. Invoices are always light.
-- Usable from 320 px phones to wide screens, with the same strip at every size.
+- Usable from 320 px phones to wide screens. In a narrow window the rail lies along the bottom with its names
+  printed.
 - Keyboard: Tab order follows the page, `N` focuses the start field, the start field is a standard combobox,
   dialogs trap and return focus. Durations are announced in words to screen readers.
 

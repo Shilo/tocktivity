@@ -56,7 +56,8 @@ Made on a branch, as the owner asked, and not merged. Oldest first.
 | `0dfcd90` | test: follow the new shell, Settings sheet and in-place editing; docs: record the second-round decisions | Updated end-to-end tests; decisions D20–D22. |
 | `3b2c587` | fix: close the autosave gaps a second review found, and load the timer editor after first paint | Fixes from the second review; a Clients test; smaller first load. |
 | `9cdcbb5` | docs: record the de-forming decision, update features and the document guide | Decision D23, features, the guide. |
-| (last) | docs: update the design record, test results and screenshots for the second round | `DESIGN.md`, `test-results.md`, final screenshots, this section. |
+| `5257624` | docs: update the design record, test results and screenshots for the second round | `DESIGN.md`, `test-results.md`, screenshots, this section. |
+| (next) | feat: timers alone — an icon rail, areas on request with a draggable divider, Settings as a page | The frame the owner asked for after rejecting D20: decision D24, the proposal and the challenge, the rule that sizes the timers, three new end-to-end tests, the fixes from a third independent review, new screenshots and results. One commit, because the frame, the rows and the tests that follow them do not work apart. |
 
 **Not checked one by one.** The three screen commits (`8aeae7f`, `5b97b95`, `786355f`) and the test commit after them
 were cut out of one working tree in which three people had worked at once. The tree as a whole passed the type
