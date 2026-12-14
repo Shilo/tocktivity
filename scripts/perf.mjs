@@ -75,12 +75,12 @@ try {
     await page.getByLabel('Period').waitFor({ timeout: 180_000 });
     await page.waitForTimeout(1000);
     // Opening History: the default view is this month, read through the date index.
-    await page.getByRole('navigation').first().getByRole('link', { name: 'Timers' }).click();
-    await page.getByRole('search').waitFor();
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Clients' }).click();
+    await page.getByRole('region', { name: 'Clients', exact: true }).waitFor();
     const open = await page.evaluate(async () => {
       const t0 = performance.now();
       document.querySelector('nav a[href$="#/history"]').click();
-      while (!/tracked in/.test(document.querySelector('.summary')?.textContent ?? '')) {
+      while (!/\d\s+entr/.test(document.querySelector('.sum')?.textContent ?? '')) {
         if (performance.now() - t0 > 20_000) return -1;
         await new Promise((r) => requestAnimationFrame(r));
       }
@@ -105,23 +105,26 @@ try {
       );
     const allTime = await time(
       () => {
-        const s = document.getElementById('h-range');
+        const s = document.querySelector('select[aria-label="Period"]');
         s.value = 'all';
         s.dispatchEvent(new Event('change', { bubbles: true }));
       },
-      () => /tracked in\s+10,?000\s+entries/.test(document.querySelector('.summary')?.textContent ?? ''),
+      () => /10,?000\s+entries/.test(document.querySelector('.sum')?.textContent ?? ''),
     );
     const search = await time(
       () => {
-        const i = document.getElementById('h-text');
+        const i = document.querySelector('input[aria-label="Search notes"]');
         i.value = 'item 7';
         i.dispatchEvent(new Event('input', { bubbles: true }));
       },
-      () => /tracked in\s+(?!10,?000)[\d,]+\s+entr/.test(document.querySelector('.summary')?.textContent ?? ''),
+      () => /(?:^|[^\d,])(?!10,?000\b)[\d,]+\s+entr/.test(document.querySelector('.sum')?.textContent ?? ''),
     );
+    // "Total by" lives in the More menu: open it first, so only the regrouping is timed.
+    await page.getByRole('region', { name: 'History', exact: true }).getByRole('button', { name: 'More', exact: true }).click();
+    await page.getByRole('menuitemradio', { name: 'Month' }).waitFor();
     const byWeek = await time(
-      () => [...document.querySelectorAll('.seg button')].find((b) => b.textContent.trim() === 'Month').click(),
-      () => document.querySelector('.seg button[aria-pressed="true"]')?.textContent.trim() === 'Month',
+      () => [...document.querySelectorAll('[role="menuitemradio"]')].find((b) => b.textContent.trim() === 'Month').click(),
+      () => /^[A-Z][a-z]+ \d{4}$/.test(document.querySelector('.group h2')?.textContent.trim() ?? ''),
     );
     report.budgets.history10k = {
       budgetMs: 200,
@@ -140,8 +143,8 @@ try {
     await page.goto(`${base}/?db=perf-10000-0#/invoices/new`, { waitUntil: 'networkidle' });
     await page.getByLabel('Time from').selectOption('custom');
     const day = (offset) => new Date(Date.now() - offset * 86_400_000).toLocaleDateString('en-CA');
-    await page.locator('#ib-from').fill(day(152));
-    await page.locator('#ib-to').fill(day(1));
+    await page.getByLabel('From', { exact: true }).fill(day(152));
+    await page.getByLabel('To', { exact: true }).fill(day(1));
     await page.getByLabel('Lines on the invoice').selectOption('entry');
     await page.getByRole('button', { name: 'Create draft' }).click();
     await page.getByRole('button', { name: 'Download draft PDF' }).waitFor();

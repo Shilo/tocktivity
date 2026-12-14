@@ -25,7 +25,7 @@ test('History totals add up, filters narrow the list, and CSV export matches', a
   await expect(historyRow(page, 'Kestrel Films')).toContainText('Storyboard');
 
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'More' }).click();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Export CSV' }).click();
   const csv = (await readFile(await (await download).path())).toString('utf8');
   const rows = csv.trim().split(/\r\n/);

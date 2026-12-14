@@ -140,7 +140,10 @@
         end0: s.end,
       }));
       const only = e.segments.length === 1 ? e.segments[0]! : null;
-      full = !(only && (only.end === null || toLocalDate(only.end) === toLocalDate(only.start)));
+      // The short form holds one stretch within one day. On the night the clocks go back, an end can read
+      // earlier than its start on the same date; that entry keeps the full form so its end is never moved a day.
+      const sameDay = only !== null && only.end !== null && toLocalDate(only.end) === toLocalDate(only.start) && toLocalInput(only.end) >= toLocalInput(only.start);
+      full = !(only && (only.end === null || sameDay));
       const first = toLocalInput(e.segments[0]!.start);
       date = first.slice(0, 10);
       startTime = first.slice(11);

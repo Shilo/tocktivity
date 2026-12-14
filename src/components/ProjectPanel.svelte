@@ -3,6 +3,7 @@
     A project, opened from its row: its name and, only when it differs from the client's, its own rate.
     Each field is kept as soon as you leave it. New projects are added in the list, not here.
   */
+  import { onDestroy } from 'svelte';
   import Dialog from './Dialog.svelte';
   import Icon from './Icon.svelte';
   import { perHour, rateHint } from './ClientPanel.svelte';
@@ -90,8 +91,13 @@
       problem = describe(res.error);
       return false;
     }
-    base = res.value;
-    if (fields.rate !== undefined) rateChanged(res.value, p.rate);
+    // A field nobody typed in follows the stored record, so another tab's change is never written back over.
+    const v = res.value;
+    base = v;
+    if (name.trim() === p.name) name = v.name;
+    const typed = rateText.trim() ? parseMoneyInput(rateText, digits) : null;
+    if (!rateError && typed === p.rate) rateText = v.rate === null ? '' : decimalString(v.rate, digits);
+    if (fields.rate !== undefined) rateChanged(v, p.rate);
     return !nameError && !rateError;
   }
 
@@ -103,7 +109,8 @@
       action: () => {
         void (async () => {
           const now = app.projects.find((x) => x.id === after.id);
-          if (!now) return;
+          // Undo takes back this change only: if the rate has been changed again since, it is left alone.
+          if (!now || now.rate !== after.rate) return;
           const back = await patch(now, { rate: before });
           if (!back.ok) toast(describe(back.error));
         })();
@@ -113,9 +120,28 @@
 
   async function close(): Promise<void> {
     const ok = await commit();
-    if (!ok && problem && base) toast(`${base.name} did not save. ${problem}`);
+    if (base) {
+      if (!ok && problem) toast(`${base.name} did not save. ${problem}`);
+      else if (nameError) toast(`A project needs a name, so it is still ${base.name}.`);
+      else if (rateError) toast(`“${rateText.trim()}” is not an amount, so ${base.name}’s rate was not changed.`);
+    }
     onclose();
   }
+
+  // Leaving by Back, another area or closing the tab keeps what was typed, as closing the panel does.
+  function flush(): void {
+    if (target !== null && base) void commit();
+  }
+  function onhide(): void {
+    if (document.visibilityState === 'hidden') flush();
+  }
+  document.addEventListener('visibilitychange', onhide);
+  window.addEventListener('pagehide', flush);
+  onDestroy(() => {
+    document.removeEventListener('visibilitychange', onhide);
+    window.removeEventListener('pagehide', flush);
+    flush();
+  });
 
   async function setArchived(archived: boolean): Promise<void> {
     if (!base || busy) return;

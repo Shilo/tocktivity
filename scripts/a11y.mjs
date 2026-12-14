@@ -168,7 +168,7 @@ try {
     stops: stops.length,
     first: stops.slice(0, 4).map((s) => s.name),
     withoutFocusRing: stops.filter((s) => !s.ring).map((s) => s.name),
-    reachesPauseAll: stops.some((s) => s.name === 'Pause all'),
+    reachesPauseAll: stops.some((s) => /^(Pause|Resume) (all|\d+)$/.test(s.name)),
   };
   await context.close();
 } finally {

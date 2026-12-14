@@ -128,9 +128,14 @@
     document.querySelector<HTMLElement>(`[data-add-for="${CSS.escape(was)}"]`)?.focus();
   }
   /** Enter keeps the field open for the next project; leaving it adds what was typed and closes it. */
+  let enterWaiting = false;
   async function addProject(clientId: Id, keepOpen: boolean): Promise<void> {
     const name = projectDraft.trim();
-    if (saving) return;
+    if (saving) {
+      // Enter pressed for the next project while the last one is still being saved: it is added right after.
+      enterWaiting = keepOpen;
+      return;
+    }
     if (!name) return closeProjectAdder(keepOpen);
     saving = true;
     try {
@@ -142,10 +147,17 @@
       await refresh();
       announce(`Added ${res.value.name}.`);
       if (addingFor !== clientId) return;
-      if (keepOpen) projectDraft = projectProblem = '';
-      else void closeProjectAdder(false);
+      if (keepOpen) {
+        // Keep whatever was typed for the next project while this one was being saved.
+        if (projectDraft.trim() === name) projectDraft = '';
+        projectProblem = '';
+      } else void closeProjectAdder(false);
     } finally {
       saving = false;
+      if (enterWaiting) {
+        enterWaiting = false;
+        if (addingFor === clientId && projectDraft.trim()) void addProject(clientId, true);
+      }
     }
   }
 </script>

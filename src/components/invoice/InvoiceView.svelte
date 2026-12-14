@@ -18,7 +18,7 @@
   import { go } from '$lib/ui/router.svelte';
   import { toast } from '$lib/ui/toasts.svelte';
   import { addDays, daysBetween, toLocalDate } from '$lib/domain/dates';
-  import { clientParty, displayStatus, formatInvoiceNumber, nextInvoiceSequence, toInvoiceDocument } from '$lib/domain/invoice';
+  import { clientParty, displayStatus, toInvoiceDocument } from '$lib/domain/invoice';
   import { currencyDigits, decimalString, formatHours, formatMoney, parseMoneyInput } from '$lib/domain/money';
   import type { ChargeInput, DraftPatch, Grouping, Invoice, Paper, Result, Tax, TimeLine, VoidMode } from '$lib/domain/types';
 
@@ -194,15 +194,23 @@
   async function removeCharge(key: string): Promise<void> {
     if (await patch((inv) => ({ charges: chargesOf(inv).filter((x) => x.key !== key) }))) await backTo('Add a charge');
   }
+  let addingCharge = false;
   async function addCharge(): Promise<void> {
+    // Enter twice, or Enter and then the button, must not add the charge twice.
+    if (addingCharge) return;
     const text = chargeText.trim();
     const amount = parseMoneyInput(chargeAmount, digits);
     if (!text || amount === null) {
       adderProblem = 'A charge needs a description and an amount.';
       return;
     }
-    adderProblem = (await edit((inv) => ({ charges: [...chargesOf(inv), { description: text, amount }] }))) ?? '';
-    if (!adderProblem) await close(true);
+    addingCharge = true;
+    try {
+      adderProblem = (await edit((inv) => ({ charges: [...chargesOf(inv), { description: text, amount }] }))) ?? '';
+      if (!adderProblem) await close(true);
+    } finally {
+      addingCharge = false;
+    }
   }
 
   // ------------------------------------------------------------ the closed "+" parts
@@ -239,7 +247,12 @@
   }
 
   function saveDiscount(kind: 'percent' | 'fixed', text: string): Promise<string | null> | string {
-    if (text.trim() === '') return edit({ discount: null });
+    if (text.trim() === '')
+      return edit({ discount: null }).then((refused) => {
+        // The row goes with the discount; put focus on its "+" instead of the page.
+        if (!refused) void backTo('Add a discount');
+        return refused;
+      });
     if (kind === 'percent') {
       const bps = parsePercent(text);
       if (bps === null) return 'Enter a percentage from 0 to 100.';
@@ -365,8 +378,8 @@
     confirmRev = invoice.rev;
     issueProblem = '';
     try {
-      const highest = (await repo().listInvoices()).reduce((m, i) => Math.max(m, i.sequence ?? 0), 0);
-      nextNumber = formatInvoiceNumber(settings.invoicePrefix, nextInvoiceSequence(settings.nextSequence, highest), settings.invoicePadding);
+      // Asked of the data layer, which also counts numbers issued before a restore.
+      nextNumber = await repo().nextInvoiceNumber();
     } catch {
       nextNumber = '';
     }
@@ -404,8 +417,19 @@
     askPaidOn = false;
     const refused = await act((inv) => repo().markPaid(inv.id, inv.rev, on));
     if (!refused && invoice) toast(`${invoice.number} paid.`, { actionLabel: 'Undo', action: () => void markUnpaid() });
+    await holdFocus();
   }
-  const markUnpaid = (): Promise<string | null> => act((inv) => repo().unmarkPaid(inv.id, inv.rev));
+  async function markUnpaid(): Promise<string | null> {
+    const refused = await act((inv) => repo().unmarkPaid(inv.id, inv.rev));
+    await holdFocus();
+    return refused;
+  }
+  /** The button that was pressed is replaced when the status changes; focus goes to the tool row, not the page. */
+  async function holdFocus(): Promise<void> {
+    await tick();
+    if (document.activeElement && document.activeElement !== document.body) return;
+    document.querySelector<HTMLElement>('.toolrow .actions button:not([disabled])')?.focus();
+  }
 
   async function doVoid(): Promise<void> {
     if (!invoice) return;
@@ -413,6 +437,7 @@
     problem = '';
     const replacementDraftId = newId();
     const mode: VoidMode = voidMode === 'replace' ? { replacementDraftId } : voidMode;
+    await queue;
     const res = await repo().voidInvoice(invoice.id, invoice.rev, mode);
     working = false;
     confirmVoid = false;
@@ -429,6 +454,8 @@
   async function removeDraft(): Promise<void> {
     if (!invoice) return;
     confirmDelete = false;
+    // An edit still being written finishes first, so the draft is deleted at its latest revision.
+    await queue;
     const res = await repo().deleteDraft(invoice.id, invoice.rev);
     if (!res.ok) {
       problem = describe(res.error);
@@ -700,27 +727,32 @@
                       <span class="k"><InlineEdit value={t.label} label="Tax name" maxlength={40} size={10} onsave={saveTaxLabel} /></span>
                       <span class="fig"><InlineEdit value={percentText(t.bps)} label="Tax percent" inputmode="decimal" maxlength={8} size={6} onsave={saveTaxPct}>{percentText(t.bps)}%</InlineEdit></span>
                     {:else}
-                      <input
-                        class="input short name"
-                        type="text"
-                        placeholder="VAT"
-                        aria-label="Tax name"
-                        maxlength="40"
-                        bind:value={taxLabel}
-                        use:focus
-                        onchange={() => commitTax()}
-                        onkeydown={(e) => e.key === 'Escape' && close('Add tax')}
-                      />
-                      <input
-                        class="input num short"
-                        type="text"
-                        inputmode="decimal"
-                        placeholder="20"
-                        aria-label="Tax percent"
-                        bind:value={taxPct}
-                        onchange={() => commitTax()}
-                        onkeydown={(e) => e.key === 'Escape' && close('Add tax')}
-                      />
+                      <span
+                        class="pair"
+                        onfocusout={(e) => {
+                          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) void commitTax();
+                        }}
+                      >
+                        <input
+                          class="input short name"
+                          type="text"
+                          placeholder="VAT"
+                          aria-label="Tax name"
+                          maxlength="40"
+                          bind:value={taxLabel}
+                          use:focus
+                          onkeydown={(e) => (e.key === 'Escape' ? close('Add tax') : e.key === 'Enter' && commitTax(true))}
+                        />
+                        <input
+                          class="input num short"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="20"
+                          aria-label="Tax percent"
+                          bind:value={taxPct}
+                          onkeydown={(e) => (e.key === 'Escape' ? close('Add tax') : e.key === 'Enter' && commitTax(true))}
+                        />
+                      </span>
                       <span class="faint">%</span>
                     {/if}
                   </span>
@@ -1242,5 +1274,9 @@
       margin-inline: calc(-1 * var(--s4));
       padding-inline: var(--s4);
     }
+  }
+  /* The two fields of a new tax: one group for focus, no box of its own. */
+  .pair {
+    display: contents;
   }
 </style>

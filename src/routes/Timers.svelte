@@ -1,7 +1,6 @@
 <script lang="ts">
   import TimerBoard, { type RecentChip } from '../components/TimerBoard.svelte';
   import type { TimerView } from '../components/TimerRow.svelte';
-  import EntryPanel from '../components/EntryPanel.svelte';
   import { app, clientOf, isLongRun, isRunning, pause, pauseAll, projectOf, resume, resumeAll, setNote, startFrom, stop, todaySeconds } from '$lib/state/app.svelte';
   import { clock } from '$lib/state/clock.svelte';
   import { backupDue, backupSaving, downloadBackup, restBackupReminder } from '$lib/state/backup.svelte';
@@ -12,6 +11,23 @@
   import type { Id } from '$lib/domain/types';
 
   let editing = $state<Id | null>(null);
+
+  /*
+    The timer editor is not needed to show or run timers, so it is not part of the first load. It is fetched
+    when the browser is idle and stays mounted from then on, so opening and closing it behaves as before.
+  */
+  type PanelModule = typeof import('../components/EntryPanel.svelte');
+  let Panel = $state.raw<PanelModule['default'] | null>(null);
+  const loadPanel = (): Promise<void> =>
+    import('../components/EntryPanel.svelte').then(
+      (m) => void (Panel = m.default),
+      () => undefined, // offline before the first full load: opening a timer tries again
+    );
+  if ('requestIdleCallback' in window) requestIdleCallback(() => void loadPanel(), { timeout: 3000 });
+  else setTimeout(() => void loadPanel(), 1500);
+  $effect(() => {
+    if (editing && !Panel) void loadPanel();
+  });
   let board = $state<{ focusStart: () => void }>();
 
   const timers = $derived<TimerView[]>(
@@ -90,4 +106,4 @@
   onbackuplater={restBackupReminder}
 />
 
-<EntryPanel target={editing} onclose={() => (editing = null)} />
+{#if Panel}<Panel target={editing} onclose={() => (editing = null)} />{/if}

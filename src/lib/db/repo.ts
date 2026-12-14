@@ -1379,6 +1379,17 @@ export async function openRepo(opts: RepoOptions = {}) {
     return (await db.get('meta', 'settings')) as Settings;
   }
 
+  /**
+   * The number the next issued invoice will get, by the rule issueInvoice applies: the higher of the
+   * chosen next number and one past the highest ever issued, which a restore never lowers.
+   */
+  async function nextInvoiceNumber(): Promise<string> {
+    const tx = db.transaction('meta', 'readonly');
+    const [settings, highest] = await Promise.all([tx.store.get('settings'), tx.store.get('highestSequence')]);
+    const s = settings as Settings;
+    return formatInvoiceNumber(s.invoicePrefix, nextInvoiceSequence(s.nextSequence, (highest as number) ?? 0), s.invoicePadding);
+  }
+
   /** Most recently started distinct client + project pairs, skipping archived clients and projects. */
   async function recentPairings(limit: number): Promise<Pairing[]> {
     const tx = db.transaction(['entries', 'clients', 'projects'], 'readonly');
@@ -1639,6 +1650,7 @@ export async function openRepo(opts: RepoOptions = {}) {
     listInvoices,
     getInvoice,
     getSettings,
+    nextInvoiceNumber,
     recentPairings,
     backupStatus,
     // backup

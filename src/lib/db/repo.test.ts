@@ -729,6 +729,22 @@ describe('invoices', () => {
     expect(val(await repo.issueInvoice('d', 999))).toEqual(issued); // idempotent on an issued invoice
   });
 
+  test('the number shown before issuing is the number the invoice gets', async () => {
+    const { repo } = await fresh();
+    await seed(repo);
+    expect(await repo.nextInvoiceNumber()).toBe('INV-0001');
+    const e = await manual(repo, {});
+    const d = val(await repo.createDraft({ id: 'd', clientId: 'c1', entryIds: [e.id], grouping: 'task' }));
+    expect(val(await repo.issueInvoice('d', d.rev)).number).toBe('INV-0001');
+    expect(await repo.nextInvoiceNumber()).toBe('INV-0002');
+    val(await repo.setNextSequence(7));
+    const shown = await repo.nextInvoiceNumber();
+    expect(shown).toBe('INV-0007');
+    const e2 = await manual(repo, {});
+    const d2 = val(await repo.createDraft({ id: 'd2', clientId: 'c1', entryIds: [e2.id], grouping: 'task' }));
+    expect(val(await repo.issueInvoice('d2', d2.rev)).number).toBe(shown);
+  });
+
   test('issue_twice_concurrently_consumes_one_number', async () => {
     const { repo: a, name } = await fresh();
     await seed(a);

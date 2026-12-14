@@ -85,11 +85,11 @@ test('paid, unpaid, then void: the number is kept and the time can be invoiced a
   await tools.getByRole('button', { name: 'Mark paid' }).click();
   await page.getByRole('menuitem', { name: 'Paid today' }).click();
   await expect(tools.locator('.status')).toHaveText(/^Paid \w+ \d+/);
-  await tools.getByRole('button', { name: 'More' }).click();
+  await tools.getByRole('button', { name: 'More', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Mark unpaid' }).click();
   await expect(tools.getByRole('button', { name: 'Mark paid' })).toBeVisible();
 
-  await tools.getByRole('button', { name: 'More' }).click();
+  await tools.getByRole('button', { name: 'More', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Void…' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel(/Bill it again later/).check();

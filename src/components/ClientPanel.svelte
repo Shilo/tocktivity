@@ -38,7 +38,8 @@
       action: () => {
         void (async () => {
           const now = app.clients.find((x) => x.id === after.id);
-          if (!now) return;
+          // Undo takes back this change only: if the rate has been changed again since, it is left alone.
+          if (!now || now.rate !== after.rate) return;
           const back = await patchClient(now, { rate: before });
           if (!back.ok) toast(describe(back.error));
         })();
@@ -55,6 +56,7 @@
   */
   import Dialog from './Dialog.svelte';
   import Icon from './Icon.svelte';
+  import { onDestroy } from 'svelte';
   import { PALETTE_SIZE } from '$lib/state/app.svelte';
 
   interface Props {
@@ -151,17 +153,53 @@
       problem = describe(res.error);
       return false;
     }
-    base = res.value;
+    adopt(res.value, c);
     if ('rate' in patch) rateChanged(res.value, c.rate);
     return !nameError && !rateError;
+  }
+
+  /**
+   * Takes the stored record as the new starting point. A field nobody typed in follows it, so a change made in
+   * another tab is shown here and is never written back over by this panel's older text.
+   */
+  function adopt(v: Client, old: Client): void {
+    base = v;
+    if (name.trim() === old.name) name = v.name;
+    if (color === old.color) color = v.color;
+    if (contactName.trim() === old.contactName) contactName = v.contactName;
+    if (email.trim() === old.email) email = v.email;
+    if (address.trim() === old.address) address = v.address;
+    if (notes.trim() === old.notes) notes = v.notes;
+    const typed = rateText.trim() ? parseMoneyInput(rateText, digits) : null;
+    if (!rateError && typed === old.rate) rateText = v.rate === null ? '' : decimalString(v.rate, digits);
   }
 
   /** Keeps what is valid and closes. A write the browser refused is said in a toast, since the panel is going. */
   async function close(): Promise<void> {
     const ok = await commit();
-    if (!ok && problem && base) toast(`${base.name} did not save. ${problem}`);
+    if (base) {
+      // Nothing typed is dropped without a word: say what could not be kept, since the panel is going.
+      if (!ok && problem) toast(`${base.name} did not save. ${problem}`);
+      else if (nameError) toast(`A client needs a name, so it is still ${base.name}.`);
+      else if (rateError) toast(`“${rateText.trim()}” is not an amount, so ${base.name}’s rate was not changed.`);
+    }
     onclose();
   }
+
+  // Leaving by Back, another area or closing the tab keeps what was typed, as closing the panel does.
+  function flush(): void {
+    if (target !== null && base) void commit();
+  }
+  function onhide(): void {
+    if (document.visibilityState === 'hidden') flush();
+  }
+  document.addEventListener('visibilitychange', onhide);
+  window.addEventListener('pagehide', flush);
+  onDestroy(() => {
+    document.removeEventListener('visibilitychange', onhide);
+    window.removeEventListener('pagehide', flush);
+    flush();
+  });
 
   async function setArchived(archived: boolean): Promise<void> {
     if (!base || busy) return;
