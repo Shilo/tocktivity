@@ -363,3 +363,50 @@ leaving. Invoice options are also offered on the draft itself, where their effec
   floating layers carry a hairline as well as a shadow, the backdrop dims, text is a step less bright, and the one
   filled button uses a new `--fill` that is strong without being a white slab (11.4:1 for its label). Light values
   did not change. The installed app's title bar and launch colour are now the dark page colour.
+
+## D23. Objects first, forms last — Decided
+
+One grammar for every screen, from the de-forming brainstorm (`docs/design/app-feel/brainstorm-deform.md`):
+
+- **A tool row instead of a page head.** Each area starts with one row of its few actions and filters; rare ones
+  live in a "⋯" menu. Filters are selects that read as text. A filter that is narrowing the list always stays
+  visible, so nobody wonders where their entries went.
+- **A figure or a name is changed where it stands.** Click it, type, Enter; Escape puts it back. Used for a
+  client's rate, a project's name and rate, and the hours and wording of an invoice line.
+- **Optional parts are closed adders**: "+ Project", "+ Charge", "+ Discount", "+ Tax", "+ Note". A draft with
+  no tax shows no tax controls at all.
+- **Hide defaults, never differences.** The entry editor shows who, the note and when; rate, billable and extra
+  stretches are behind "More" — unless the entry has a hand-set rate, is not billable, has several stretches or
+  ends on another day, in which case that fact is shown without opening anything.
+- **Invoice options are asked on the invoice.** Days to pay, tax, the note and how you get paid are set on the
+  draft, beside the page that shows their effect, each with "Use on new invoices". Issuing shows the number the
+  invoice will get and, if your name is missing, asks for it there. Nothing sends you away to Settings.
+- **The invoice page comes first**, on a tray so that in the dark theme the white page is not a jump from black.
+  An issued invoice is the page and three actions.
+- **Words are labels, not instructions.** Ledes, hints that explain an obvious control, and confirmations of what
+  the screen already shows were cut (about 90 of 109 pieces of explanatory text were cut or shortened). Warnings
+  that protect money or records stayed: overlapping time, time with no rate, what voiding does, a timer left
+  running overnight, and the two-step confirm on deletes that cannot be undone.
+- **Running timers appear once.** With the board on screen, History folds them into one line per day.
+
+Kept as forms on purpose: the start field; the Issue and Void dialogs (the two acts a client sees); Restore; the
+checklist of entries when building an invoice; native date, time and select controls; the editor for an entry
+with several stretches; Add time.
+
+Not done in this round, and why:
+- **One-click drafts from "Ready to invoice"** (the integrator's proposal). The builder still asks which time to
+  include. A draft made without that look could carry early-month work nobody meant to bill; this is the owner's
+  call.
+- **The "lifted row"** editor that would replace the side panel for entries (the de-forming brainstorm's largest
+  item, three or more days). The panel was slimmed instead.
+- **Undo for deleting an entry or a draft.** It needs a restore call in the data layer; the confirm stays.
+- **A keyboard layer** beyond N (1–9 for timers, H/I/C for areas) and **a pop-out mini window**.
+- **Changing the invoice number from the Issue dialog.** It is shown there; it is changed in Settings, under
+  Invoice defaults.
+
+**Independent review.** The shell and Settings were reviewed by an Opus agent that had not written them. It found
+one data-loss bug — leaving a Settings field that had not been typed in could write a stale value over the lines
+under the name — which was fixed by saving only fields that were typed in, with an end-to-end test. Its other
+findings (values lost on Escape or tab close, problems hidden behind the sheet, Back leaving the app after a
+cold-opened sheet, the N shortcut not focusing, a switch invisible in forced colours) were fixed in the same
+commit. The three screen reworks were reviewed the same way; see `test-results.md`.
