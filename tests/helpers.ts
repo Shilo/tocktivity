@@ -9,9 +9,26 @@ export async function openApp(page: Page, path = '/', db = `e2e-${Date.now()}-${
   return db;
 }
 
-/** In-app navigation keeps the `?db=` part of the address, as a person clicking the bar would. */
+/**
+ * In-app navigation keeps the `?db=` part of the address, as a person clicking the strip would.
+ * The timer board is always on screen in a wide window, so "Timers" is a link only while an area covers it.
+ */
 export async function goTo(page: Page, name: 'Timers' | 'History' | 'Invoices' | 'Clients'): Promise<void> {
-  await page.getByRole('navigation').first().getByRole('link', { name: new RegExp(`^${name}`) }).click();
+  if (name === 'Timers') {
+    const home = page.getByRole('banner').getByRole('link', { name: /^Timers/ });
+    if (await home.isVisible()) await home.click();
+    return;
+  }
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name }).click();
+  await expect(page.getByRole('region', { name, exact: true })).toBeVisible();
+}
+
+/** Opens Settings, which is a sheet over whatever is on screen. */
+export async function openSettings(page: Page) {
+  await page.getByRole('banner').getByRole('link', { name: /^Settings/ }).click();
+  const sheet = page.getByRole('dialog', { name: 'Settings' });
+  await expect(sheet).toBeVisible();
+  return sheet;
 }
 
 /** Types into the start field and presses Enter: the one gesture that starts a timer. */
@@ -34,7 +51,7 @@ export function timerRow(page: Page, name: string) {
 
 /** A row in History, found by any text on it. Its accessible name is its own text, read as a sentence. */
 export function historyRow(page: Page, text: string) {
-  return page.getByRole('main').getByRole('listitem').filter({ hasText: text }).getByRole('button');
+  return page.getByRole('region', { name: 'History', exact: true }).getByRole('listitem').filter({ hasText: text }).getByRole('button');
 }
 
 export async function addClient(page: Page, name: string, rate: string): Promise<void> {
@@ -59,10 +76,13 @@ export async function addTime(page: Page, opts: { client: string; date: string; 
   await expect(panel).toBeHidden();
 }
 
+/** Sets the name that prints on invoices. Settings saves a field when you leave it; there is no Save button. */
 export async function setBusinessName(page: Page, name: string): Promise<void> {
-  await page.getByRole('link', { name: 'Settings' }).first().click();
-  const section = page.getByRole('region', { name: 'Your business' });
-  await section.getByLabel('Business name').fill(name);
-  await section.getByRole('button', { name: 'Save' }).click();
-  await expect(section.getByRole('button', { name: 'Save' })).toBeDisabled();
+  const open = page.getByRole('dialog', { name: 'Settings' });
+  const sheet = (await open.isVisible()) ? open : await openSettings(page);
+  await sheet.getByLabel('Your name', { exact: true }).fill(name);
+  await sheet.getByLabel('Lines under your name').focus();
+  await expect(sheet.getByText('Saved').first()).toBeVisible();
+  await sheet.getByRole('button', { name: 'Close' }).click();
+  await expect(sheet).toBeHidden();
 }

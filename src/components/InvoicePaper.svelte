@@ -18,11 +18,10 @@
   <article class="paper" aria-label="{L.title} {doc.number ?? L.draft}">
     <header class="top">
       <div class="from">
-        <p class="biz" class:tight={!!second}>{doc.from.name || 'Your business name'}</p>
+        <p class="biz" class:tight={!!second}>{doc.from.name || 'Your name'}</p>
         {#if second}<p class="second">{second}</p>{/if}
         {#each doc.from.addressLines as line}<p>{line}</p>{/each}
         {#if doc.from.email}<p class="gap">{doc.from.email}</p>{/if}
-        {#if doc.from.taxId}<p>{L.taxId}: {doc.from.taxId}</p>{/if}
       </div>
       <div class="meta">
         <p class="title">{L.title}</p>
@@ -108,6 +107,10 @@
       <section class="notes">
         {#each doc.notes as line}<p>{line}</p>{/each}
       </section>
+    {/if}
+    <!-- As in the PDF, where the tax number prints at the foot of every page beside the name. -->
+    {#if doc.from.taxId}
+      <footer class="foot">{doc.from.name} · {L.taxId} {doc.from.taxId}</footer>
     {/if}
   </article>
 </div>
@@ -328,6 +331,11 @@
   }
   .notes {
     margin-top: 1.6em;
+    color: var(--p-ink-2);
+  }
+  .foot {
+    margin-top: 4em;
+    font-size: 0.8em;
     color: var(--p-ink-2);
   }
 </style>

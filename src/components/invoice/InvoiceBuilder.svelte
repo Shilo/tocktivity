@@ -452,7 +452,7 @@
   }
   .preview {
     position: sticky;
-    top: calc(var(--bar) + var(--s5));
+    top: var(--s4);
     max-width: 40rem;
     justify-self: center;
     width: 100%;
@@ -530,7 +530,7 @@
     font-weight: 700;
   }
 
-  @media (max-width: 59.99rem) {
+  @container desk (max-width: 59.99rem) {
     .split {
       grid-template-columns: minmax(0, 1fr);
       gap: var(--s6);
@@ -539,13 +539,13 @@
       position: static;
     }
   }
-  @media (max-width: 39.99rem) {
+  @container desk (max-width: 39.99rem) {
     /* Client names with their uninvoiced time need the full width on a phone. */
     .choose > .form-row:first-child {
       grid-template-columns: minmax(0, 1fr);
     }
     .commit {
-      bottom: calc(var(--bar) + env(safe-area-inset-bottom));
+      bottom: 0;
     }
   }
 </style>

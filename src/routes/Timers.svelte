@@ -4,6 +4,10 @@
   import EntryPanel from '../components/EntryPanel.svelte';
   import { app, clientOf, isLongRun, isRunning, pause, pauseAll, projectOf, resume, resumeAll, setNote, startFrom, stop, todaySeconds } from '$lib/state/app.svelte';
   import { clock } from '$lib/state/clock.svelte';
+  import { backupDue, backupSaving, downloadBackup, restBackupReminder } from '$lib/state/backup.svelte';
+  import { layout } from '$lib/ui/layout.svelte';
+  import { go } from '$lib/ui/router.svelte';
+  import { tick } from 'svelte';
   import { elapsedMs } from '$lib/domain/time';
   import type { Id } from '$lib/domain/types';
 
@@ -49,7 +53,9 @@
     if (document.querySelector('dialog[open]')) return;
     if (e.key === 'n' || e.key === 'N') {
       e.preventDefault();
-      board?.focusStart();
+      // From an area that covers the board, come back to it first.
+      if (!layout.boardVisible) go('/');
+      void tick().then(() => board?.focusStart());
     }
   }
 </script>
@@ -76,6 +82,10 @@
   onpauseall={pauseAll}
   onresumeall={resumeAll}
   onnotedone={() => (app.noteFor = null)}
+  backupDue={backupDue(clock.now)}
+  backupSaving={backupSaving()}
+  onbackup={downloadBackup}
+  onbackuplater={restBackupReminder}
 />
 
 <EntryPanel target={editing} onclose={() => (editing = null)} />

@@ -262,7 +262,7 @@
     color: var(--ink-2);
   }
 
-  @media (max-width: 39.99rem) {
+  @container board (max-width: 39.99rem) {
     input {
       font-size: 1rem; /* 16px: smaller and iOS zooms the page on focus */
     }

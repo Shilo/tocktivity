@@ -30,12 +30,12 @@
   background: var(--rule);
 }
 .btn.primary {
-  background: var(--ink);
-  border-color: var(--ink);
+  background: var(--fill);
+  border-color: var(--fill);
   color: var(--on-ink);
 }
 .btn.primary:hover {
-  background: color-mix(in oklch, var(--ink) 86%, var(--bg));
+  background: color-mix(in oklch, var(--fill) 86%, var(--bg));
   border-color: transparent;
 }
 .btn.quiet {
@@ -205,18 +205,40 @@
 }
 .seg button[aria-pressed='true'],
 .seg button[aria-checked='true'] {
-  background: var(--ink);
+  background: var(--fill);
   color: var(--on-ink);
 }
 
 /* ---------- Page scaffolding ---------- */
+/* An area fills its pane from the left edge; its content is capped for reading, its tool row is not. */
 .page {
-  width: min(100% - 2 * var(--s4), var(--column));
-  margin-inline: auto;
-  padding-block: var(--s6) var(--s8);
+  padding: 0 var(--s5) var(--s7);
 }
-.page.wide {
-  --column: 66rem;
+.page > * {
+  max-width: var(--measure);
+}
+.page.wide > * {
+  max-width: 72rem;
+}
+/* The area's own row of tools: it stays put while the content scrolls under it. Areas have no title of their own. */
+.page > .toolrow {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  max-width: none;
+  min-height: 3.25rem;
+  margin-inline: calc(-1 * var(--s5));
+  margin-bottom: var(--s3);
+  padding: var(--s2) var(--s5);
+  border-bottom: 1px solid var(--rule);
+  background: var(--bg);
+}
+.toolrow .grow {
+  flex: 1;
 }
 .page-head {
   display: flex;
@@ -224,7 +246,16 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--s3);
-  margin-bottom: var(--s5);
+  margin-block: var(--s4) var(--s5);
+}
+@container desk (max-width: 39.99rem) {
+  .page {
+    padding-inline: var(--s4);
+  }
+  .page > .toolrow {
+    margin-inline: calc(-1 * var(--s4));
+    padding-inline: var(--s4);
+  }
 }
 
 /* ---------- Ledger rows (History, Invoices, Clients) ---------- */
@@ -343,7 +374,7 @@ dialog.modal {
   box-shadow: var(--shadow-pop);
 }
 dialog.panel {
-  width: min(100%, 27rem);
+  width: min(100%, 28rem);
   max-width: none;
   height: 100dvh;
   max-height: none;
@@ -356,7 +387,7 @@ dialog.modal {
   border: 1px solid var(--rule);
 }
 dialog::backdrop {
-  background: oklch(0.2 0.03 238 / 0.32);
+  background: var(--backdrop);
 }
 dialog.panel[open] {
   animation: slide-in 220ms var(--ease);
@@ -426,9 +457,14 @@ dialog.modal[open] {
   dialog.panel[open] {
     animation-name: sheet-in;
   }
-  .toasts {
-    bottom: calc(var(--bar) + var(--s3) + env(safe-area-inset-bottom));
-  }
+}
+/* Beside the board, confirmations appear over the board: they come from Stop and Undo. */
+.app[data-layer='side'] ~ .toasts {
+  left: calc(var(--board) / 2);
+  width: min(var(--board) - 2 * var(--s4), 30rem);
+}
+.app:not([data-layer='side']) ~ .toasts {
+  bottom: calc(3.5rem + env(safe-area-inset-bottom));
 }
 @keyframes sheet-in {
   from {
@@ -457,5 +493,149 @@ dialog.modal[open] {
   .textarea,
   .lane .note-input {
     font-size: 1rem;
+  }
+}
+
+/* ---------- Disclosure: a ruled row that shows its current value while closed ---------- */
+.discs {
+  border-top: 1px solid var(--rule);
+}
+.disc {
+  border-bottom: 1px solid var(--rule);
+}
+.disc > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 2.75rem;
+  margin-inline: calc(-1 * var(--s2));
+  padding-inline: var(--s2);
+  border-radius: var(--r-sm);
+  list-style: none;
+  cursor: pointer;
+  font-size: var(--t-sm);
+  transition: background-color var(--dur) var(--ease);
+}
+.disc > summary::-webkit-details-marker {
+  display: none;
+}
+.disc > summary:hover {
+  background: var(--sunk);
+}
+.disc-name {
+  flex: none;
+  font-weight: 500;
+}
+.disc-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+  color: var(--ink-2);
+}
+.disc > summary > svg {
+  color: var(--ink-3);
+  transition: rotate var(--dur) var(--ease);
+}
+.disc[open] > summary > svg {
+  rotate: 90deg;
+}
+.disc[open] > summary .disc-value {
+  visibility: hidden;
+}
+.disc-body {
+  display: grid;
+  gap: var(--s2);
+  padding-block: var(--s1) var(--s4);
+}
+
+/* ---------- Setting rows: a name on the left, its control on the right ---------- */
+.rows {
+  display: grid;
+}
+.srow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s1) var(--s4);
+  min-height: 2.75rem;
+  padding-block: var(--s1);
+}
+.srow.stack {
+  display: grid;
+  justify-content: stretch;
+  padding-block: var(--s2);
+}
+.srow-label {
+  font-size: var(--t-sm);
+  color: var(--ink);
+}
+.srow-ctl {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-left: auto;
+}
+.srow-ctl .input,
+.srow-ctl .select {
+  flex: none;
+}
+.srow-note {
+  flex-basis: 100%;
+  text-align: right;
+}
+.srow-note:empty {
+  display: none;
+}
+
+/* ---------- Switch (a checkbox with role="switch") ---------- */
+.switch {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 2.25rem;
+  height: 1.375rem;
+  margin: 0;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-full);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
+}
+.switch::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--ink-2);
+  transition:
+    translate var(--dur) var(--ease),
+    background-color var(--dur) var(--ease);
+}
+.switch:checked {
+  border-color: var(--fill);
+  background: var(--fill);
+}
+.switch:checked::before {
+  translate: 0.875rem 0;
+  background: var(--on-ink);
+}
+.switch:focus-visible {
+  border-radius: var(--r-full);
+}
+@media (forced-colors: active) {
+  .switch::before {
+    background: CanvasText;
+  }
+  .switch:checked::before {
+    background: Canvas;
   }
 }

@@ -238,7 +238,7 @@
     padding-block: var(--s4);
   }
 
-  @media (max-width: 39.99rem) {
+  @container desk (max-width: 39.99rem) {
     .ready {
       grid-template-columns: minmax(0, 1fr) auto auto;
       grid-template-areas:

@@ -12,13 +12,17 @@
 
   /* Ground and ink: tile white with a faint aqua cast, deep-water navy. */
   --bg: light-dark(oklch(0.985 0.005 215), oklch(0.185 0.02 238));
-  --surface: light-dark(oklch(1 0 0), oklch(0.225 0.022 238));
-  --sunk: light-dark(oklch(0.958 0.009 218), oklch(0.262 0.025 238));
-  --ink: light-dark(oklch(0.24 0.035 238), oklch(0.95 0.008 215));
-  --ink-2: light-dark(oklch(0.42 0.03 236), oklch(0.8 0.015 222));
+  /* Dark: surfaces step apart enough to read as layers, and ink is held back so the screen is calm, not glaring. */
+  --surface: light-dark(oklch(1 0 0), oklch(0.25 0.024 238));
+  --sunk: light-dark(oklch(0.958 0.009 218), oklch(0.29 0.026 238));
+  --ink: light-dark(oklch(0.24 0.035 238), oklch(0.92 0.008 215));
+  --ink-2: light-dark(oklch(0.42 0.03 236), oklch(0.76 0.015 222));
   --ink-3: light-dark(oklch(0.52 0.025 234), oklch(0.69 0.018 226));
-  --rule: light-dark(oklch(0.905 0.009 222), oklch(0.3 0.022 236));
-  --edge: light-dark(oklch(0.6 0.022 232), oklch(0.56 0.025 232));
+  --rule: light-dark(oklch(0.905 0.009 222), oklch(0.34 0.022 236));
+  --edge: light-dark(oklch(0.6 0.022 232), oklch(0.6 0.025 232));
+  /* The fill of the one strong control. In dark it is a step below ink, so it leads without being a white slab. */
+  --fill: light-dark(var(--ink), oklch(0.84 0.012 220));
+  --backdrop: light-dark(oklch(0.2 0.03 238 / 0.32), oklch(0.08 0.02 238 / 0.6));
 
   /* Water blue: focus, selection, links. Warm red: overdue and errors only. */
   --accent: light-dark(oklch(0.5 0.14 248), oklch(0.78 0.1 235));
@@ -62,14 +66,20 @@
   --r-md: 10px;
   --r-full: 999px;
 
-  --shadow-pop: 0 1px 2px oklch(0.2 0.03 238 / 0.08), 0 10px 30px -8px oklch(0.2 0.03 238 / 0.24);
+  /* Dark shadows cannot be seen on a dark ground, so a floating layer there also carries a hairline. */
+  --shadow-pop:
+    0 0 0 1px light-dark(transparent, var(--rule)), 0 1px 2px light-dark(oklch(0.2 0.03 238 / 0.08), transparent),
+    0 10px 30px -8px light-dark(oklch(0.2 0.03 238 / 0.24), oklch(0 0 0 / 0.6));
   --shadow-paper: 0 1px 2px oklch(0.2 0.03 238 / 0.06), 0 14px 44px -14px oklch(0.2 0.03 238 / 0.2);
 
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --dur: 180ms;
 
-  --column: 47.5rem;
-  --bar: 3.5rem;
+  /* The frame: one strip across the top, the timer board as a pane of its own, areas measured for reading. */
+  --strip: 2.75rem;
+  --board: clamp(22.5rem, 32vw, 31rem);
+  --column: 44rem;
+  --measure: 60rem;
   --hit: 2.25rem;
 }
 

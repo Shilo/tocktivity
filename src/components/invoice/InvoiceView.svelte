@@ -578,7 +578,7 @@
   }
   .preview {
     position: sticky;
-    top: calc(var(--bar) + var(--s4));
+    top: var(--s4);
     max-width: 38rem;
     width: 100%;
     justify-self: center;
@@ -653,7 +653,7 @@
     font-weight: 600;
   }
 
-  @media (max-width: 59.99rem) {
+  @container desk (max-width: 59.99rem) {
     .split {
       grid-template-columns: minmax(0, 1fr);
       gap: var(--s6);

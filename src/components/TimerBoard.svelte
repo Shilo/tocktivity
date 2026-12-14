@@ -38,6 +38,11 @@
     onopen: (id: string) => void;
     onpauseall: () => void;
     onresumeall: () => void;
+    /** A backup is due: one quiet line above the foot. */
+    backupDue?: { days: number | null; changes: number } | null;
+    backupSaving?: boolean;
+    onbackup?: () => void;
+    onbackuplater?: () => void;
     onnotedone?: () => void;
   }
   let {
@@ -60,6 +65,10 @@
     onopen,
     onpauseall,
     onresumeall,
+    backupDue = null,
+    backupSaving = false,
+    onbackup,
+    onbackuplater,
     onnotedone,
   }: Props = $props();
 
@@ -73,81 +82,117 @@
   }
 </script>
 
-<div class="page board">
+<div class="board-in">
   <h1 class="vh">Timers</h1>
 
-  <StartField bind:this={field} {clients} {projects} {recents} busy={starting} {forceOpen} {initialQuery} {onstart} />
+  <div class="top">
+    <div class="col">
+      <StartField bind:this={field} {clients} {projects} {recents} busy={starting} {forceOpen} {initialQuery} {onstart} />
 
-  {#if chips.length}
-    <div class="again" aria-label="Start again">
-      {#each chips as c (c.clientId + '/' + (c.projectId ?? ''))}
-        <button
-          type="button"
-          class="chip"
-          disabled={starting}
-          onclick={() =>
-            onstart({ kind: 'pair', key: '', clientId: c.clientId, projectId: c.projectId, client: c.client, project: c.project, color: c.color, recent: true })}
-          aria-label="Start a timer for {c.client}{c.project ? `, ${c.project}` : ''}"
-        >
-          <span class="float" data-c={c.color}></span>
-          <span class="chip-text">{c.client}{#if c.project}<span class="chip-proj">{c.project}</span>{/if}</span>
-        </button>
-      {/each}
-    </div>
-  {/if}
-
-  {#if timers.length}
-    <ul class="lanes" data-density={density} aria-label="Active timers">
-      {#each timers as t (t.id)}
-        <TimerRow
-          timer={t}
-          {showSeconds}
-          editNote={noteFor === t.id}
-          onpause={() => onpause(t.id)}
-          onresume={() => onresume(t.id)}
-          onstop={() => onstop(t.id)}
-          onnote={(text) => onnote(t.id, text)}
-          onopen={() => onopen(t.id)}
-          {onnotedone}
-        />
-      {/each}
-    </ul>
-
-    <div class="foot">
-      <a href="#/history" class="today">Today <span class="dur">{hm(todayMs)}</span></a>
-      {#if bulk.resume || bulk.pause}
-        <div class="bulk">
-          {#if bulk.resume}
-            <button type="button" class="btn quiet" onclick={onresumeall}><Icon name="play" size={14} />{bulk.resume}</button>
-          {/if}
-          {#if bulk.pause}
-            <button type="button" class="btn quiet" onclick={onpauseall}><Icon name="pause" size={14} />{bulk.pause}</button>
-          {/if}
+      {#if chips.length}
+        <div class="again" role="group" aria-label="Start again">
+          {#each chips as c (c.clientId + '/' + (c.projectId ?? ''))}
+            <button
+              type="button"
+              class="chip"
+              disabled={starting}
+              onclick={() =>
+                onstart({ kind: 'pair', key: '', clientId: c.clientId, projectId: c.projectId, client: c.client, project: c.project, color: c.color, recent: true })}
+              aria-label="Start a timer for {c.client}{c.project ? `, ${c.project}` : ''}"
+            >
+              <span class="float" data-c={c.color}></span>
+              <span class="chip-text">{c.client}{#if c.project}<span class="chip-proj">{c.project}</span>{/if}</span>
+            </button>
+          {/each}
         </div>
       {/if}
     </div>
-  {:else if firstRun}
-    <div class="empty">
-      <h2>Start your first timer</h2>
-      <p>
-        Type a client’s name above and press Enter. That is all it takes. You can run as many timers at once as you need, and add
-        projects, rates and invoices when you get to them.
-      </p>
+  </div>
+
+  <div class="scroll">
+    <div class="col">
+      {#if timers.length}
+        <ul class="lanes" data-density={density} aria-label="Active timers">
+          {#each timers as t (t.id)}
+            <TimerRow
+              timer={t}
+              {showSeconds}
+              editNote={noteFor === t.id}
+              onpause={() => onpause(t.id)}
+              onresume={() => onresume(t.id)}
+              onstop={() => onstop(t.id)}
+              onnote={(text) => onnote(t.id, text)}
+              onopen={() => onopen(t.id)}
+              {onnotedone}
+            />
+          {/each}
+        </ul>
+      {:else if firstRun}
+        <div class="empty">
+          <h2>Start your first timer</h2>
+          <p>Type a client’s name and press Enter.</p>
+        </div>
+      {:else}
+        <p class="idle">Nothing running.</p>
+      {/if}
     </div>
-  {:else}
-    <div class="empty">
-      <h2>Nothing is running</h2>
-      <p>
-        Pick a recent job above, or type a client or project to start a timer.
-        {#if todayMs > 0}You have tracked <span class="dur">{hm(todayMs)}</span> today; it is in <a href="#/history">History</a>.{/if}
-      </p>
+  </div>
+
+  {#if backupDue}
+    <div class="nudge">
+      <div class="col">
+        <span class="nudge-text">
+          <span class="nudge-dot" aria-hidden="true"></span>
+          {#if backupDue.days === null}Not backed up yet{:else}Last backup {backupDue.days} days ago{/if}
+        </span>
+        <button type="button" class="link" onclick={onbackup} disabled={backupSaving}>Download backup</button>
+        <button type="button" class="later" onclick={onbackuplater}>Later</button>
+      </div>
+    </div>
+  {/if}
+
+  {#if timers.length || todayMs > 0}
+    <div class="foot">
+      <div class="col">
+        <a href="#/history" class="today">Today <span class="dur">{hm(todayMs)}</span></a>
+        {#if bulk.resume || bulk.pause}
+          <div class="bulk">
+            {#if bulk.resume}
+              <button type="button" class="btn quiet" onclick={onresumeall}><Icon name="play" size={14} />{bulk.resume}</button>
+            {/if}
+            {#if bulk.pause}
+              <button type="button" class="btn quiet" onclick={onpauseall}><Icon name="pause" size={14} />{bulk.pause}</button>
+            {/if}
+          </div>
+        {/if}
+      </div>
     </div>
   {/if}
 </div>
 
 <style>
-  .board {
-    padding-top: var(--s7);
+  /* Three parts: the start field stays at the top, the foot at the bottom, and only the timers scroll. */
+  .board-in {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  .col {
+    width: min(100% - 2 * var(--s4), var(--column));
+    margin-inline: auto;
+  }
+  .top {
+    position: relative;
+    z-index: 2;
+    padding-block: var(--s4) var(--s3);
+  }
+  .scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable both-edges;
   }
   /*
     One row that scrolls sideways and fades out where it continues. (Wrapping and clipping the second row
@@ -156,7 +201,7 @@
   .again {
     display: flex;
     gap: var(--s2);
-    margin-top: var(--s3);
+    margin-top: var(--s2);
     overflow-x: auto;
     scrollbar-width: none;
     /* Room for focus rings inside the scroller, and for the last chip to scroll clear of the fade. */
@@ -173,14 +218,14 @@
     align-items: center;
     gap: var(--s2);
     flex: none;
-    max-width: 18rem;
-    min-height: 2rem;
-    padding: 0 0.75rem 0 0.625rem;
+    max-width: 16rem;
+    min-height: 1.75rem;
+    padding: 0 0.625rem 0 0.5rem;
     border: 1px solid var(--rule);
     border-radius: var(--r-full);
     background: transparent;
     color: var(--ink-2);
-    font-size: var(--t-sm);
+    font-size: var(--t-xs);
     transition:
       border-color var(--dur) var(--ease),
       color var(--dur) var(--ease),
@@ -204,21 +249,71 @@
     margin-inline: 0.35em;
     color: var(--ink-3);
   }
-  .lanes {
-    margin-top: var(--s6);
+
+  .empty {
+    padding-block: var(--s5);
   }
+  .idle {
+    padding-block: var(--s4);
+    color: var(--ink-3);
+    font-size: var(--t-sm);
+  }
+
+  /* The backup reminder: one line, in the board, never pushing the timers down. */
+  .nudge {
+    border-top: 1px solid var(--rule);
+    font-size: var(--t-xs);
+  }
+  .nudge .col {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    min-height: 2rem;
+  }
+  .nudge-text {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s2);
+    margin-right: auto;
+    color: var(--ink-2);
+  }
+  .nudge-dot {
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: 50%;
+    background: var(--alarm);
+  }
+  .later {
+    padding: 0.125rem 0;
+    border: 0;
+    background: none;
+    color: var(--ink-2);
+  }
+  .later:hover {
+    color: var(--ink);
+  }
+
   .foot {
+    border-top: 1px solid var(--rule);
+    padding-bottom: env(safe-area-inset-bottom);
+    font-size: var(--t-sm);
+    user-select: none;
+  }
+  .foot .col {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--s4);
     min-height: 2.75rem;
-    margin-top: var(--s2);
-    font-size: var(--t-sm);
   }
   .bulk {
     display: flex;
     gap: var(--s1);
+    margin-right: calc(-1 * var(--s2));
+  }
+  .bulk .btn {
+    min-height: 2rem;
+    padding-inline: 0.625rem;
   }
   .today {
     display: inline-block;
@@ -237,23 +332,28 @@
     font-weight: 500;
     color: var(--ink);
   }
-  .empty {
-    margin-top: var(--s5);
-  }
-  .empty .dur {
-    color: var(--ink);
-    font-weight: 500;
-  }
 
-  @media (max-width: 39.99rem) {
-    .board {
-      padding-top: var(--s5);
+  @container board (max-width: 39.99rem) {
+    .top {
+      padding-block: var(--s3) var(--s2);
     }
-    .lanes {
-      margin-top: var(--s5);
+    .col {
+      width: calc(100% - 2 * var(--s3));
     }
+  }
+  @media (pointer: coarse) {
     .chip {
       min-height: 2.25rem;
+      font-size: var(--t-sm);
+    }
+    .bulk .btn {
+      min-height: 2.5rem;
+    }
+  }
+  /* A short window gives its height to the timers: recent jobs are in the start field's list anyway. */
+  @media (max-height: 26rem) {
+    .again {
+      display: none;
     }
   }
 </style>

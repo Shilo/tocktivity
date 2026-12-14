@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { addClient, addTime, goTo, historyRow, openApp } from './helpers';
+import { addClient, addTime, goTo, historyRow, openApp, openSettings } from './helpers';
 
 test('History totals add up, filters narrow the list, and CSV export matches', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-03-10T15:00:00') });
@@ -18,7 +18,7 @@ test('History totals add up, filters narrow the list, and CSV export matches', a
   const main = page.getByRole('main');
   await expect(main).toContainText('tracked in 3 entries');
 
-  await page.getByLabel('Client').selectOption({ label: 'Kestrel Films' });
+  await page.getByLabel('Client', { exact: true }).selectOption({ label: 'Kestrel Films' });
   await expect(main).toContainText('tracked in 2 entries');
   await page.getByLabel('Search notes').fill('story');
   await expect(main).toContainText('tracked in 1 entry');
@@ -57,13 +57,13 @@ test('a backup file restores everything into an empty browser', async ({ page, b
   await addClient(page, 'Nettle & Finch', '110');
   await addTime(page, { client: 'Nettle & Finch', date: '2026-03-09', start: '09:00', end: '12:00', note: 'Workshop' });
 
-  await page.getByRole('link', { name: 'Settings' }).first().click();
+  await openSettings(page);
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download backup' }).click();
   const backupPath = await (await download).path();
   const backup = JSON.parse((await readFile(backupPath)).toString('utf8'));
   expect(backup.format).toBe('tocktivity-backup');
-  await expect(page.getByText(/Last backup: just now/)).toBeVisible();
+  await expect(page.getByText(/Backed up just now/)).toBeVisible();
 
   // A different browser profile: nothing is shared but the file.
   const fresh = await browser.newContext();
@@ -71,7 +71,7 @@ test('a backup file restores everything into an empty browser', async ({ page, b
     const other = await fresh.newPage();
     await openApp(other, '/settings');
     await other.locator('input[type="file"]').setInputFiles(backupPath);
-    const dialog = other.getByRole('dialog');
+    const dialog = other.getByRole('dialog', { name: /Restore/ });
     await expect(dialog).toContainText('1 client');
     const safety = other.waitForEvent('download');
     await dialog.getByRole('button', { name: 'Save a copy and restore' }).click();
@@ -91,9 +91,10 @@ test('a backup file restores everything into an empty browser', async ({ page, b
 test('a file that is not a backup is refused and nothing changes', async ({ page }, info) => {
   await openApp(page);
   await addClient(page, 'Oak Lane', '60');
-  await page.getByRole('link', { name: 'Settings' }).first().click();
+  const sheet = await openSettings(page);
   await page.locator('input[type="file"]').setInputFiles({ name: 'notes.json', mimeType: 'application/json', buffer: Buffer.from('{"hello":1}') });
   await expect(page.getByRole('alert').first()).toBeVisible();
+  await sheet.getByRole('button', { name: 'Close' }).click();
   await goTo(page, 'Clients');
   await expect(page.getByRole('button', { name: /^Oak Lane, / })).toBeVisible();
   expect(info.errors).toHaveLength(0);

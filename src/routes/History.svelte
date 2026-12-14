@@ -354,7 +354,7 @@
   .more-filters {
     display: none;
   }
-  @media (max-width: 39.99rem) {
+  @container desk (max-width: 39.99rem) {
     .extra[data-open='false'] {
       display: none;
     }
@@ -461,7 +461,7 @@
     font-size: var(--t-sm);
   }
 
-  @media (max-width: 39.99rem) {
+  @container desk (max-width: 39.99rem) {
     .entry {
       grid-template-columns: minmax(0, 1fr) auto;
       grid-template-areas:

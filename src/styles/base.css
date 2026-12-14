@@ -7,12 +7,19 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  scrollbar-color: var(--edge) transparent;
+  scrollbar-color: var(--rule) transparent;
+  scrollbar-width: thin;
+}
+
+/* An application frame: the window itself never scrolls; panes inside it do. */
+html,
+body {
+  height: 100%;
 }
 
 body {
   margin: 0;
-  min-height: 100dvh;
+  overflow: hidden;
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font);

@@ -108,7 +108,11 @@
       }
       done = true;
       // Give the browser a moment to hand the safety copy to its downloads before the page goes away.
-      setTimeout(() => location.reload(), 1200);
+      // The app comes back on the timer board, with the restored record beside it, not behind the Settings sheet.
+      setTimeout(() => {
+        location.hash = '#/';
+        location.reload();
+      }, 1200);
     } catch {
       problem = 'Nothing was restored. The browser could not read the current data to make a safety copy.';
     } finally {

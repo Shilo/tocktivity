@@ -1,32 +1,84 @@
 <script lang="ts">
-  import Shell from './components/Shell.svelte';
+  import Shell, { type Area, type Layer } from './components/Shell.svelte';
+  import Dialog from './components/Dialog.svelte';
+  import Icon from './components/Icon.svelte';
   import Toasts from './components/Toasts.svelte';
   import Timers from './routes/Timers.svelte';
-  import { route } from '$lib/ui/router.svelte';
+  import { go, route } from '$lib/ui/router.svelte';
+  import { layout } from '$lib/ui/layout.svelte';
   import { app, boot, clientOf, isRunning } from '$lib/state/app.svelte';
+  import { backupDue } from '$lib/state/backup.svelte';
   import { clock } from '$lib/state/clock.svelte';
   import { elapsedMs } from '$lib/domain/time';
   import { hm } from '$lib/ui/format';
   import { applyUpdate, pwa, registerOffline } from '$lib/ui/pwa.svelte';
   import { toast } from '$lib/ui/toasts.svelte';
 
-  // Screens other than Timers load on first visit. The design gallery exists only in development.
-  const lazy = {
+  // The timer board is always there. The other areas load on first visit.
+  const areas = {
     history: () => import('./routes/History.svelte'),
     invoices: () => import('./routes/Invoices.svelte'),
     clients: () => import('./routes/Clients.svelte'),
-    settings: () => import('./routes/Settings.svelte'),
   };
-  const gallery = import.meta.env.DEV ? () => import('./dev/Gallery.svelte') : null;
+  const settings = () => import('./routes/Settings.svelte');
   // Demonstration and performance data exist in development and in `vite build --mode demo`, never in the real build.
   const withDemo = import.meta.env.DEV || import.meta.env.MODE === 'demo';
   const demo = withDemo ? () => import('./dev/seed') : null;
   const perf = withDemo ? () => import('./dev/perf') : null;
 
-  type Section = 'timers' | keyof typeof lazy;
+  // Settings is a sheet over whatever is on screen, so the route underneath is remembered while it is open.
   const first = $derived(route.parts[0] ?? '');
-  const section = $derived<Section>(first in lazy ? (first as keyof typeof lazy) : 'timers');
-  const isGallery = $derived(!!gallery && first === 'design');
+  const settingsOpen = $derived(first === 'settings');
+  let under = $state({ path: '/', parts: [] as string[] });
+  let cameFromApp = false;
+  $effect(() => {
+    if (first === 'settings') return;
+    under = { path: route.path, parts: [...route.parts] };
+    cameFromApp = true;
+  });
+  function closeSettings(): void {
+    // Back closes the sheet when it was opened from inside the app; a cold link to it has nowhere to go back to.
+    if (cameFromApp && history.length > 1) history.back();
+    else go(under.path);
+  }
+
+  const here = $derived(settingsOpen ? under.parts : route.parts);
+  const routed = $derived<Area | null>((here[0] ?? '') in areas ? (here[0] as Area) : null);
+  /** An invoice being built or read needs the width of a page beside its controls. */
+  const isDocument = $derived(routed === 'invoices' && here.length > 1);
+  const layer = $derived<Layer>(layout.wide && (!isDocument || layout.roomy) ? 'side' : routed ? 'full' : 'none');
+  // Beside the board there is always an area; with nothing else asked for, it is the record the timers are building.
+  const area = $derived<Area | null>(routed ?? (layer === 'side' ? 'history' : null));
+  $effect(() => {
+    layout.boardVisible = layer !== 'full';
+  });
+
+  // Keep the last area on screen until the next one has loaded, so the desk is never blank.
+  type AreaModule = Awaited<ReturnType<(typeof areas)[Area]>>;
+  let shown = $state.raw<{ area: Area; mod: AreaModule } | null>(null);
+  let loadFailed = $state(false);
+  $effect(() => {
+    const want = area;
+    if (!want) return;
+    if (shown?.area === want) return;
+    let live = true;
+    loadFailed = false;
+    areas[want]().then(
+      (mod) => live && (shown = { area: want, mod }),
+      () => live && (loadFailed = true),
+    );
+    return () => {
+      live = false;
+    };
+  });
+
+  // Returning to the board on a narrow window removes the link that had focus; put focus somewhere real.
+  let lastLayer: Layer | null = null;
+  $effect(() => {
+    const now = layer;
+    if (lastLayer === 'full' && now === 'none' && document.activeElement === document.body) document.getElementById('main')?.focus();
+    lastLayer = now;
+  });
 
   // `?db=name` opens a separate database (used for demonstration data and tests).
   const dbName = new URLSearchParams(location.search).get('db') ?? undefined;
@@ -49,32 +101,6 @@
     }
   });
 
-  // Data lives only in this browser, so after a week of unsaved changes the app asks for a backup. "Later" rests it for three days.
-  const SNOOZE = 'tocktivity:backup-later';
-  function readSnooze(): number {
-    try {
-      return Number(localStorage.getItem(SNOOZE) ?? 0) || 0;
-    } catch {
-      return 0; // Storage is blocked: the reminder is simply not rested.
-    }
-  }
-  let snoozedUntil = $state(readSnooze());
-  const backupDue = $derived.by(() => {
-    const b = app.backup;
-    if (!b || b.changesSince === 0 || clock.now < snoozedUntil) return null;
-    if (b.lastBackupAt === null) return b.changeCount >= 25 ? { days: null, changes: b.changesSince } : null;
-    const days = Math.floor((clock.now - b.lastBackupAt) / 86400e3);
-    return days >= 7 ? { days, changes: b.changesSince } : null;
-  });
-  function later(): void {
-    snoozedUntil = Date.now() + 3 * 86400e3;
-    try {
-      localStorage.setItem(SNOOZE, String(snoozedUntil));
-    } catch {
-      /* Without storage the reminder simply returns next visit. */
-    }
-  }
-
   $effect(() => {
     // The tab title carries the live time, so a glance at the tab strip is enough.
     const running = app.active.filter(isRunning);
@@ -89,12 +115,8 @@
   });
 </script>
 
-{#if isGallery && gallery}
-  {#await gallery() then m}
-    <m.default state={route.parts[1] ?? 'timers-4'} />
-  {/await}
-{:else if app.status === 'failed'}
-  <main class="page fatal">
+{#if app.status === 'failed'}
+  <main class="fatal">
     <h1>Tocktivity could not open its data</h1>
     <p>
       The browser refused to open the database on this device. Your records have not been deleted. This usually means private
@@ -104,26 +126,17 @@
     <button class="btn primary" onclick={() => location.reload()}>Reload</button>
   </main>
 {:else if app.status === 'ready'}
-  <Shell current={section} activeCount={app.active.length}>
-    {#if app.mustReload}
-      <div class="notice">
-        <div class="banner" data-tone="alarm" role="alert">
-          <span>This tab is out of date: your data was restored or the app was updated in another tab. Reload before you continue.</span>
+  <Shell {area} {layer} activeCount={app.active.length} updateReady={pwa.updateReady && !app.mustReload} backupDue={!!backupDue(clock.now)} {settingsOpen} onupdate={applyUpdate}>
+    {#snippet alerts()}
+      <!-- Only what stops the work is shown as a bar: everything else is a mark on its own control. -->
+      {#if app.mustReload}
+        <div class="bar" role="alert">
+          <span>This tab is out of date: your data was restored or the app was updated in another tab.</span>
           <button class="btn" onclick={() => location.reload()}>Reload</button>
         </div>
-      </div>
-    {/if}
-    {#if pwa.updateReady && !app.mustReload}
-      <div class="notice">
-        <div class="banner" role="status">
-          <span>A new version of Tocktivity is ready. Your timers keep running while it reloads.</span>
-          <button class="btn" onclick={applyUpdate}>Reload to update</button>
-        </div>
-      </div>
-    {/if}
-    {#if app.error}
-      <div class="notice">
-        <div class="banner" data-tone="alarm" role="alert">
+      {/if}
+      {#if app.error}
+        <div class="bar" role="alert">
           <span>{app.error.text}</span>
           {#if app.error.retry}
             <button
@@ -137,52 +150,76 @@
           {/if}
           <button class="btn quiet" onclick={() => (app.error = null)}>Dismiss</button>
         </div>
-      </div>
-    {/if}
+      {/if}
+    {/snippet}
 
-    {#if backupDue && section !== 'settings'}
-      <div class="notice">
-        <div class="banner">
-          <span>
-            {#if backupDue.days === null}
-              You have not made a backup yet. Everything you track is stored only in this browser.
-            {:else}
-              Your last backup was {backupDue.days} days ago, with {backupDue.changes} {backupDue.changes === 1 ? 'change' : 'changes'} since.
-            {/if}
-          </span>
-          <a class="btn" href="#/settings">Back up in Settings</a>
-          <button class="btn quiet" onclick={later}>Later</button>
-        </div>
-      </div>
-    {/if}
-
-    {#if section === 'timers'}
+    {#snippet board()}
       <Timers />
-    {:else}
-      {#await lazy[section]() then m}
-        <m.default />
-      {:catch}
+    {/snippet}
+
+    {#snippet desk()}
+      {#if loadFailed}
         <div class="page">
-          <div class="banner" data-tone="alarm" role="alert">
+          <div class="banner failed" data-tone="alarm" role="alert">
             <span>This screen could not load, probably because the app was updated. Anything you typed elsewhere is safe.</span>
             <button class="btn" onclick={() => location.reload()}>Reload</button>
           </div>
         </div>
-      {/await}
-    {/if}
+      {:else if shown}
+        {#key shown.area}
+          <shown.mod.default />
+        {/key}
+      {/if}
+    {/snippet}
   </Shell>
+
+  <Dialog open={settingsOpen} kind="panel" label="Settings" onclose={closeSettings}>
+    <div class="panel-body">
+      <header class="panel-head">
+        <h2>Settings</h2>
+        <button type="button" class="btn quiet icon" onclick={closeSettings} aria-label="Close"><Icon name="x" /></button>
+      </header>
+      <div class="panel-main">
+        {#await settings() then m}
+          <m.default />
+        {:catch}
+          <div class="banner" data-tone="alarm" role="alert">
+            <span>Settings could not load, probably because the app was updated.</span>
+            <button class="btn" onclick={() => location.reload()}>Reload</button>
+          </div>
+        {/await}
+      </div>
+    </div>
+  </Dialog>
+
   <Toasts />
 {/if}
 
 <style>
-  .notice {
-    width: min(100% - 2 * var(--s4), 66rem);
-    margin: var(--s4) auto 0;
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2) var(--s4);
+    padding: var(--s2) var(--s4);
+    border-bottom: 1px solid var(--alarm);
+    background: var(--alarm-soft);
+    font-size: var(--t-sm);
+  }
+  .bar > span {
+    flex: 1 1 16rem;
+  }
+  .failed {
+    margin-top: var(--s4);
   }
   .fatal {
     display: grid;
     gap: var(--s4);
     justify-items: start;
-    padding-top: var(--s8);
+    max-width: 40rem;
+    height: 100dvh;
+    padding: var(--s8) var(--s5);
+    overflow-y: auto;
+    align-content: start;
   }
 </style>
