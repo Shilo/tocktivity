@@ -1,22 +1,25 @@
 <script lang="ts">
   /*
-    Who you work for, their projects, and the rates time is billed at. A project without a rate uses
-    its client's. Archived records stay out of the way until asked for.
+    Who you work for, their projects, and the rates time is billed at. The list is the object: a client's rate
+    changes where it stands, projects are added under their client, and the rest of a client opens beside.
+    A project without a rate uses its client's. Archived records stay out of the way until asked for.
   */
-  import ClientPanel from '../components/ClientPanel.svelte';
+  import { tick } from 'svelte';
+  import ClientPanel, { patchClient, perHour, rateChanged, rateHint } from '../components/ClientPanel.svelte';
   import ProjectPanel from '../components/ProjectPanel.svelte';
+  import InlineEdit from '../components/InlineEdit.svelte';
+  import Menu from '../components/Menu.svelte';
   import Icon from '../components/Icon.svelte';
-  import { app } from '$lib/state/app.svelte';
-  import { currencyDigits, formatMoney } from '$lib/domain/money';
+  import { app, describe, newId, nextColor, refresh, repo } from '$lib/state/app.svelte';
+  import { announce } from '$lib/ui/toasts.svelte';
+  import { currencyDigits, decimalString, parseMoneyInput } from '$lib/domain/money';
   import type { Client, Id, Minor, Project } from '$lib/domain/types';
 
-  let editingClient = $state<Id | 'new' | null>(null);
-  let editingProject = $state<{ id: Id | null; clientId: Id } | null>(null);
+  let editingClient = $state<Id | null>(null);
+  let editingProject = $state<Id | null>(null);
   let showArchived = $state(false);
 
-  const currency = $derived(app.settings?.currency ?? 'USD');
-  const digits = $derived(currencyDigits(currency));
-  const locale = $derived(app.settings?.locale ?? 'en-US');
+  const digits = $derived(currencyDigits(app.settings?.currency ?? 'USD'));
 
   const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
   const active = $derived(app.clients.filter((c) => !c.archived).sort(byName));
@@ -33,192 +36,420 @@
   /** Archived clients, plus archived projects of clients that are still active. */
   const archivedCount = $derived(archived.length + app.projects.filter((p) => p.archived && active.some((c) => c.id === p.clientId)).length);
 
-  function rate(minor: Minor): string {
-    return `${formatMoney(minor, currency, digits, locale)} / hour`;
-  }
-
   function visibleProjects(c: Client): Project[] {
     const list = projectsOf.get(c.id) ?? [];
     return c.archived || showArchived ? list : list.filter((p) => !p.archived);
   }
+
+  // ------------------------------------------------------------ the rate on a client's row
+
+  const rateEdits: Record<Id, ReturnType<typeof InlineEdit> | undefined> = {};
+  /** A client just added here: its first rate is part of making it, not a change worth a notice. */
+  let fresh: Id | null = null;
+
+  async function saveRate(c: Client, text: string): Promise<string | null> {
+    let rate: Minor | null = null;
+    if (text) {
+      rate = parseMoneyInput(text, digits);
+      if (rate === null) return rateHint(digits);
+    }
+    if (rate === c.rate) return null;
+    const res = await patchClient(c, { rate });
+    if (!res.ok) return describe(res.error);
+    if (fresh === c.id) announce(`${c.name}: ${rate === null ? 'no rate' : perHour(rate)}.`);
+    else rateChanged(res.value, c.rate);
+    fresh = null;
+    return null;
+  }
+
+  // ------------------------------------------------------------ adding a client: a name, Enter, then its rate
+
+  let addingClient = $state(false);
+  let clientDraft = $state('');
+  let clientProblem = $state('');
+  let clientInput = $state<HTMLInputElement>();
+  let addClientButton = $state<HTMLButtonElement>();
+  let saving = false;
+
+  async function openClientAdder(): Promise<void> {
+    if (!addingClient) clientProblem = '';
+    addingClient = true;
+    await tick();
+    clientInput?.focus();
+  }
+  function closeClientAdder(refocus: boolean): void {
+    addingClient = false;
+    clientDraft = clientProblem = '';
+    if (refocus) addClientButton?.focus();
+  }
+  /** Enter goes on to the new client's rate; leaving the field only adds the client. */
+  async function addClient(thenRate: boolean): Promise<void> {
+    const name = clientDraft.trim();
+    if (saving) return;
+    if (!name) return closeClientAdder(true);
+    saving = true;
+    try {
+      const res = await repo().saveClient({ id: newId(), name, color: nextColor() }, null);
+      if (!res.ok) {
+        clientProblem = describe(res.error);
+        return;
+      }
+      await refresh();
+      closeClientAdder(false);
+      announce(`Added ${res.value.name}.`);
+      if (!thenRate) return;
+      fresh = res.value.id;
+      await tick();
+      void rateEdits[res.value.id]?.edit();
+    } finally {
+      saving = false;
+    }
+  }
+
+  // ------------------------------------------------------------ adding a project under its client
+
+  let addingFor = $state<Id | null>(null);
+  let projectDraft = $state('');
+  let projectProblem = $state('');
+  let projectInput = $state<HTMLInputElement>();
+
+  async function openProjectAdder(clientId: Id): Promise<void> {
+    projectDraft = projectProblem = '';
+    addingFor = clientId;
+    await tick();
+    projectInput?.focus();
+  }
+  async function closeProjectAdder(refocus: boolean): Promise<void> {
+    const was = addingFor;
+    addingFor = null;
+    projectDraft = projectProblem = '';
+    if (!refocus || !was) return;
+    await tick();
+    document.querySelector<HTMLElement>(`[data-add-for="${CSS.escape(was)}"]`)?.focus();
+  }
+  /** Enter keeps the field open for the next project; leaving it adds what was typed and closes it. */
+  async function addProject(clientId: Id, keepOpen: boolean): Promise<void> {
+    const name = projectDraft.trim();
+    if (saving) return;
+    if (!name) return closeProjectAdder(keepOpen);
+    saving = true;
+    try {
+      const res = await repo().saveProject({ id: newId(), clientId, name }, null);
+      if (!res.ok) {
+        projectProblem = describe(res.error);
+        return;
+      }
+      await refresh();
+      announce(`Added ${res.value.name}.`);
+      if (addingFor !== clientId) return;
+      if (keepOpen) projectDraft = projectProblem = '';
+      else void closeProjectAdder(false);
+    } finally {
+      saving = false;
+    }
+  }
 </script>
 
 <div class="page">
-  <div class="page-head">
-    <h1>Clients</h1>
-    {#if app.clients.length}
-      <button type="button" class="btn" onclick={() => (editingClient = 'new')}><Icon name="plus" size={16} />New client</button>
+  <h1 class="vh">Clients</h1>
+
+  <div class="toolrow">
+    <button bind:this={addClientButton} type="button" class="btn" aria-label="New client" onclick={openClientAdder}><Icon name="plus" size={16} />Client</button>
+    <span class="grow"></span>
+    {#if archivedCount}
+      <Menu label="More">
+        <button type="button" role="menuitemcheckbox" class="menu-item" aria-checked={showArchived} onclick={() => (showArchived = !showArchived)}>
+          Show archived <span class="count">{archivedCount}</span>
+        </button>
+      </Menu>
     {/if}
   </div>
 
-  {#if !app.clients.length}
-    <div class="empty">
-      <h2>No clients yet</h2>
-      <p>
-        A client holds a rate, billing details and projects. The quickest way to add one is to type a new name in the start field on
-        <a href="#/">Timers</a> and press Enter. You can also add one here and fill in the details first.
-      </p>
-      <button type="button" class="btn primary" onclick={() => (editingClient = 'new')}><Icon name="plus" size={16} />New client</button>
-    </div>
+  {#if addingClient || active.length}
+    <ul class="ledger first">
+      {#if addingClient}
+        <li class="client">
+          <div class="crow">
+            <span class="float" data-c={nextColor()}></span>
+            <input
+              bind:this={clientInput}
+              bind:value={clientDraft}
+              class="adder big"
+              type="text"
+              maxlength="120"
+              autocomplete="off"
+              aria-label="Client name"
+              placeholder="Client name"
+              aria-invalid={clientProblem ? 'true' : undefined}
+              onkeydown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  void addClient(true);
+                } else if (e.key === 'Escape') {
+                  e.preventDefault();
+                  closeClientAdder(true);
+                }
+              }}
+              onblur={() => {
+                // An empty field stays: closing it would move the list under the pointer that is leaving it.
+                if (clientDraft.trim()) void addClient(false);
+              }}
+            />
+          </div>
+          {#if clientProblem}<p class="error-text" role="alert">{clientProblem}</p>{/if}
+        </li>
+      {/if}
+      {#each active as c (c.id)}{@render row(c)}{/each}
+    </ul>
+  {:else if app.clients.length}
+    <p class="none">All clients are archived.</p>
   {:else}
-    {#if active.length}
-      {@render list(active)}
-    {:else}
-      <p class="muted">Every client is archived. Show them to restore one, or add a new client.</p>
-    {/if}
+    <p class="none">No clients yet.</p>
+  {/if}
 
-    {#if archivedCount}
-      <p class="toggle">
-        <button type="button" class="btn quiet" aria-expanded={showArchived} onclick={() => (showArchived = !showArchived)}>
-          <Icon name={showArchived ? 'down' : 'chevron'} size={16} />{showArchived ? 'Hide archived' : `Show archived (${archivedCount})`}
-        </button>
-      </p>
-    {/if}
-
-    {#if showArchived && archived.length}
-      <section class="archived" aria-labelledby="archived-h">
-        <h2 id="archived-h">Archived clients</h2>
-        <p class="hint">Archived clients do not appear when you start a timer. Their time and invoices are kept.</p>
-        {@render list(archived)}
-      </section>
-    {/if}
+  {#if showArchived && archived.length}
+    <section class="archived" aria-labelledby="archived-h">
+      <h2 id="archived-h">Archived</h2>
+      <ul class="ledger">
+        {#each archived as c (c.id)}{@render row(c)}{/each}
+      </ul>
+    </section>
   {/if}
 </div>
 
-{#snippet list(clients: Client[])}
-  <ul class="ledger">
-    {#each clients as c (c.id)}
-      {@const projects = visibleProjects(c)}
-      <li class="client" class:is-archived={c.archived}>
-        <button type="button" class="rowlink line head" onclick={() => (editingClient = c.id)} aria-label="{c.name}, {c.rate === null ? 'no rate set' : rate(c.rate)}{c.archived ? ', archived' : ''}">
-          <span class="who">
-            <span class="float" data-c={c.color}></span>
-            <span class="name">{c.name}</span>
-            {#if c.archived}<span class="tag">Archived</span>{/if}
-          </span>
-          {#if c.contactName || c.email}
-            <span class="contact">{[c.contactName, c.email].filter(Boolean).join(' · ')}</span>
-          {/if}
-          <span class="rate num" class:faint={c.rate === null}>{c.rate === null ? 'No rate set' : rate(c.rate)}</span>
-        </button>
-        <ul class="projects" aria-label="Projects for {c.name}">
-          {#each projects as p (p.id)}
-            <li>
-              <button type="button" class="rowlink line project" onclick={() => (editingProject = { id: p.id, clientId: c.id })} aria-label="{p.name}, {p.rate === null ? 'client rate' : rate(p.rate)}{p.archived ? ', archived' : ''}">
-                <span class="who">
-                  <span class="name">{p.name}</span>
-                  {#if p.archived && !c.archived}<span class="tag">Archived</span>{/if}
-                </span>
-                <span class="rate num" class:faint={p.rate === null}>{p.rate === null ? 'Client rate' : rate(p.rate)}</span>
+{#snippet row(c: Client)}
+  {@const projects = visibleProjects(c)}
+  <li class="client" class:is-archived={c.archived}>
+    <div class="crow">
+      <button type="button" class="cname" onclick={() => (editingClient = c.id)} aria-label="{c.name}, {c.archived ? 'archived, ' : ''}edit client">
+        <span class="float" data-c={c.color}></span>
+        <span class="name">{c.name}</span>
+      </button>
+      <span class="rate">
+        <InlineEdit
+          bind:this={rateEdits[c.id]}
+          value={c.rate === null ? '' : decimalString(c.rate, digits)}
+          label="Hourly rate for {c.name}"
+          empty="Set rate"
+          align="end"
+          inputmode="decimal"
+          maxlength={16}
+          size={8}
+          placeholder={digits ? '0.00' : '0'}
+          onsave={(text) => saveRate(c, text)}
+        >
+          <span class="num">{c.rate === null ? '' : perHour(c.rate)}</span>
+        </InlineEdit>
+      </span>
+    </div>
+    {#if projects.length || !c.archived}
+      <ul class="projects" aria-label="Projects for {c.name}">
+        {#each projects as p (p.id)}
+          <li>
+            <button
+              type="button"
+              class="rowlink prow"
+              onclick={() => (editingProject = p.id)}
+              aria-label="{p.name}, {p.rate === null ? 'client rate' : perHour(p.rate)}{p.archived ? ', archived' : ''}, edit project"
+            >
+              <span class="name">{p.name}</span>
+              {#if p.archived && !c.archived}<span class="tag">Archived</span>{/if}
+              {#if p.rate !== null}<span class="prate num">{perHour(p.rate)}</span>{/if}
+            </button>
+          </li>
+        {/each}
+        {#if !c.archived}
+          <li class="padd">
+            {#if addingFor === c.id}
+              <input
+                bind:this={projectInput}
+                bind:value={projectDraft}
+                class="adder"
+                type="text"
+                maxlength="120"
+                autocomplete="off"
+                aria-label="New project for {c.name}"
+                placeholder="Project name"
+                aria-invalid={projectProblem ? 'true' : undefined}
+                onkeydown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    void addProject(c.id, true);
+                  } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    void closeProjectAdder(true);
+                  }
+                }}
+                onblur={() => void addProject(c.id, false)}
+              />
+              {#if projectProblem}<p class="error-text" role="alert">{projectProblem}</p>{/if}
+            {:else}
+              <button type="button" class="btn quiet add" data-add-for={c.id} aria-label="Add a project to {c.name}" onclick={() => openProjectAdder(c.id)}>
+                <Icon name="plus" size={14} />Project
               </button>
-            </li>
-          {/each}
-          {#if !c.archived}
-            <li>
-              <button type="button" class="btn quiet add" onclick={() => (editingProject = { id: null, clientId: c.id })} aria-label="Add a project to {c.name}">
-                <Icon name="plus" size={14} />Add project
-              </button>
-            </li>
-          {/if}
-        </ul>
-      </li>
-    {/each}
-  </ul>
+            {/if}
+          </li>
+        {/if}
+      </ul>
+    {/if}
+  </li>
 {/snippet}
 
 <ClientPanel target={editingClient} onclose={() => (editingClient = null)} />
 <ProjectPanel target={editingProject} onclose={() => (editingProject = null)} />
 
 <style>
+  /* The tool row's rule already closes the top of the list. */
+  .first {
+    border-top: 0;
+  }
   .client {
-    padding-block: var(--s1) var(--s2);
+    padding-block: var(--s2);
   }
-  .line {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: 'who rate';
-    align-items: baseline;
-    column-gap: var(--s4);
+  /* A client's line: the name opens it, the rate on the right edge changes where it stands. */
+  .crow {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    min-height: var(--hit);
   }
-  .head {
-    grid-template-areas:
-      'who rate'
-      'contact contact';
-  }
-  .who {
-    grid-area: who;
+  .cname {
+    flex: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: var(--s2);
-    min-width: 0;
+    min-height: var(--hit);
+    margin-left: calc(-1 * var(--s2));
+    padding-inline: var(--s2);
+    border: 0;
+    border-radius: var(--r-sm);
+    background: none;
+    color: inherit;
+    font-size: var(--t-lg);
+    font-weight: 600;
+    text-align: left;
+    transition: background-color var(--dur) var(--ease);
+  }
+  .cname:hover {
+    background: var(--sunk);
   }
   .name {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .head {
-    padding-bottom: var(--s2);
-  }
-  .head .name {
-    font-weight: 600;
-    font-size: var(--t-lg);
-  }
-  .contact {
-    grid-area: contact;
-    padding-left: 1.125rem;
-    color: var(--ink-2);
-    font-size: var(--t-sm);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
+  /* The figure's text ends on the row's right edge; the button's padding hangs past it. */
   .rate {
-    grid-area: rate;
-    justify-self: end;
-    font-size: var(--t-sm);
-  }
-  .head .rate {
-    font-size: var(--t-md);
+    flex: none;
+    margin-right: -0.375rem;
     font-weight: 500;
   }
-  .tag {
-    flex: none;
-    color: var(--ink-3);
-    font-size: var(--t-xs);
-    font-weight: 400;
+  .rate :global(.ie),
+  .rate :global(.ie-edit) {
+    margin-inline: 0;
+  }
+  .rate :global(.ie) {
+    min-height: var(--hit);
   }
   .projects {
     list-style: none;
     margin: 0;
     padding: 0 0 0 1.125rem;
   }
-  .project {
-    padding-block: var(--s2);
+  .prow {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    min-height: var(--hit);
+    padding-block: var(--s1);
   }
-  .project .name {
+  .prow .name {
     color: var(--ink-2);
   }
-  .project:hover .name {
+  .prow:hover .name {
     color: var(--ink);
+  }
+  .prate {
+    margin-left: auto;
+    flex: none;
+    color: var(--ink-2);
+    font-size: var(--t-sm);
+  }
+  .tag {
+    flex: none;
+    color: var(--ink-3);
+    font-size: var(--t-xs);
+  }
+  .padd {
+    padding-block: 0.125rem;
   }
   .add {
     margin-left: -0.875rem;
+    color: var(--ink-3);
     font-size: var(--t-sm);
   }
-  .is-archived .name {
+  .add:hover {
+    color: var(--ink);
+  }
+  /* A name being typed: a field only for as long as it is being written. */
+  .adder {
+    width: min(100%, 24rem);
+    min-height: var(--hit);
+    margin-left: calc(-1 * var(--s2));
+    padding: 0 calc(var(--s2) - 1px);
+    border: 1px solid var(--accent);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    font: inherit;
+  }
+  .adder.big {
+    margin-left: 0;
+    font-size: var(--t-lg);
+    font-weight: 600;
+  }
+  .adder::placeholder {
+    color: var(--ink-3);
+    opacity: 1;
+    font-weight: 400;
+  }
+  .adder:focus-visible {
+    outline-offset: 0;
+  }
+  .adder[aria-invalid='true'] {
+    border-color: var(--alarm);
+  }
+  .client .error-text {
+    margin-top: var(--s1);
+  }
+  .is-archived .cname {
     color: var(--ink-2);
   }
-  .toggle {
-    margin-top: var(--s4);
-    margin-left: -0.875rem;
+  .none {
+    padding-block: var(--s4);
+    color: var(--ink-2);
+  }
+  .count {
+    margin-left: auto;
+    padding-left: var(--s3);
+    color: var(--ink-3);
   }
   .archived {
-    margin-top: var(--s5);
+    margin-top: var(--s6);
   }
   .archived h2 {
-    font-size: var(--t-md);
+    margin-bottom: var(--s2);
+    color: var(--ink-2);
+    font-size: var(--t-sm);
+    font-weight: 600;
   }
-  .archived .hint {
-    margin: var(--s1) 0 var(--s3);
+  @media (pointer: coarse) {
+    .adder {
+      font-size: 1rem;
+    }
+    .adder.big {
+      font-size: 1.0625rem;
+    }
   }
 </style>

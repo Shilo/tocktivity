@@ -1,18 +1,65 @@
+<script lang="ts" module>
+  import { app, describe, refresh, repo } from '$lib/state/app.svelte';
+  import { announce, toast } from '$lib/ui/toasts.svelte';
+  import { currencyDigits, decimalString, formatMoney, parseMoneyInput } from '$lib/domain/money';
+  import type { Client, Id, Minor, Result } from '$lib/domain/types';
+
+  export type ClientPatch = Partial<Pick<Client, 'name' | 'color' | 'contactName' | 'email' | 'address' | 'notes' | 'rate'>>;
+
+  /** "$85.00/h" in the app's currency. */
+  export function perHour(minor: Minor): string {
+    const currency = app.settings?.currency ?? 'USD';
+    return `${formatMoney(minor, currency, currencyDigits(currency), app.settings?.locale ?? 'en-US')}/h`;
+  }
+
+  /** The message for a rate that does not parse, with an example in the currency's own precision. */
+  export function rateHint(digits: number): string {
+    return `Enter an amount, like ${digits ? '95.50' : '9500'}.`;
+  }
+
+  /**
+   * Writes only the given fields. A stale revision is retried once on the newer record: that is safe because
+   * nothing but these fields is written, so a change made elsewhere to another field survives.
+   */
+  export async function patchClient(c: Client, patch: ClientPatch): Promise<Result<Client>> {
+    let res = await repo().saveClient({ id: c.id, name: c.name, ...patch }, c.rev);
+    if (!res.ok && res.error.code === 'stale' && res.error.current) {
+      const now = res.error.current as Client;
+      res = await repo().saveClient({ id: now.id, name: now.name, ...patch }, now.rev);
+    }
+    if (res.ok) await refresh();
+    return res;
+  }
+
+  /** Said once, when it is true: a new rate applies to time from now on. Undo puts the old one back. */
+  export function rateChanged(after: Client, before: Minor | null): void {
+    toast(`${after.name}: ${after.rate === null ? 'no rate' : perHour(after.rate)} for new time.`, {
+      actionLabel: 'Undo',
+      action: () => {
+        void (async () => {
+          const now = app.clients.find((x) => x.id === after.id);
+          if (!now) return;
+          const back = await patchClient(now, { rate: before });
+          if (!back.ok) toast(describe(back.error));
+        })();
+      },
+    });
+  }
+</script>
+
 <script lang="ts">
   /*
-    Add or edit a client: who they are, where invoices go, and the rate their time is billed at.
+    A client, opened from its row. Name, colour and rate are in view; the billing block and the private note fold
+    away and show their first line while closed. Each field is kept as soon as you leave it.
     Archive hides a client from the start field; delete is refused by the repository while anything refers to it.
   */
   import Dialog from './Dialog.svelte';
   import Icon from './Icon.svelte';
-  import { app, describe, newId, nextColor, PALETTE_SIZE, refresh, repo } from '$lib/state/app.svelte';
-  import { toast } from '$lib/ui/toasts.svelte';
-  import { currencyDigits, decimalString, parseMoneyInput } from '$lib/domain/money';
-  import type { Client, Err, Id } from '$lib/domain/types';
+  import { PALETTE_SIZE } from '$lib/state/app.svelte';
 
   interface Props {
-    /** A client id to edit, 'new' to add one, or null when closed. */
-    target: Id | 'new' | null;
+    /** The client to show, or null when closed. */
+    target: Id | null;
     onclose: () => void;
   }
   let { target, onclose }: Props = $props();
@@ -32,17 +79,21 @@
   let nameError = $state('');
   let rateError = $state('');
   let problem = $state('');
-  let saving = $state(false);
+  let busy = $state(false);
   let confirmDelete = $state(false);
 
   const currency = $derived(app.settings?.currency ?? 'USD');
   const digits = $derived(currencyDigits(currency));
-  const isNew = $derived(target === 'new');
   const projectCount = $derived(base ? app.projects.filter((p) => p.clientId === base!.id).length : 0);
 
+  function firstLine(text: string): string {
+    return text.split('\n').find((l) => l.trim())?.trim() ?? '';
+  }
+  /** What a closed "Bill to" shows: the first thing that would print. */
+  const billTo = $derived(firstLine(contactName) || firstLine(address) || email.trim());
 
   $effect(() => {
-    // Fill the form each time the panel opens, from the record as it is now.
+    // Fill the fields each time the panel opens, from the record as it is now.
     const t = target;
     if (t === null) {
       loadedFor = null;
@@ -52,12 +103,6 @@
     loadedFor = t;
     problem = nameError = rateError = '';
     confirmDelete = false;
-    if (t === 'new') {
-      base = null;
-      name = contactName = email = address = notes = rateText = '';
-      color = nextColor();
-      return;
-    }
     const c = app.clients.find((x) => x.id === t);
     if (!c) {
       onclose();
@@ -73,137 +118,143 @@
     rateText = c.rate === null ? '' : decimalString(c.rate, digits);
   });
 
-  /** Shows a write's failure in the panel; on a stale write the next save uses the newer revision. */
-  function report(error: Err): void {
-    if (error.code === 'stale' && error.current) base = error.current as Client;
-    problem = describe(error);
+  // Writes run one after another, so leaving a field and closing the panel never race.
+  let chain: Promise<boolean> = Promise.resolve(true);
+  function commit(): Promise<boolean> {
+    chain = chain.then(write, write);
+    return chain;
   }
 
-  async function save(): Promise<void> {
-    if (saving) return;
+  /** Saves every field that differs from the record. An invalid field is left out and says why. */
+  async function write(): Promise<boolean> {
+    const c = base;
+    if (!c) return true;
     problem = nameError = rateError = '';
-    if (!name.trim()) nameError = 'Give the client a name.';
-    let rate: number | null = null;
+    const patch: ClientPatch = {};
+    const n = name.trim();
+    if (!n) nameError = 'A client needs a name.';
+    else if (n !== c.name) patch.name = n;
+    if (color !== c.color) patch.color = color;
+    if (contactName.trim() !== c.contactName) patch.contactName = contactName;
+    if (email.trim() !== c.email) patch.email = email;
+    if (address.trim() !== c.address) patch.address = address;
+    if (notes.trim() !== c.notes) patch.notes = notes;
+    let rate: Minor | null = null;
     if (rateText.trim()) {
       rate = parseMoneyInput(rateText, digits);
-      if (rate === null) rateError = `Enter an amount, for example ${digits ? '95.50' : '9500'}.`;
+      if (rate === null) rateError = rateHint(digits);
     }
-    if (nameError || rateError) return;
-    saving = true;
-    try {
-      const input = {
-        id: base?.id ?? newId(),
-        name: name.trim(),
-        color,
-        contactName,
-        email,
-        address,
-        notes,
-        rate,
-      };
-      const res = await repo().saveClient(input, base?.rev ?? null);
-      if (!res.ok) {
-        report(res.error);
-        return;
-      }
-      await refresh();
-      if (!base) toast(`Added ${res.value.name}.`);
-      onclose();
-    } finally {
-      saving = false;
+    if (!rateError && rate !== c.rate) patch.rate = rate;
+    if (!Object.keys(patch).length) return !nameError && !rateError;
+    const res = await patchClient(c, patch);
+    if (!res.ok) {
+      problem = describe(res.error);
+      return false;
     }
+    base = res.value;
+    if ('rate' in patch) rateChanged(res.value, c.rate);
+    return !nameError && !rateError;
+  }
+
+  /** Keeps what is valid and closes. A write the browser refused is said in a toast, since the panel is going. */
+  async function close(): Promise<void> {
+    const ok = await commit();
+    if (!ok && problem && base) toast(`${base.name} did not save. ${problem}`);
+    onclose();
   }
 
   async function setArchived(archived: boolean): Promise<void> {
-    if (!base || saving) return;
+    if (!base || busy) return;
+    await commit();
+    const c = base;
     problem = '';
-    saving = true;
+    busy = true;
     try {
-      const res = await repo().setArchived('client', base.id, base.rev, archived);
+      const res = await repo().setArchived('client', c.id, c.rev, archived);
       if (!res.ok) {
-        report(res.error);
+        problem = describe(res.error);
         return;
       }
       await refresh();
       const done = res.value;
+      base = done;
+      if (!archived) {
+        announce(`Restored ${done.name}.`);
+        return;
+      }
       onclose();
-      if (archived)
-        toast(`Archived ${done.name}. It no longer appears when you start a timer.`, {
-          actionLabel: 'Undo',
-          action: () => {
-            void (async () => {
-              const back = await repo().setArchived('client', done.id, done.rev, false);
-              if (back.ok) await refresh();
-              else toast(describe(back.error));
-            })();
-          },
-        });
-      else toast(`Restored ${done.name}.`);
+      toast(`Archived ${done.name}. Its time and invoices are kept.`, {
+        actionLabel: 'Undo',
+        action: () => {
+          void (async () => {
+            const back = await repo().setArchived('client', done.id, done.rev, false);
+            if (back.ok) await refresh();
+            else toast(describe(back.error));
+          })();
+        },
+      });
     } finally {
-      saving = false;
+      busy = false;
     }
   }
 
   async function remove(): Promise<void> {
-    if (!base || saving) return;
+    if (!base || busy) return;
+    const c = base;
     problem = '';
-    saving = true;
+    busy = true;
     try {
-      const res = await repo().deleteClient(base.id, base.rev);
+      const res = await repo().deleteClient(c.id, c.rev);
       if (!res.ok) {
         confirmDelete = false;
-        report(res.error);
+        if (res.error.code === 'stale' && res.error.current) base = res.error.current as Client;
+        problem = describe(res.error);
         return;
       }
       await refresh();
-      toast(`Deleted ${base.name}.`);
+      toast(`Deleted ${c.name}.`);
       onclose();
     } finally {
-      saving = false;
+      busy = false;
     }
   }
 </script>
 
-<Dialog open={target !== null} kind="panel" label={isNew ? 'New client' : 'Edit client'} {onclose}>
+<Dialog open={target !== null} kind="panel" label={base?.name || 'Client'} onclose={() => void close()}>
   <form
     class="panel-body"
     novalidate
     onsubmit={(e) => {
       e.preventDefault();
-      void save();
+      void commit();
     }}
   >
-    <header class="panel-head">
-      <h2>{isNew ? 'New client' : base?.archived ? 'Archived client' : 'Edit client'}</h2>
-      <button type="button" class="btn quiet icon" onclick={onclose} aria-label="Close"><Icon name="x" /></button>
+    <header class="panel-head head">
+      <span class="float" data-c={color}></span>
+      <input
+        class="title"
+        type="text"
+        maxlength="120"
+        autocomplete="off"
+        aria-label="Name"
+        bind:value={name}
+        onblur={() => void commit()}
+        aria-invalid={nameError ? 'true' : undefined}
+        aria-describedby={nameError ? 'cp-name-error' : undefined}
+      />
+      {#if base?.archived}<span class="tag">Archived</span>{/if}
+      <button type="button" class="btn quiet icon" onclick={() => void close()} aria-label="Close"><Icon name="x" /></button>
     </header>
 
-    <div class="panel-main form-grid stack">
-      {#if base?.archived}
-        <p class="banner"><span>This client is archived, so it does not appear when you start a timer. Its time and invoices are unchanged.</span></p>
-      {/if}
-
-      <div class="field">
-        <label for="cp-name">Name</label>
-        <input
-          id="cp-name"
-          class="input"
-          type="text"
-          maxlength="120"
-          autocomplete="off"
-          bind:value={name}
-          aria-invalid={nameError ? 'true' : undefined}
-          aria-describedby={nameError ? 'cp-name-error' : undefined}
-        />
-        {#if nameError}<span id="cp-name-error" class="error-text">{nameError}</span>{/if}
-      </div>
+    <div class="panel-main stack">
+      {#if nameError}<p id="cp-name-error" class="error-text">{nameError}</p>{/if}
 
       <fieldset class="colors">
-        <legend class="label">Colour</legend>
+        <legend class="vh">Colour</legend>
         <div class="swatches">
           {#each { length: PALETTE_SIZE } as _, i (i)}
             <label class="swatch" title={COLOR_NAMES[i]}>
-              <input class="vh" type="radio" name="cp-color" value={i} bind:group={color} />
+              <input class="vh" type="radio" name="cp-color" value={i} bind:group={color} onchange={() => void commit()} />
               <span class="float" data-c={i}></span>
               <span class="vh">{COLOR_NAMES[i]}</span>
             </label>
@@ -211,43 +262,53 @@
         </div>
       </fieldset>
 
-      <div class="field">
-        <label for="cp-contact">Contact name</label>
-        <input id="cp-contact" class="input" type="text" maxlength="120" autocomplete="off" bind:value={contactName} />
+      <div class="srow">
+        <label class="srow-label" for="cp-rate">Hourly rate</label>
+        <div class="srow-ctl">
+          <input
+            id="cp-rate"
+            class="input num rate"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="None"
+            bind:value={rateText}
+            onblur={() => void commit()}
+            aria-invalid={rateError ? 'true' : undefined}
+            aria-describedby={rateError ? 'cp-rate-error' : undefined}
+          />
+          <span class="unit">{currency}</span>
+        </div>
+        {#if rateError}<p id="cp-rate-error" class="srow-note error-text">{rateError}</p>{/if}
       </div>
 
-      <div class="field">
-        <label for="cp-email">Email</label>
-        <input id="cp-email" class="input" type="email" maxlength="200" autocomplete="off" bind:value={email} />
-      </div>
+      <div class="discs">
+        <details class="disc">
+          <summary>
+            <span class="disc-name">Bill to</span>
+            <span class="disc-value">{billTo}</span>
+            <Icon name="chevron" size={16} />
+          </summary>
+          <div class="disc-body">
+            <!-- Shaped like the block that prints under "Bill to"; the email stays a field of its own. -->
+            <div class="bill">
+              <input class="bill-name" type="text" maxlength="120" autocomplete="off" aria-label="Contact name" placeholder="Contact name" bind:value={contactName} onblur={() => void commit()} />
+              <textarea class="bill-address" rows="3" aria-label="Address" placeholder="Address" bind:value={address} onblur={() => void commit()}></textarea>
+            </div>
+            <input class="input" type="email" maxlength="200" autocomplete="off" aria-label="Email" placeholder="Email" bind:value={email} onblur={() => void commit()} />
+          </div>
+        </details>
 
-      <div class="field">
-        <label for="cp-address">Billing address</label>
-        <textarea id="cp-address" class="textarea" rows="3" bind:value={address}></textarea>
-        <span class="hint">Printed under “Bill to” on invoices.</span>
-      </div>
-
-      <div class="field">
-        <label for="cp-rate">Default hourly rate ({currency})</label>
-        <input
-          id="cp-rate"
-          class="input num rate"
-          type="text"
-          inputmode="decimal"
-          autocomplete="off"
-          bind:value={rateText}
-          placeholder="None"
-          aria-invalid={rateError ? 'true' : undefined}
-          aria-describedby="cp-rate-hint{rateError ? ' cp-rate-error' : ''}"
-        />
-        {#if rateError}<span id="cp-rate-error" class="error-text">{rateError}</span>{/if}
-        <span id="cp-rate-hint" class="hint">Projects without their own rate use this one. Changing a rate never changes time already tracked.</span>
-      </div>
-
-      <div class="field">
-        <label for="cp-notes">Notes</label>
-        <textarea id="cp-notes" class="textarea" rows="3" bind:value={notes}></textarea>
-        <span class="hint">Only for you. Notes never print.</span>
+        <details class="disc">
+          <summary>
+            <span class="disc-name">Private note</span>
+            <span class="disc-value">{firstLine(notes)}</span>
+            <Icon name="chevron" size={16} />
+          </summary>
+          <div class="disc-body">
+            <textarea class="textarea" rows="3" aria-label="Private note" bind:value={notes} onblur={() => void commit()}></textarea>
+          </div>
+        </details>
       </div>
 
       {#if problem}<p class="error-text" role="alert">{problem}</p>{/if}
@@ -257,35 +318,69 @@
       {#if base}
         {#if confirmDelete}
           <span class="muted confirm">Delete {base.name}{projectCount ? ` and its ${projectCount === 1 ? 'project' : `${projectCount} projects`}` : ''}?</span>
-          <button type="button" class="btn danger" onclick={remove} disabled={saving}>Delete</button>
+          <button type="button" class="btn danger" onclick={remove} disabled={busy}>Delete</button>
           <button type="button" class="btn quiet" onclick={() => (confirmDelete = false)}>Keep</button>
         {:else}
-          <button type="button" class="btn quiet danger" onclick={() => (confirmDelete = true)}>Delete</button>
-          <button type="button" class="btn quiet" onclick={() => setArchived(!base!.archived)} disabled={saving}>
+          <button type="button" class="btn quiet" onclick={() => setArchived(!base!.archived)} disabled={busy}>
             {#if base.archived}<Icon name="undo" size={16} />Restore{:else}<Icon name="archive" size={16} />Archive{/if}
           </button>
+          <button type="button" class="btn quiet danger" onclick={() => (confirmDelete = true)}><Icon name="trash" size={16} />Delete</button>
         {/if}
       {/if}
       <span class="spacer"></span>
-      <button type="button" class="btn quiet" onclick={onclose}>Cancel</button>
-      <button type="submit" class="btn primary" disabled={saving} aria-busy={saving}>{isNew ? 'Add client' : 'Save'}</button>
+      {#if !confirmDelete}<button type="button" class="btn" onclick={() => void close()}>Done</button>{/if}
     </footer>
   </form>
 </Dialog>
 
 <style>
   .stack {
+    display: grid;
+    gap: var(--s4);
     align-content: start;
+  }
+  .head {
+    justify-content: flex-start;
+    gap: var(--s2);
+  }
+  .head .float {
+    flex: none;
+  }
+  /* The name is the panel's title, and also its field. */
+  .title {
+    flex: 1;
+    min-width: 0;
+    min-height: var(--hit);
+    margin-left: calc(-1 * var(--s1));
+    padding: 0 var(--s1);
+    border: 1px solid transparent;
+    border-radius: var(--r-sm);
+    background: none;
+    font-size: var(--t-lg);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    transition: border-color var(--dur) var(--ease);
+  }
+  .title:hover {
+    border-color: var(--edge);
+  }
+  .title:focus-visible {
+    border-color: var(--accent);
+    outline-offset: 0;
+  }
+  .title[aria-invalid='true'] {
+    border-color: var(--alarm);
+  }
+  .tag {
+    flex: none;
+    color: var(--ink-3);
+    font-size: var(--t-xs);
   }
   .colors {
     margin: 0;
     padding: 0;
     border: 0;
     min-width: 0;
-  }
-  .colors legend {
-    padding: 0;
-    margin-bottom: var(--s1);
   }
   .swatches {
     display: grid;
@@ -317,10 +412,72 @@
     width: 1.125rem;
     height: 1.125rem;
   }
+  .srow {
+    padding-block: 0;
+  }
   .rate {
-    max-width: 12rem;
+    width: 7rem;
+    text-align: right;
+  }
+  .unit {
+    color: var(--ink-2);
+    font-size: var(--t-sm);
+  }
+
+  /* ---------- Bill to: one block, shaped like the printed one ---------- */
+  .bill {
+    display: grid;
+    border: 1px solid var(--edge);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    transition: border-color var(--dur) var(--ease);
+  }
+  .bill:hover {
+    border-color: var(--ink-2);
+  }
+  .bill:focus-within {
+    border-color: var(--accent);
+    outline: 2px solid var(--accent);
+    outline-offset: 0;
+  }
+  .bill-name,
+  .bill-address {
+    width: 100%;
+    border: 0;
+    background: none;
+    padding-inline: 0.625rem;
+    outline: none;
+  }
+  .bill-name {
+    min-height: var(--hit);
+    padding-top: 0.25rem;
+    font-weight: 600;
+  }
+  .bill-address {
+    padding-block: 0 0.5rem;
+    color: var(--ink-2);
+    line-height: 1.45;
+    resize: none;
+    field-sizing: content;
+    min-height: 4.5rem;
+  }
+  .bill-name::placeholder,
+  .bill-address::placeholder {
+    color: var(--ink-3);
+    opacity: 1;
+    font-weight: 400;
   }
   .confirm {
     align-self: center;
+  }
+  @media (pointer: coarse) {
+    .title,
+    .bill-name,
+    .bill-address {
+      font-size: 1rem;
+    }
+    .title {
+      font-size: 1.0625rem;
+    }
   }
 </style>
