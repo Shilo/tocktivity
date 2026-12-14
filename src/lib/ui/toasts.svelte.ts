@@ -20,6 +20,15 @@ export function toast(text: string, opts: { actionLabel?: string; action?: () =>
   return id;
 }
 
+/** Said to a screen reader only: for changes a sighted person can already see on the screen. */
+export const spoken = $state<{ text: string }>({ text: '' });
+let spokenTimer: ReturnType<typeof setTimeout> | undefined;
+export function announce(text: string): void {
+  spoken.text = text;
+  clearTimeout(spokenTimer);
+  spokenTimer = setTimeout(() => (spoken.text = ''), 4000);
+}
+
 export function dismiss(id: number): void {
   clearTimeout(timers.get(id));
   timers.delete(id);

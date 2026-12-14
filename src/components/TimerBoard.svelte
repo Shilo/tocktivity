@@ -128,10 +128,7 @@
           {/each}
         </ul>
       {:else if firstRun}
-        <div class="empty">
-          <h2>Start your first timer</h2>
-          <p>Type a client’s name and press Enter.</p>
-        </div>
+        <p class="idle">Press Enter to start your first timer.</p>
       {:else}
         <p class="idle">Nothing running.</p>
       {/if}
@@ -250,9 +247,6 @@
     color: var(--ink-3);
   }
 
-  .empty {
-    padding-block: var(--s5);
-  }
   .idle {
     padding-block: var(--s4);
     color: var(--ink-3);

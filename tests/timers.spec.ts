@@ -5,7 +5,7 @@ const NINE = new Date('2026-03-10T09:00:00');
 
 test('the first timer starts from an empty app with one typed name', async ({ page }) => {
   await openApp(page);
-  await expect(page.getByRole('heading', { name: 'Start your first timer' })).toBeVisible();
+  await expect(page.getByPlaceholder('Type a client’s name')).toBeVisible();
 
   await startTimer(page, 'Greyfriars Bakery', 'Menu boards');
 
@@ -81,7 +81,7 @@ test('stopping saves the time to History, and Undo brings the timer back', async
   await page.clock.fastForward('45:00');
 
   await timerRow(page, 'Elm Street Dental').getByRole('button', { name: /^Stop/ }).click();
-  await expect(page.getByText(/Stopped Elm Street Dental\. 0:45 saved to History\./)).toBeVisible();
+  await expect(page.getByText(/Stopped Elm Street Dental · 0:45/)).toBeVisible();
   await expect(timerRow(page, 'Elm Street Dental')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Undo' }).click();

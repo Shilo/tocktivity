@@ -9,7 +9,7 @@ import { toLocalDate } from '$lib/domain/dates';
 import type { BackupStatus, Client, Err, Id, Pairing, Project, Result, Settings, TimeEntry } from '$lib/domain/types';
 import { clock, setTicking } from './clock.svelte';
 import { APP_VERSION } from '$lib/version';
-import { toast } from '$lib/ui/toasts.svelte';
+import { announce, toast } from '$lib/ui/toasts.svelte';
 import { hm } from '$lib/ui/format';
 import type { Suggestion } from '$lib/ui/suggest';
 
@@ -289,7 +289,7 @@ export async function stop(id: Id): Promise<void> {
   const label = nameOf(before);
   const stopped = await command(id, 'Stopping the timer', (r, at) => r.stopTimer(id, before.rev, at));
   if (!stopped) return;
-  toast(`Stopped ${label}. ${hm(entrySeconds(stopped) * 1000)} saved to History.`, {
+  toast(`Stopped ${label} · ${hm(entrySeconds(stopped) * 1000)}`, {
     actionLabel: 'Undo',
     action: () => {
       void (async () => {
@@ -308,7 +308,8 @@ export async function pauseAll(): Promise<void> {
     if (failed(res, `Pausing ${nameOf(e)}`)) break;
   }
   await refresh();
-  if (running.length) toast(`Paused ${running.length} timers.`);
+  // The rows show it; only a screen reader needs telling.
+  if (running.length) announce(`Paused ${running.length} timers.`);
 }
 
 export async function resumeAll(): Promise<void> {
@@ -319,7 +320,7 @@ export async function resumeAll(): Promise<void> {
     if (failed(res, `Resuming ${nameOf(e)}`)) break;
   }
   await refresh();
-  if (paused.length) toast(`Resumed ${paused.length} timers.`);
+  if (paused.length) announce(`Resumed ${paused.length} timers.`);
 }
 
 export async function setNote(id: Id, text: string): Promise<void> {

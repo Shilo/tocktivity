@@ -114,7 +114,7 @@
       aria-controls="start-list"
       aria-autocomplete="list"
       aria-activedescendant={shown ? `start-opt-${active}` : undefined}
-      placeholder={hasClients ? 'Start a timer: client or project' : 'Type a client’s name to start a timer'}
+      placeholder={hasClients ? 'Client or project' : 'Type a client’s name'}
       {oninput}
       onkeydown={onkey}
       onfocus={() => (open = true)}
@@ -139,7 +139,6 @@
           {#if s.kind === 'pair'}
             <span class="float" data-c={s.color}></span>
             <span class="text"><b>{s.client}</b>{#if s.project}<span class="proj">{s.project}</span>{/if}</span>
-            {#if s.recent}<span class="tag">Recent</span>{/if}
           {:else if s.kind === 'new-project'}
             <span class="plus"><Icon name="plus" size={14} /></span>
             <span class="text">New project <b>{s.name}</b> for {s.client}</span>
@@ -247,13 +246,6 @@
     content: '·';
     margin-inline: 0.4em;
     color: var(--ink-3);
-  }
-  .tag {
-    font-size: var(--t-xs);
-    color: var(--ink-3);
-  }
-  li[aria-selected='true'] .tag {
-    color: var(--ink-2); /* --ink-3 on the selected row's tint falls just under 4.5:1 */
   }
   .plus {
     display: grid;

@@ -133,6 +133,17 @@
 .lane .note.add {
   color: var(--ink-3);
 }
+/* With a mouse, a timer without a note shows only the pencil until you are near it. Touch keeps the words. */
+@media (hover: hover) and (pointer: fine) {
+  .lane .note.add > span {
+    opacity: 0;
+    transition: opacity var(--dur) var(--ease);
+  }
+  .lane:hover .note.add > span,
+  .lane .note.add:focus-visible > span {
+    opacity: 1;
+  }
+}
 .lane .note-input {
   width: 100%;
   min-height: 1.75rem;
@@ -374,6 +385,36 @@
   }
   .lanes[data-density='many'] .lane[data-long] .hint-line > span {
     display: inline;
+  }
+}
+
+/*
+  The narrowest board (a 320px phone): the name keeps the first line to itself beside the time, and the
+  controls drop to the note's line, so "Brightwater Clinic" is not cut to "Brightwat…".
+*/
+@container board (max-width: 22.99rem) {
+  .lanes:not([data-density='many']) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .lanes:not([data-density='many']) .lane {
+    grid-template-areas:
+      'who time'
+      'sub controls';
+    row-gap: var(--s1);
+  }
+  .lanes:not([data-density='many']) .time {
+    align-self: baseline;
+    justify-items: end;
+  }
+  .lanes:not([data-density='many']) .controls {
+    justify-self: end;
+  }
+  /* Play in place of pause, and dimmed digits, already say "paused" here; the word would cost the name its room. */
+  .lanes:not([data-density='many']) .lane .state {
+    display: none;
+  }
+  .lanes[data-density='many'] {
+    column-gap: var(--s2);
   }
 }
 
