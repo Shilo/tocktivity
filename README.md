@@ -4,7 +4,7 @@
   </a>
 </h1>
 
-**Make every tick and tock count.** Tocktivity is a browser-based time tracker that lets freelancers run multiple timers at once, track hours by client and project, and turn those hours into invoices.
+**Make every tick and tock count.** A time tracker for freelancers to run multiple timers at once, track hours by client and project, and create invoices.
 
 **[Open Tocktivity](https://shilo.github.io/tocktivity/)** · [Features](docs/features.md) · [User guide](docs/user-guide.md) · [Brand assets](docs/brand.md)
 
