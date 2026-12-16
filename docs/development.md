@@ -122,8 +122,9 @@ Dependencies point one way: `routes` and `components`, then `state`, then `db`, 
 There is no server, no environment variable and nothing to configure. Copy `dist/` to any static host.
 
 - Serve it over **HTTPS** (or localhost). A service worker, and so offline use and installing, needs it.
-- Serve it from **its own origin**. Browsers keep IndexedDB per origin (scheme, host and port), not per path, so
-  any other page on the same origin could read a person's clients, time and invoices.
+- A shared origin such as `shilo.github.io/tocktivity/` works. Storage is per origin, not per path, but the database
+  (`tocktivity`) and the `tocktivity:` keys don't collide with other apps there. Two limits: pages on that origin can read the
+  data, so host only trusted apps beside it, and clearing the site's data in the browser clears every app on it.
 - The router uses `#/` hashes, so no rewrite rules are needed.
 - A new version is downloaded in the background and waits; the app shows an update mark on the rail and reloads
   only when the person agrees.
