@@ -89,12 +89,16 @@ Tocktivity uses the [MIT licence](../LICENSE).
 
 ### Rebuild the exports
 
-Run these commands from the repository root with Node.js and ImageMagick 7 with librsvg. The regular Vite build reads the checked-in exports.
+Run these commands from the repository root with Node.js and ImageMagick 7 with librsvg.
 
 ```sh
 node scripts/icons.mjs
 node scripts/social-preview.mjs
 ```
+
+Commit the generated artwork under `public/` and `desktop/src-tauri/icons/` with the masters. Run `npm run build` in the checkout where you want to refresh `dist/`. For the performance demo, rebuild `dist-demo/` with `npx vite build --mode demo --outDir dist-demo`. Both output directories are ignored by Git and contain the artwork from their last build.
+
+The web manifest uses versioned icon URLs so installed browsers can detect new art. A browser or launcher may ask the user to approve an icon update. The web launcher builds its startup screen from the manifest icon and background colour.
 
 - [Icon generator](../scripts/icons.mjs) produces the horizontal lockup and bitmap and container encodings. The desktop exports use the intended `desktop/src-tauri/icons/` location for a future shell. [Tauri app icon guide](https://v2.tauri.app/develop/icons/)
 - Review the transparent mark at actual 16 and 32 px on the app's light and dark grounds. Check the eye and the edge of the beak, then confirm the maskable artwork fits its safe circle.

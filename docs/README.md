@@ -30,10 +30,10 @@ How the project got here. Read in this order if you are new to it.
 | [`design/concepts/`](design/concepts) | Three different interface concepts as working HTML, with screenshots. |
 | [`design/critique/`](design/critique) | Three independent critiques of the concepts. |
 | [`design/design-decisions.md`](design/design-decisions.md) | Which concept won, what was taken from the others, and the ten rules of the interface. |
-| [`design/branding/README.md`](design/branding/README.md) | Logo concepts and the proposed web and desktop asset layout. |
+| [`design/branding/README.md`](design/branding/README.md) | Historical logo concepts and asset proposals. |
 | [`../DESIGN.md`](../DESIGN.md) | The design system as built: colour, type, spacing, components. |
 | [`design/final/shots/`](design/final/shots) | Screenshots of the first version, taken from the running product. |
-| [`design/app-feel/shots/`](design/app-feel/shots) | Screenshots of the app as it is now (timers alone, D24), dark first, taken from the running product. |
+| [`design/app-feel/shots/`](design/app-feel/shots) | Screenshots from the D24 redesign, before the Cuckoo identity. See [current product images](media/) for the new branding. |
 | [`research/app-feel-klocked-pomofocus.md`](research/app-feel-klocked-pomofocus.md), [`research/app-feel-survey.md`](research/app-feel-survey.md) | Second round: what makes small timer apps feel like applications, from Klocked, Pomofocus and a wider survey. |
 | [`design/app-feel/`](design/app-feel) | Second round: four brainstorm reports (the frame, Settings, de-forming the screens, and an integrator's critique with a dark-theme audit). The frame they led to (D20) was rejected by the owner. |
 | [`design/app-feel/v2-proposal.md`](design/app-feel/v2-proposal.md), [`v2-challenge.md`](design/app-feel/v2-challenge.md) | The timers-alone frame (D24): a designer's proposal and an engineer's attack on the lead's plan, written before it was built. |

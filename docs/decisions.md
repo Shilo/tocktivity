@@ -503,3 +503,5 @@ reasons and the differences across the owner's other apps.
 
 The [brand guide](brand.md) names the SVG masters and the generated web and future desktop files. The horizontal logo
 is cached for offline navigation. The other brand downloads and social preview are separate public assets.
+The service worker keeps direct requests for them out of the app shell fallback. Install icon URLs include a
+hash of the artwork so browsers can detect changes. Workbox serves the versioned URLs from the icon precache.

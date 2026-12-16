@@ -36,3 +36,39 @@ test('after one visit the app loads, tracks time and makes a PDF with no network
   const bytes = await readFile(await (await download).path());
   expect(bytes.subarray(0, 5).toString()).toBe('%PDF-');
 });
+
+test('serves brand downloads online and the current install icons and wordmark offline', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openApp(page);
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+
+  // Navigating to a public download must bypass the app shell fallback.
+  for (const [path, type] of [['/brand/icon.svg', 'image/svg+xml'], ['/og.png?preview=1', 'image/png']] as const) {
+    const response = await page.goto(path);
+    expect(response?.headers()['content-type']).toContain(type);
+  }
+
+  await openApp(page);
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Show the names' }).click();
+  const wordmark = page.locator('img[src$="/brand/inline.svg"]');
+  await expect(wordmark).toBeVisible();
+  await expect.poll(() => wordmark.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+
+  const icons = await page.evaluate(async () => {
+    const manifestLink = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')!;
+    const { icons } = await (await fetch(manifestLink.href)).json() as {
+      icons: { src: string; sizes: string }[];
+    };
+    return Promise.all(icons.map(async ({ src, sizes }) => {
+      const url = new URL(src, manifestLink.href);
+      const image = await createImageBitmap(await (await fetch(url)).blob());
+      return { version: url.searchParams.get('art'), actual: `${image.width}x${image.height}`, expected: sizes };
+    }));
+  });
+  expect(icons).toHaveLength(4);
+  for (const { version, actual, expected } of icons) {
+    expect(version).toMatch(/^[a-f0-9]{12}$/);
+    expect(actual).toBe(expected);
+  }
+});

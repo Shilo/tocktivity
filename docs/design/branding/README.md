@@ -124,7 +124,7 @@ This study lives under `docs/design/branding/`, following PixelDoll's folder lay
 | Path | Purpose |
 | --- | --- |
 | `docs/brand.md` | Brand guide, usage and downloads |
-| `public/brand/` | Transparent inline and stacked SVGs for light and dark surfaces, plus square SVG and PNG icon sources |
+| `public/brand/` | Original proposal for inline and stacked logos. The [approved kit](../../brand.md#logos) uses one adaptive horizontal SVG and a universal square icon. |
 | `public/favicon.svg` and `public/icons/` | Small-size browser and install exports at the app's existing paths |
 | `desktop/src-tauri/icons/` | Windows ICO, macOS ICNS and desktop PNGs when a Tauri shell is added |
 
