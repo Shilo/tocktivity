@@ -129,8 +129,8 @@ There is no server, no environment variable and nothing to configure. Copy `dist
 - A new version is downloaded in the background and waits; the app shows an update mark on the rail and reloads
   only when the person agrees.
 
-The repository has no CI workflow and no remote yet. Until it does, the checks above are run by hand before a
-commit.
+[CI](../.github/workflows/ci.yml) runs the type check, unit tests and build on every push to `main` and every pull
+request. Run the end-to-end tests by hand, because they need Microsoft Edge. Nothing deploys automatically.
 
 ## Conventions
 

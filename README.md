@@ -65,8 +65,8 @@ npm test           # unit tests
 npm run test:e2e   # builds, then runs the end-to-end tests in the installed Microsoft Edge
 ```
 
-`dist/` is a plain static site: host it on any static file server over HTTPS, on an origin of its own. There is
-no backend and nothing to configure. The [development guide](docs/development.md) covers the demonstration data,
+`dist/` is a plain static site: host it on any static file server over HTTPS. There is no backend and nothing to
+configure. The [development guide](docs/development.md) covers the demonstration data,
 single tests, the accessibility and performance scripts, the repo layout and deploying.
 
 ## How it is built
