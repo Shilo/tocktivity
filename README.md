@@ -1,4 +1,4 @@
-<h1>
+<h1 align="center">
   <a href="https://shilo.github.io/tocktivity/">
     <img src="public/brand/inline.svg" width="278" alt="Tocktivity">
   </a>
@@ -6,13 +6,10 @@
 
 **Make every tick and tock count.** Track your hours and bill for your work. Tocktivity is a time tracker for freelancers.
 
-**[Open Tocktivity](https://shilo.github.io/tocktivity/)** · [User guide](docs/user-guide.md) · [Brand assets](docs/brand.md)
+**[Open Tocktivity](https://shilo.github.io/tocktivity/)** · [Features](docs/features.md) · [User guide](docs/user-guide.md) · [Brand assets](docs/brand.md)
 
 Tocktivity is a web app that keeps everything in your browser: no account, no server, and your data is not
 sent anywhere. It opens on your timers and nothing else.
-
-[Features](docs/features.md) · [Known limitations](docs/limitations.md) ·
-[Development guide](docs/development.md) · [All documents](docs/README.md)
 
 <p>
   <img src="docs/media/timers-dark.png" width="74%" alt="Tocktivity in dark mode on a desktop: four timers, each with a client, a project, a note, a large running time and its own pause and stop controls">
@@ -80,6 +77,8 @@ Svelte 5 with Runes, TypeScript and Vite, plain CSS, IndexedDB for storage, pdfm
 a service worker for offline use. [Architecture as built](docs/architecture/overview.md) explains the four ideas
 that carry it, and the [decision log](docs/decisions.md) records every material choice and what was rejected.
 The interface is described in [DESIGN.md](DESIGN.md) and the product in [PRODUCT.md](PRODUCT.md).
+
+See the [documentation index](docs/README.md) for the full project reference.
 
 Coding agents: read [AGENTS.md](AGENTS.md) first.
 

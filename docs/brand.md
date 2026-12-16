@@ -1,7 +1,5 @@
 # Tocktivity brand assets
 
-**Make every tick and tock count.** Track your hours and bill for your work.
-
 Use these assets to link to Tocktivity, feature it in a project, or write about it.
 
 [View the brand kit overview](design/branding/kit-overview.png).
@@ -20,14 +18,10 @@ The Cuckoo pairs an apricot bird with a blue clock case. The eye shares the case
 
 | Preview | Best for | Download |
 | --- | --- | --- |
-| <img src="../public/brand/icon.svg" width="64" alt="Tocktivity Cuckoo icon"> | App buttons, square links and avatars | [Universal SVG](../public/brand/icon.svg) · [1024 px transparent PNG](../public/brand/icon.png) |
+| <img src="../public/brand/icon.svg" width="64" alt="Tocktivity Cuckoo icon"> | App buttons, square links, avatars and regular web app installs | [Universal SVG](../public/brand/icon.svg) · Transparent PNGs [1024 px](../public/brand/icon.png), [512 px](../public/icons/icon-512.png) and [192 px](../public/icons/icon-192.png) |
 | <img src="../public/favicon.svg" width="32" alt="Tocktivity favicon"> | Browser tabs and bookmarks | [SVG](../public/favicon.svg) · [Multi-size ICO](../public/icons/favicon.ico) · PNGs [16 px](../public/icons/favicon-16.png), [32 px](../public/icons/favicon-32.png) and [48 px](../public/icons/favicon-48.png) |
 | <img src="../public/icons/icon-maskable-192.png" width="56" alt="Cuckoo with space for launcher cropping"> | Cropped web launchers and Apple Home Screen | Maskable PNGs [192 px](../public/icons/icon-maskable-192.png) and [512 px](../public/icons/icon-maskable-512.png) · [180 px Apple touch icon](../public/icons/apple-touch-icon.png) |
-
-| Use | Files |
-| --- | --- |
-| Regular web app installs | Transparent PNGs [192 px](../public/icons/icon-192.png) and [512 px](../public/icons/icon-512.png) |
-| Future Tauri bundles | [Windows ICO](../desktop/src-tauri/icons/icon.ico) · [macOS ICNS](../desktop/src-tauri/icons/icon.icns) · [Linux PNG](../desktop/src-tauri/icons/icon.png) · [Additional sizes](../desktop/src-tauri/icons/) |
+| <img src="../desktop/src-tauri/icons/32x32.png" width="32" alt="Tocktivity desktop icon"> | Future Tauri bundles | [Windows ICO](../desktop/src-tauri/icons/icon.ico) · [macOS ICNS](../desktop/src-tauri/icons/icon.icns) · [Linux PNG](../desktop/src-tauri/icons/icon.png) · [Additional sizes](../desktop/src-tauri/icons/) |
 
 The case fills about 92% of the square in the transparent exports. The Apple touch and maskable exports supply a full-bleed cream ground so the launcher can apply its own shape. The maskable artwork fits inside the central 80%-diameter circle. [Platform and project review](design/branding/icon-platforms.md)
 
@@ -75,9 +69,14 @@ Tocktivity uses the [MIT licence](../LICENSE).
 
 ---
 
-## Maintaining the artwork
+## Maintaining the brand artwork
 
-The editable masters are the [universal Cuckoo icon](../public/brand/icon.svg) and the [outlined wordmark geometry](design/branding/wordmark.svg). The silhouette follows [Sketch Match](design/branding/cuckoo/selected/comparison.png). The case is bright enough to hold against the app's dark ground. The lighter bird separates from the case without needing a third ink for the eye. The [design studies](design/branding/README.md) preserve the earlier rounds.
+[Sketch Match](design/branding/cuckoo/selected/comparison.png) is the approved design. The [design studies](design/branding/README.md) preserve the earlier rounds.
+
+### How the final artwork was made
+
+- **Icon.** The [Cuckoo master](../public/brand/icon.svg) follows the Sketch Match silhouette. Clock blue keeps the case visible on the app's dark surface, and the apricot bird gives the case and eye a clear edge.
+- **Horizontal logo.** The [outlined wordmark](design/branding/wordmark.svg) sits beside the Cuckoo and aligns with the case's visual centre. The lettering switches between night navy and cream based on the reader's theme.
 
 ### Asset layout
 
