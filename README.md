@@ -1,7 +1,9 @@
 # Tocktivity
 
-**A calm time tracker for freelancers.** Run several timers at once, keep a dependable record of the work, and
-turn that record into invoices and PDFs.
+**Make every tock count.** Run several timers at once, track time by client and project, and turn it into PDF
+invoices, all in your browser with no account.
+
+**[Open Tocktivity](https://shilo.github.io/tocktivity/)**
 
 Tocktivity is a web app that keeps everything in your browser: no account, no server, and your data is not
 sent anywhere. It opens on your timers and nothing else.

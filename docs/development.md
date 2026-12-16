@@ -129,8 +129,9 @@ There is no server, no environment variable and nothing to configure. Copy `dist
 - A new version is downloaded in the background and waits; the app shows an update mark on the rail and reloads
   only when the person agrees.
 
-[CI](../.github/workflows/ci.yml) runs the type check, unit tests and build on every push to `main` and every pull
-request. Run the end-to-end tests by hand, because they need Microsoft Edge. Nothing deploys automatically.
+[The Pages workflow](../.github/workflows/pages.yml) runs the type check, unit tests and build on every push and pull
+request to `main`. A push to `main` that passes is then published at <https://shilo.github.io/tocktivity/>. Run the
+end-to-end tests by hand before pushing, because they need Microsoft Edge.
 
 ## Conventions
 

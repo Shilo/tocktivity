@@ -15,7 +15,7 @@ export default defineConfig(({ mode }) => ({
       manifest: {
         name: 'Tocktivity',
         short_name: 'Tocktivity',
-        description: 'Several timers at once, and invoices from the time you tracked. Your data stays on this device.',
+        description: 'Make every tock count. Run several timers at once, track time by client and project, and turn it into PDF invoices, all in your browser with no account.',
         lang: 'en',
         display: 'standalone',
         start_url: '.',
