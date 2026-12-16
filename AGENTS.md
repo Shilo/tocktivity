@@ -1,6 +1,6 @@
 # Tocktivity
 
-Make every tock count. Run several timers at once, track time by client and project, and turn it into PDF invoices, all in your browser with no account.
+Make every tick and tock count. A time tracker for freelancers: run several timers at once, track hours by client and project, and turn them into PDF invoices, all in your browser with no account.
 
 Tech stack: Node.js 22.12 or newer; strict TypeScript 6; Svelte 5 with Runes (not SvelteKit); Vite 8; plain CSS with custom properties (no UI kit, no CSS framework); IndexedDB through idb; pdfmake in a Web Worker; vite-plugin-pwa; Vitest with fake-indexeddb; Playwright Test in the installed Microsoft Edge. Exact versions are in package.json and the lockfile.
 

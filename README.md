@@ -1,7 +1,7 @@
 # Tocktivity
 
-**Make every tock count.** Run several timers at once, track time by client and project, and turn it into PDF
-invoices, all in your browser with no account.
+**Make every tick and tock count.** A time tracker for freelancers: run several timers at once, track hours by client
+and project, and turn them into PDF invoices, all in your browser with no account.
 
 **[Open Tocktivity](https://shilo.github.io/tocktivity/)**
 
