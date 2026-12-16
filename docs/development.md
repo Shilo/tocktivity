@@ -138,4 +138,5 @@ commit.
 - A material product or engineering choice is recorded in [decisions.md](decisions.md) with what was rejected.
 - When behaviour changes, [features.md](features.md), [limitations.md](limitations.md) and, for the interface,
   [`DESIGN.md`](../DESIGN.md) change in the same commit.
-- A new dependency is added only when clearly needed, after checking its licence.
+- A new dependency is added only when clearly needed, after checking its licence. When bundled packages or fonts
+  change, update `public/THIRD-PARTY-NOTICES.txt`, including the packages inside pdfmake's prebuilt file.

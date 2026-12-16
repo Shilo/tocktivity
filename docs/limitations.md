@@ -10,7 +10,8 @@ Stated plainly so nobody discovers them the hard way.
   space. Tocktivity asks the browser to mark its storage as persistent the first time a timer is started; the answer
   is shown in Settings. Safari can also remove script-written storage for sites not opened for seven days unless the
   app is installed to the Home Screen.
-- **The only protection against these is a backup file.** The app reminds you after a week of unsaved changes, but it
+- **The only protection against these is a backup file.** The app reminds you when changes are a week past the last
+  backup, or after 25 changes before the first one, but it
   cannot make the backup for you or store it elsewhere.
 - Restore replaces everything; it does not merge. Restoring an older backup removes invoices issued since (the
   preview lists them by number), though their numbers are never handed out again.

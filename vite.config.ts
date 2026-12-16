@@ -29,7 +29,7 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,ttf}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,ttf,txt}'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         cleanupOutdatedCaches: true,
         // On the very first visit the worker takes over the open page as soon as it is ready, so screens not

@@ -653,7 +653,10 @@
       </div>
     </section>
 
-    <p class="version">Tocktivity <span class="num">{APP_VERSION}</span></p>
+    <p class="version">
+      Tocktivity <span class="num">{APP_VERSION}</span> ·
+      <a href="https://github.com/Shilo/Shilo/blob/main/TERMS.md" target="_blank" rel="noopener">Terms &amp; privacy</a>
+    </p>
     <p class="vh" aria-live="polite">{announce}</p>
   {/if}
 </div>
@@ -847,6 +850,9 @@
   .version {
     color: var(--ink-3);
     font-size: var(--t-xs);
+  }
+  .version a {
+    color: inherit;
   }
 
   @media (pointer: coarse) {

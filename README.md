@@ -3,8 +3,8 @@
 **A calm time tracker for freelancers.** Run several timers at once, keep a dependable record of the work, and
 turn that record into invoices and PDFs.
 
-Tocktivity is a web app that keeps everything in your browser: no account, no server, nothing sent anywhere. It
-opens on your timers and nothing else.
+Tocktivity is a web app that keeps everything in your browser: no account, no server, and your data is not
+sent anywhere. It opens on your timers and nothing else.
 
 [User guide](docs/user-guide.md) · [Features](docs/features.md) · [Known limitations](docs/limitations.md) ·
 [Development guide](docs/development.md) · [All documents](docs/README.md)
@@ -23,7 +23,7 @@ opens on your timers and nothing else.
 | **Timers first** | The app opens on the timers alone, sized to fill the window. History, Invoices, Clients and Settings open only when you ask, beside the timers with a divider you can drag. |
 | **Clients, projects and rates** | Keep an hourly rate per client or per project. A rate change applies from now on; past work keeps the rate it was tracked at. |
 | **History** | Every entry with exact totals by day, week or month. Filter, search, correct an entry, add time by hand, export CSV. |
-| **Invoices from tracked time** | Pick a client, tick the entries, adjust the page, issue it and download the PDF. An entry can only ever be on one invoice, and an issued invoice never changes. |
+| **Invoices from tracked time** | Pick a client, tick the entries, adjust the page, issue it and download the PDF. An entry can only be on one invoice at a time, and an issued invoice never changes. |
 | **Offline and installable** | Works without a connection after the first visit, PDFs included, and can be installed like an app. |
 | **Light and dark** | Follows the system, with an override. |
 
@@ -40,9 +40,11 @@ device, loses it unless you have a backup file.
 - **Settings → Download backup** saves one JSON file with everything.
 - **Restore from a backup** replaces the current data with a file, after showing what would be replaced and
   saving a safety copy.
-- The app reminds you after a week of changes without a backup.
+- The app reminds you to back up when there are changes and the last backup is at least a week old. Before your
+  first backup, it reminds you after 25 changes.
 
-See [known limitations](docs/limitations.md) before relying on it.
+See [known limitations](docs/limitations.md) before relying on it. Check every invoice and its tax before you send
+it. Tocktivity does not give tax advice.
 
 ## Run it
 
@@ -80,4 +82,7 @@ Coding agents: read [AGENTS.md](AGENTS.md) first.
 
 Tocktivity is [MIT-licensed](LICENSE). Fonts: Red Hat Text, Archivo and Noto Sans are under the SIL Open Font
 License 1.1 (licence files beside the fonts).
-Libraries: `idb` (ISC), `pdfmake` (MIT).
+Libraries: `idb` (ISC), `pdfmake` (MIT). The build includes the full
+[third-party notices](public/THIRD-PARTY-NOTICES.txt).
+
+[Terms & privacy](https://github.com/Shilo/Shilo/blob/main/TERMS.md)

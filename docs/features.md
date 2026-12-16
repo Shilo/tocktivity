@@ -74,7 +74,7 @@
 
 - Stored in the browser's IndexedDB with strict durability; a change is shown as done only after it is saved.
 - One-file backup (JSON) and restore with a preview that names what would be lost, and an automatic safety copy.
-- A reminder after a week of changes without a backup: a "Back up" control at the foot of the timers that
+- A backup reminder a week after the last backup, or after 25 changes before the first one: a "Back up" control at the foot of the timers that
   downloads one in a click, and a dot on Settings while the timers are covered. It stays until a backup is made.
 - Settings is a short page: the backup, your name and the lines under it as they print on invoices, and the
   theme. Payment details, a tax number, invoice defaults and the rest are behind labelled rows that show their

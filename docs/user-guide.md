@@ -1,7 +1,7 @@
 # Tocktivity user guide
 
 Tocktivity tracks time for people who work for several clients at once, and turns that time into invoices. It
-keeps everything in your browser on this device: there is no account and nothing is sent anywhere.
+keeps everything in your browser on this device: there is no account and your data is not sent anywhere.
 
 Everything the app does is listed in [features.md](features.md); what it does not do is in
 [limitations.md](limitations.md).
@@ -86,7 +86,8 @@ Entries on an invoice open read-only. To change one, void the invoice or delete 
    have it yet. Issuing freezes everything printed on the invoice and locks its entries.
 5. Click **PDF** to download it. The PDF is made in your browser.
 
-An entry can only ever be on one invoice, so time cannot be billed twice.
+An entry can only be on one invoice at a time. Check the amounts and the tax before you send an invoice;
+Tocktivity does not give tax advice.
 
 After issuing you can mark an invoice as paid (and undo that). **Void** keeps the invoice and its number and asks
 what should happen to its time: start a corrected draft, bill it again later, or do not bill it.
@@ -107,8 +108,8 @@ unless you have a backup file.
 - **Settings → Download backup** saves one JSON file with everything.
 - **Restore from a backup** replaces the current data with a file. It shows what would be replaced first and
   saves a safety copy of the current data before it changes anything.
-- After a week of changes without a backup, a **Back up** control appears at the foot of the timers. One click
-  downloads a backup.
+- A **Back up** control appears at the foot of the timers when there are changes and the last backup is at least a
+  week old, or after 25 changes if you have never made one. One click downloads a backup.
 
 To move to another browser or device, download a backup there and restore it here. Restore replaces; it does not
 merge.
