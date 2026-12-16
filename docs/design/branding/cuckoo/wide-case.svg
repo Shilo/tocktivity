@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Tocktivity Cuckoo Wide Case</title>
+  <path fill="#12253c" d="M18 109.74L118 52Q128 46 138 52L238 109.74Q246 116 240 126Q236 133 227 131V200Q227 214 213 214H43Q29 214 29 200V131Q20 133 16 126Q10 116 18 111Z"/>
+  <path fill="#fd895d" d="M47 192V169C73 166 89 152 105 135C121 117 135 103 158 103C178 103 191 116 198 130L215 142L195 155C184 179 164 192 134 192Z"/>
+  <circle fill="#12253c" cx="161" cy="141" r="14"/>
+</svg>

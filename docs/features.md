@@ -87,6 +87,7 @@
   name on hover and keyboard focus, and the rail opens out to show all the names. Panes scroll; the window does
   not. No page titles, and very little explanatory text.
 - Light and dark themes following the system, with an override. Invoices are always light.
+- The Cuckoo mark identifies the rail toggle, browser tab and installed web app. The [brand guide](brand.md) includes artwork for reuse.
 - Usable from 320 px phones to wide screens. In a narrow window the rail lies along the bottom with its names
   printed.
 - Keyboard: Tab order follows the page, `N` focuses the start field, the start field is a standard combobox,

@@ -490,3 +490,16 @@ stopped), and making Stop as prominent as Pause (stopping is the rarer and weigh
 Not done, and said plainly: with one timer in a wide window the digits stop at 128px, because the name sits beside
 them and would be cut if they grew; a layout with the name above very large digits was not built. The rail's hover
 names cannot be dismissed with Escape. None of this was tried on a real phone or with a screen reader.
+
+## D25. Cuckoo identity
+
+The owner chose the Cuckoo Sketch Match, an apricot bird in a blue clock case. The name evokes a clock's sound.
+The eye shares the case colour so it reads as a cutout. Lightening the bird improved its contrast with the case
+and kept the transparent mark legible on both app backgrounds.
+The transparent icon uses the same artwork in both themes and across browser, regular install and desktop formats.
+The open rail uses the horizontal logo. Apple touch and maskable web icons provide a
+full-bleed background for launcher cropping. The [platform review](design/branding/icon-platforms.md) records the
+reasons and the differences across the owner's other apps.
+
+The [brand guide](brand.md) names the SVG masters and the generated web and future desktop files. The horizontal logo
+is cached for offline navigation. The other brand downloads and social preview are separate public assets.

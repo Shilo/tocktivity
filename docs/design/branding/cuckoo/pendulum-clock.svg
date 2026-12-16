@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Tocktivity Cuckoo Pendulum Clock</title>
+  <path fill="#12253c" d="M33 94L119 25Q128 18 137 25L223 94Q232 102 225 111Q220 117 210 115V177Q210 192 195 192H139V210A18 18 0 1 1 117 210V192H61Q46 192 46 177V115Q36 117 31 111Q24 102 33 94Z"/>
+  <path fill="#fd895d" d="M62 173V131C62 101 87 76 119 76C145 76 164 90 173 110.72L196 124L173 137.28C162 160 143 173 119 173Z"/>
+  <circle fill="#12253c" cx="146" cy="124" r="14"/>
+</svg>

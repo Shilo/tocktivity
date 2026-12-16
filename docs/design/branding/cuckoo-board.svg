@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 850" width="1200" height="850" role="img" aria-labelledby="title">
+<title id="title">Six Tocktivity Cuckoo refinements</title>
+<rect x="0" y="0" width="1200" height="850" rx="0" fill="#f3eee6"/>
+<text x="34" y="55" font-family="Segoe UI" font-size="40" font-weight="700" fill="#12253c">Tocktivity Cuckoo</text>
+<text x="36" y="86" font-family="Segoe UI" font-size="19" font-weight="400" fill="#475575">Six ways to bring the bird forward</text>
+<rect x="959" y="22" width="207" height="67" rx="10" fill="#fffcf7"/>
+<g fill="#12253c" transform="translate(971 32) scale(0.1835938)"><path fill-rule="evenodd" d="M31 103L117 36Q126 29 135 36L221 103Q230 110 224 119Q219 127 209 123V201Q209 215 195 215H57Q43 215 43 201V123Q33 127 28 119Q22 110 31 103ZM68 184H124C151 184 170 166 177 145L201 133L175 121C168 97 146 86 128 88C95 88 68 115 68 150Z"/><circle cx="152" cy="136" r="14"/></g>
+<text x="1025" y="63" font-family="Segoe UI" font-size="15" font-weight="400" fill="#475575">Original Cuckoo</text>
+<rect x="34" y="108" width="364" height="345" rx="14" fill="#fffcf7"/>
+<rect x="48" y="122" width="336" height="180" rx="8" fill="#efe8dc"/>
+<g fill="#12253c" transform="translate(134 130) scale(0.6406250)"><path fill="#12253c" d="M27 99L116 31Q128 22 140 31L229 99Q239 107 232 117Q227 123 217 121V201Q217 219 199 219H57Q39 219 39 201V121Q29 123 24 117Q17 107 27 99Z"/>
+  <path fill="#fd895d" d="M55 196V143C55 105 87 75 124 75C151 75 172 93 181 118.72L204 132L181 145.28C171 176 150 196 119 196Z"/>
+  <circle fill="#12253c" cx="150" cy="132" r="15"/></g>
+<text x="52" y="335" font-family="Segoe UI" font-size="22" font-weight="650" fill="#12253c">1 · Large Profile</text>
+<text x="52" y="360" font-family="Segoe UI" font-size="14" font-weight="400" fill="#465474">The original profile with a larger orange inset.</text>
+<rect x="48" y="376" width="336" height="63" rx="8" fill="#14263c"/>
+<rect x="69" y="383" width="48" height="48" rx="11" fill="#fbf3e7"/>
+<g fill="#12253c" transform="translate(72.12 386.12) scale(0.1631250)"><path fill="#12253c" d="M27 99L116 31Q128 22 140 31L229 99Q239 107 232 117Q227 123 217 121V201Q217 219 199 219H57Q39 219 39 201V121Q29 123 24 117Q17 107 27 99Z"/>
+  <path fill="#fd895d" d="M55 196V143C55 105 87 75 124 75C151 75 172 93 181 118.72L204 132L181 145.28C171 176 150 196 119 196Z"/>
+  <circle fill="#12253c" cx="150" cy="132" r="15"/></g>
+<text x="122" y="411" font-family="Segoe UI" font-size="12" font-weight="400" fill="#e3e7ee">48</text>
+<rect x="167" y="391" width="32" height="32" rx="7" fill="#fbf3e7"/>
+<g fill="#12253c" transform="translate(169.08 393.08) scale(0.1087500)"><path fill="#12253c" d="M27 99L116 31Q128 22 140 31L229 99Q239 107 232 117Q227 123 217 121V201Q217 219 199 219H57Q39 219 39 201V121Q29 123 24 117Q17 107 27 99Z"/>
+  <path fill="#fd895d" d="M55 196V143C55 105 87 75 124 75C151 75 172 93 181 118.72L204 132L181 145.28C171 176 150 196 119 196Z"/>
+  <circle fill="#12253c" cx="150" cy="132" r="15"/></g>
+<text x="204" y="411" font-family="Segoe UI" font-size="12" font-weight="400" fill="#e3e7ee">32</text>
+<rect x="249" y="395" width="24" height="24" rx="5" fill="#fbf3e7"/>
+<g fill="#12253c" transform="translate(250.56 396.56) scale(0.0815625)"><path fill="#12253c" d="M27 99L116 31Q128 22 140 31L229 99Q239 107 232 117Q227 123 217 121V201Q217 219 199 219H57Q39 219 39 201V121Q29 123 24 117Q17 107 27 99Z"/>
+  <path fill="#fd895d" d="M55 196V143C55 105 87 75 124 75C151 75 172 93 181 118.72L204 132L181 145.28C171 176 150 196 119 196Z"/>
+  <circle fill="#12253c" cx="150" cy="132" r="15"/></g>
+<text x="278" y="411" font-family="Segoe UI" font-size="12" font-weight="400" fill="#e3e7ee">24</text>
+<rect x="323" y="399" width="16" height="16" rx="4" fill="#fbf3e7"/>
+<g fill="#12253c" transform="translate(324.04 400.04) scale(0.0543750)"><path fill="#12253c" d="M27 99L116 31Q128 22 140 31L229 99Q239 107 232 117Q227 123 217 121V201Q217 219 199 219H57Q39 219 39 201V121Q29 123 24 117Q17 107 27 99Z"/>
+  <path fill="#fd895d" d="M55 196V143C55 105 87 75 124 75C151 75 172 93 181 118.72L204 132L181 145.28C171 176 150 196 119 196Z"/>
+  <circle fill="#12253c" cx="150" cy="132" r="15"/></g>
+<text x="344" y="411" font-family="Segoe UI" font-size="12" font-weight="400" fill="#e3e7ee">16</text>
+<rect x="418" y="108" width="364" height="345" rx="14" fill="#fffcf7"/>
+<rect x="432" y="122" width="336" height="180" rx="8" fill="#efe8dc"/>
+<g fill="#12253c" transform="translate(518 130) scale(0.6406250)"><path fill="#12253c" d="M27 102L119 25Q128 18 137 25L229 102Q239 111 230 121L215 119V203Q215 219 199 219H57Q41 219 41 203V119L26 121Q17 111 27 102Z"/>
+  <path fill="#fd895d" d="M55 140Q53 131 64 134L93 145C95 124 106 112 121 105C126 79 143 70 160 76C178 83 186 97 189 112L205 121.24L187 131.63C181 164 157 191 123 191C91 191 66 172 55 140Z"/>
+  <circle fill="#12253c" cx="157" cy="121" r="14"/></g>
+<text x="436" y="335" font-family="Segoe UI" font-size="22" font-weight="650" fill="#12253c">2 · Perched Bird</text>
+<text x="436" y="360" font-family="Segoe UI" font-size="14" font-weight="400" fill="#465474">A short tail makes the whole bird visible.</text>
+<rect x="432" y="376" width="336" height="63" rx="8" fill="#14263c"/>
+<rect x="453" y="383" width="48" height="48" rx="11" fill="#fbf3e7"/>
+<g fill="#12253c" transform="translate(456.12 386.12) scale(0.1631250)"><path fill="#12253c" d="M27 102L119 25Q128 18 137 25L229 102Q239 111 230 121L215 119V203Q215 219 199 219H57Q41 219 41 203V119L26 121Q17 111 27 102Z"/>
+  <path fill="#fd895d" d="M55 140Q53 131 64 134L93 145C95 124 106 112 121 105C126 79 143 70 160 76C178 83 186 97 189 112L205 121.24L187 131.63C181 164 157 191 123 191C91 191 66 172 55 140Z"/>
+  <circle fill="#12253c" cx="157" cy="121" r="14"/></g>
+<text x="506" y="411" font-family="Segoe UI" font-size="12" font-weight="400" fill="#e3e7ee">48</text>
+<rect x="551" y="391" width="32" height="32" rx="7" fill="#fbf3e7"/>
+<g fill="#12253c" transform="translate(553.08 393.08) scale(0.1087500)"><path fill="#12253c" d="M27 102L119 25Q128 18 137 25L229 102Q239 111 230 121L215 119V203Q215 219 199 219H57Q41 219 41 203V119L26 121Q17 111 27 102Z"/>
+  <path fill="#fd895d" d="M55 140Q53 131 64 134L93 145C95 124 106 112 121 105C126 79 143 70 160 76C178 83 186 97 189 112L205 121.24L187 131.63C181 164 157 191 123 191C91 191 66 172 55 140Z"/>
+  <circle fill="#12253c" cx="157" cy="121" r="14"/></g>
+<text x="588" y="411" font-family="Segoe UI" font-size="12" font-weight="400" fill="#e3e7ee">32</text>
+<rect x="633" y="395" width="24" height="24" rx="5" fill="#fbf3e7"/>
+<g fill="#12253c" transform="translate(634.56 396.56) scale(0.0815625)"><path fill="#12253c" d="M27 102L119 25Q128 18 137 25L229 102Q239 111 230 121L215 119V203Q215 219 199 219H57Q41 219 41 203V119L26 121Q17 111 27 102Z"/>
+  <path fill="#fd895d" d="M55 140Q53 131 64 134L93 145C95 124 106 112 121 105C126 79 143 70 160 76C178 83 186 97 189 112L205 121.24L187 131.63C181 164 157 191 123 191C91 191 66 172 55 140Z"/>
+  <circle fill="#12253c" cx="157" cy="121" r="14"/></g>
+<text x="662" y="411" font-family="Segoe UI" font-size="12" font-weight="400" fill="#e3e7ee">24</text>
+<rect x="707" y="399" width="16" height="16" rx="4" fill="#fbf3e7"/>
+<g fill="#12253c" transform="translate(708.04 400.04) scale(0.0543750)"><path fill="#12253c" d="M27 102L119 25Q128 18 137 25L229 102Q239 111 230 121L215 119V203Q215 219 199 219H57Q41 219 41 203V119L26 121Q17 111 27 102Z"/>
+  <path fill="#fd895d" d="M55 140Q53 131 64 134L93 145C95 124 106 112 121 105C126 79 143 70 160 76C178 83 186 97 189 112L205 121.24L187 131.63C181 164 157 191 123 191C91 191 66 172 55 140Z"/>
+  <circle fill="#12253c" cx="157" cy="121" r="14"/></g>
+<text x="728" y="411" font-family="Segoe UI" font-size="12" font-weight="400" fill="#e3e7ee">16</text>
+<rect x="802" y="108" width="364" height="345" rx="14" fill="#fffcf7"/>
+<rect x="816" y="122" width="336" height="180" rx="8" fill="#efe8dc"/>
+<g fill="#12253c" transform="translate(902 130) scale(0.6406250)"><path fill="#12253c" d="M23 101L107 32Q117 24 127 32L217 100Q227 108 220 118Q215 124 205 122V201Q205 219 187 219H52Q34 219 34 201V122Q24 124 19 118Q12 109 23 101Z"/>
+  <path fill="#fd895d" d="M60 194C65 168 73 137 88 112C106 82 136 70 164 76C189 81 205 96 212 117L241 131L212 145C195 155 184 174 180 194Z"/>
+  <circle fill="#12253c" cx="178" cy="130" r="15"/></g>
+<text x="820" y="335" font-family="Segoe UI" font-size="22" font-weight="650" fill="#12253c">3 · At the Door</text>
+<text x="820" y="360" font-family="Segoe UI" font-size="14" font-weight="400" fill="#465474">The beak extends past the right side of the case.</text>
+<rect x="816" y="376" width="336" height="63" rx="8" fill="#14263c"/>
+<rect x="837" y="383" width="48" height="48" rx="11" fill="#fbf3e7"/>
+<g fill="#12253c" transform="translate(840.12 386.12) scale(0.1631250)"><path fill="#12253c" d="M23 101L107 32Q117 24 127 32L217 100Q227 108 220 118Q215 124 205 122V201Q205 219 187 219H52Q34 219 34 201V122Q24 124 19 118Q12 109 23 101Z"/>
+  <path fill="#fd895d" d="M60 194C65 168 73 137 88 112C106 82 136 70 164 76C189 81 205 96 212 117L241 131L212 145C195 155 184 174 180 194Z"/>
+  <circle fill="#12253c" cx="178" cy="130" r="15"/></g>
+<text x="890" y="411" font-family="Segoe UI" font-size="12" font-weight="400" fill="#e3e7ee">48</text>
+<rect x="935" y="391" width="32" height="32" rx="7" fill="#fbf3e7"/>
+<g fill="#12253c" transform="translate(937.08 393.08) scale(0.1087500)"><path fill="#12253c" d="M23 101L107 32Q117 24 127 32L217 100Q227 108 220 118Q215 124 205 122V201Q205 219 187 219H52Q34 219 34 201V122Q24 124 19 118Q12 109 23 101Z"/>
+  <path fill="#fd895d" d="M60 194C65 168 73 137 88 112C106 82 136 70 164 76C189 81 205 96 212 117L241 131L212 145C195 155 184 174 180 194Z"/>
+  <circle fill="#12253c" cx="178" cy="130" r="15"/></g>
+<text x="972" y="411" font-family="Segoe UI" font-size="12" font-weight="400" fill="#e3e7ee">32</text>
+<rect x="1017" y="395" width="24" height="24" rx="5" fill="#fbf3e7"/>
+<g fill="#12253c" transform="translate(1018.56 396.56) scale(0.0815625)"><path fill="#12253c" d="M23 101L107 32Q117 24 127 32L217 100Q227 108 220 118Q215 124 205 122V201Q205 219 187 219H52Q34 219 34 201V122Q24 124 19 118Q12 109 23 101Z"/>
+  <path fill="#fd895d" d="M60 194C65 168 73 137 88 112C106 82 136 70 164 76C189 81 205 96 212 117L241 131L212 145C195 155 184 174 180 194Z"/>
+  <circle fill="#12253c" cx="178" cy="130" r="15"/></g>
+<text x="1046" y="411" font-family="Segoe UI" font-size="12" font-weight="400" fill="#e3e7ee">24</text>
+<rect x="1091" y="399" width="16" height="16" rx="4" fill="#fbf3e7"/>
+<g fill="#12253c" transform="translate(1092.04 400.04) scale(0.0543750)"><path fill="#12253c" d="M23 101L107 32Q117 24 127 32L217 100Q227 108 220 118Q215 124 205 122V201Q205 219 187 219H52Q34 219 34 201V122Q24 124 19 118Q12 109 23 101Z"/>
+  <path fill="#fd895d" d="M60 194C65 168 73 137 88 112C106 82 136 70 164 76C189 81 205 96 212 117L241 131L212 145C195 155 184 174 180 194Z"/>
+  <circle fill="#12253c" cx="178" cy="130" r="15"/></g>
+<text x="1112" y="411" font-family="Segoe UI" font-size="12" font-weight="400" fill="#e3e7ee">16</text>
+<rect x="34" y="473" width="364" height="345" rx="14" fill="#fffcf7"/>
+<rect x="48" y="487" width="336" height="180" rx="8" fill="#efe8dc"/>
+<g fill="#12253c" transform="translate(134 495) scale(0.6406250)"><path fill="#12253c" d="M25 103L116 30Q128 21 140 30L231 103Q240 111 232 120Q227 126 218 124V202Q218 220 200 220H56Q38 220 38 202V124Q29 126 24 120Q16 111 25 103Z"/>
+  <path fill="#fd895d" d="M55 207V149A73 73 0 0 1 201 149V207Z"/>
+  <path fill="#12253c" d="M71 151Q69 146 76 148L97 156C101 147 110 140 120 134C122 114 133 105 150 105C165 105 177 118 181 132L187 142.39L176 153.39C173 175 150 191 123 191C93 191 73 177 64 152Z"/>
+  <circle fill="#fd895d" cx="151" cy="138" r="13"/></g>
+<text x="52" y="700" font-family="Segoe UI" font-size="22" font-weight="650" fill="#12253c">4 · Lit Doorway</text>
+<text x="52" y="725" font-family="Segoe UI" font-size="14" font-weight="400" fill="#465474">An orange doorway frames a dark bird.</text>
+<rect x="48" y="741" width="336" height="63" rx="8" fill="#14263c"/>
+<rect x="69" y="748" width="48" height="48" rx="11" fill="#fbf3e7"/>
+<g fill="#12253c" transform="translate(72.12 751.12) scale(0.1631250)"><path fill="#12253c" d="M25 103L116 30Q128 21 140 30L231 103Q240 111 232 120Q227 126 218 124V202Q218 220 200 220H56Q38 220 38 202V124Q29 126 24 120Q16 111 25 103Z"/>
+  <path fill="#fd895d" d="M55 207V149A73 73 0 0 1 201 149V207Z"/>
+  <path fill="#12253c" d="M71 151Q69 146 76 148L97 156C101 147 110 140 120 134C122 114 133 105 150 105C165 105 177 118 181 132L187 142.39L176 153.39C173 175 150 191 123 191C93 191 73 177 64 152Z"/>
+  <circle fill="#fd895d" cx="151" cy="138" r="13"/></g>
+<text x="122" y="776" font-family="Segoe UI" font-size="12" font-weight="400" fill="#e3e7ee">48</text>
+<rect x="167" y="756" width="32" height="32" rx="7" fill="#fbf3e7"/>
+<g fill="#12253c" transform="translate(169.08 758.08) scale(0.1087500)"><path fill="#12253c" d="M25 103L116 30Q128 21 140 30L231 103Q240 111 232 120Q227 126 218 124V202Q218 220 200 220H56Q38 220 38 202V124Q29 126 24 120Q16 111 25 103Z"/>
+  <path fill="#fd895d" d="M55 207V149A73 73 0 0 1 201 149V207Z"/>
+  <path fill="#12253c" d="M71 151Q69 146 76 148L97 156C101 147 110 140 120 134C122 114 133 105 150 105C165 105 177 118 181 132L187 142.39L176 153.39C173 175 150 191 123 191C93 191 73 177 64 152Z"/>
+  <circle fill="#fd895d" cx="151" cy="138" r="13"/></g>
+<text x="204" y="776" font-family="Segoe UI" font-size="12" font-weight="400" fill="#e3e7ee">32</text>
+<rect x="249" y="760" width="24" height="24" rx="5" fill="#fbf3e7"/>
+<g fill="#12253c" transform="translate(250.56 761.56) scale(0.0815625)"><path fill="#12253c" d="M25 103L116 30Q128 21 140 30L231 103Q240 111 232 120Q227 126 218 124V202Q218 220 200 220H56Q38 220 38 202V124Q29 126 24 120Q16 111 25 103Z"/>
+  <path fill="#fd895d" d="M55 207V149A73 73 0 0 1 201 149V207Z"/>
+  <path fill="#12253c" d="M71 151Q69 146 76 148L97 156C101 147 110 140 120 134C122 114 133 105 150 105C165 105 177 118 181 132L187 142.39L176 153.39C173 175 150 191 123 191C93 191 73 177 64 152Z"/>
+  <circle fill="#fd895d" cx="151" cy="138" r="13"/></g>
+<text x="278" y="776" font-family="Segoe UI" font-size="12" font-weight="400" fill="#e3e7ee">24</text>
+<rect x="323" y="764" width="16" height="16" rx="4" fill="#fbf3e7"/>
+<g fill="#12253c" transform="translate(324.04 765.04) scale(0.0543750)"><path fill="#12253c" d="M25 103L116 30Q128 21 140 30L231 103Q240 111 232 120Q227 126 218 124V202Q218 220 200 220H56Q38 220 38 202V124Q29 126 24 120Q16 111 25 103Z"/>
+  <path fill="#fd895d" d="M55 207V149A73 73 0 0 1 201 149V207Z"/>
+  <path fill="#12253c" d="M71 151Q69 146 76 148L97 156C101 147 110 140 120 134C122 114 133 105 150 105C165 105 177 118 181 132L187 142.39L176 153.39C173 175 150 191 123 191C93 191 73 177 64 152Z"/>
+  <circle fill="#fd895d" cx="151" cy="138" r="13"/></g>
+<text x="344" y="776" font-family="Segoe UI" font-size="12" font-weight="400" fill="#e3e7ee">16</text>
+<rect x="418" y="473" width="364" height="345" rx="14" fill="#fffcf7"/>
+<rect x="432" y="487" width="336" height="180" rx="8" fill="#efe8dc"/>
+<g fill="#12253c" transform="translate(518 495) scale(0.6406250)"><path fill="#12253c" d="M18 109.74L118 52Q128 46 138 52L238 109.74Q246 116 240 126Q236 133 227 131V200Q227 214 213 214H43Q29 214 29 200V131Q20 133 16 126Q10 116 18 111Z"/>
+  <path fill="#fd895d" d="M47 192V169C73 166 89 152 105 135C121 117 135 103 158 103C178 103 191 116 198 130L215 142L195 155C184 179 164 192 134 192Z"/>
+  <circle fill="#12253c" cx="161" cy="141" r="14"/></g>
+<text x="436" y="700" font-family="Segoe UI" font-size="22" font-weight="650" fill="#12253c">5 · Wide Case</text>
+<text x="436" y="725" font-family="Segoe UI" font-size="14" font-weight="400" fill="#465474">A low roof and wider case give the bird more room.</text>
+<rect x="432" y="741" width="336" height="63" rx="8" fill="#14263c"/>
+<rect x="453" y="748" width="48" height="48" rx="11" fill="#fbf3e7"/>
+<g fill="#12253c" transform="translate(456.12 751.12) scale(0.1631250)"><path fill="#12253c" d="M18 109.74L118 52Q128 46 138 52L238 109.74Q246 116 240 126Q236 133 227 131V200Q227 214 213 214H43Q29 214 29 200V131Q20 133 16 126Q10 116 18 111Z"/>
+  <path fill="#fd895d" d="M47 192V169C73 166 89 152 105 135C121 117 135 103 158 103C178 103 191 116 198 130L215 142L195 155C184 179 164 192 134 192Z"/>
+  <circle fill="#12253c" cx="161" cy="141" r="14"/></g>
+<text x="506" y="776" font-family="Segoe UI" font-size="12" font-weight="400" fill="#e3e7ee">48</text>
+<rect x="551" y="756" width="32" height="32" rx="7" fill="#fbf3e7"/>
+<g fill="#12253c" transform="translate(553.08 758.08) scale(0.1087500)"><path fill="#12253c" d="M18 109.74L118 52Q128 46 138 52L238 109.74Q246 116 240 126Q236 133 227 131V200Q227 214 213 214H43Q29 214 29 200V131Q20 133 16 126Q10 116 18 111Z"/>
+  <path fill="#fd895d" d="M47 192V169C73 166 89 152 105 135C121 117 135 103 158 103C178 103 191 116 198 130L215 142L195 155C184 179 164 192 134 192Z"/>
+  <circle fill="#12253c" cx="161" cy="141" r="14"/></g>
+<text x="588" y="776" font-family="Segoe UI" font-size="12" font-weight="400" fill="#e3e7ee">32</text>
+<rect x="633" y="760" width="24" height="24" rx="5" fill="#fbf3e7"/>
+<g fill="#12253c" transform="translate(634.56 761.56) scale(0.0815625)"><path fill="#12253c" d="M18 109.74L118 52Q128 46 138 52L238 109.74Q246 116 240 126Q236 133 227 131V200Q227 214 213 214H43Q29 214 29 200V131Q20 133 16 126Q10 116 18 111Z"/>
+  <path fill="#fd895d" d="M47 192V169C73 166 89 152 105 135C121 117 135 103 158 103C178 103 191 116 198 130L215 142L195 155C184 179 164 192 134 192Z"/>
+  <circle fill="#12253c" cx="161" cy="141" r="14"/></g>
+<text x="662" y="776" font-family="Segoe UI" font-size="12" font-weight="400" fill="#e3e7ee">24</text>
+<rect x="707" y="764" width="16" height="16" rx="4" fill="#fbf3e7"/>
+<g fill="#12253c" transform="translate(708.04 765.04) scale(0.0543750)"><path fill="#12253c" d="M18 109.74L118 52Q128 46 138 52L238 109.74Q246 116 240 126Q236 133 227 131V200Q227 214 213 214H43Q29 214 29 200V131Q20 133 16 126Q10 116 18 111Z"/>
+  <path fill="#fd895d" d="M47 192V169C73 166 89 152 105 135C121 117 135 103 158 103C178 103 191 116 198 130L215 142L195 155C184 179 164 192 134 192Z"/>
+  <circle fill="#12253c" cx="161" cy="141" r="14"/></g>
+<text x="728" y="776" font-family="Segoe UI" font-size="12" font-weight="400" fill="#e3e7ee">16</text>
+<rect x="802" y="473" width="364" height="345" rx="14" fill="#fffcf7"/>
+<rect x="816" y="487" width="336" height="180" rx="8" fill="#efe8dc"/>
+<g fill="#12253c" transform="translate(902 495) scale(0.6406250)"><path fill="#12253c" d="M33 94L119 25Q128 18 137 25L223 94Q232 102 225 111Q220 117 210 115V177Q210 192 195 192H139V210A18 18 0 1 1 117 210V192H61Q46 192 46 177V115Q36 117 31 111Q24 102 33 94Z"/>
+  <path fill="#fd895d" d="M62 173V131C62 101 87 76 119 76C145 76 164 90 173 110.72L196 124L173 137.28C162 160 143 173 119 173Z"/>
+  <circle fill="#12253c" cx="146" cy="124" r="14"/></g>
+<text x="820" y="700" font-family="Segoe UI" font-size="22" font-weight="650" fill="#12253c">6 · Pendulum Clock</text>
+<text x="820" y="725" font-family="Segoe UI" font-size="14" font-weight="400" fill="#465474">A broad bird above a clock pendulum.</text>
+<rect x="816" y="741" width="336" height="63" rx="8" fill="#14263c"/>
+<rect x="837" y="748" width="48" height="48" rx="11" fill="#fbf3e7"/>
+<g fill="#12253c" transform="translate(840.12 751.12) scale(0.1631250)"><path fill="#12253c" d="M33 94L119 25Q128 18 137 25L223 94Q232 102 225 111Q220 117 210 115V177Q210 192 195 192H139V210A18 18 0 1 1 117 210V192H61Q46 192 46 177V115Q36 117 31 111Q24 102 33 94Z"/>
+  <path fill="#fd895d" d="M62 173V131C62 101 87 76 119 76C145 76 164 90 173 110.72L196 124L173 137.28C162 160 143 173 119 173Z"/>
+  <circle fill="#12253c" cx="146" cy="124" r="14"/></g>
+<text x="890" y="776" font-family="Segoe UI" font-size="12" font-weight="400" fill="#e3e7ee">48</text>
+<rect x="935" y="756" width="32" height="32" rx="7" fill="#fbf3e7"/>
+<g fill="#12253c" transform="translate(937.08 758.08) scale(0.1087500)"><path fill="#12253c" d="M33 94L119 25Q128 18 137 25L223 94Q232 102 225 111Q220 117 210 115V177Q210 192 195 192H139V210A18 18 0 1 1 117 210V192H61Q46 192 46 177V115Q36 117 31 111Q24 102 33 94Z"/>
+  <path fill="#fd895d" d="M62 173V131C62 101 87 76 119 76C145 76 164 90 173 110.72L196 124L173 137.28C162 160 143 173 119 173Z"/>
+  <circle fill="#12253c" cx="146" cy="124" r="14"/></g>
+<text x="972" y="776" font-family="Segoe UI" font-size="12" font-weight="400" fill="#e3e7ee">32</text>
+<rect x="1017" y="760" width="24" height="24" rx="5" fill="#fbf3e7"/>
+<g fill="#12253c" transform="translate(1018.56 761.56) scale(0.0815625)"><path fill="#12253c" d="M33 94L119 25Q128 18 137 25L223 94Q232 102 225 111Q220 117 210 115V177Q210 192 195 192H139V210A18 18 0 1 1 117 210V192H61Q46 192 46 177V115Q36 117 31 111Q24 102 33 94Z"/>
+  <path fill="#fd895d" d="M62 173V131C62 101 87 76 119 76C145 76 164 90 173 110.72L196 124L173 137.28C162 160 143 173 119 173Z"/>
+  <circle fill="#12253c" cx="146" cy="124" r="14"/></g>
+<text x="1046" y="776" font-family="Segoe UI" font-size="12" font-weight="400" fill="#e3e7ee">24</text>
+<rect x="1091" y="764" width="16" height="16" rx="4" fill="#fbf3e7"/>
+<g fill="#12253c" transform="translate(1092.04 765.04) scale(0.0543750)"><path fill="#12253c" d="M33 94L119 25Q128 18 137 25L223 94Q232 102 225 111Q220 117 210 115V177Q210 192 195 192H139V210A18 18 0 1 1 117 210V192H61Q46 192 46 177V115Q36 117 31 111Q24 102 33 94Z"/>
+  <path fill="#fd895d" d="M62 173V131C62 101 87 76 119 76C145 76 164 90 173 110.72L196 124L173 137.28C162 160 143 173 119 173Z"/>
+  <circle fill="#12253c" cx="146" cy="124" r="14"/></g>
+<text x="1112" y="776" font-family="Segoe UI" font-size="12" font-weight="400" fill="#e3e7ee">16</text>
+</svg>

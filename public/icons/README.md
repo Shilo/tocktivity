@@ -1,5 +1,6 @@
 # Install icons
 
-Generated, not drawn by hand: `node scripts/icons.mjs` renders `public/favicon.svg` (the Tocktivity mark, made
-for this project) to these PNG sizes with the locally installed Edge. The maskable and Apple icons use a
-full-bleed ground with the mark at 62% so platform masks do not clip it. Regenerate after changing the SVG.
+`node scripts/icons.mjs` generates every web icon from the Cuckoo master in `public/brand/icon.svg`.
+The regular install and favicon icons leave the space outside the clock case transparent. The maskable and Apple
+files use a full-bleed cream ground for the launcher to crop. The [brand guide](../../docs/brand.md) lists the files
+and describes how to rebuild them.

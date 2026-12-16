@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Tocktivity Cuckoo Large Profile</title>
+  <path fill="#12253c" d="M27 99L116 31Q128 22 140 31L229 99Q239 107 232 117Q227 123 217 121V201Q217 219 199 219H57Q39 219 39 201V121Q29 123 24 117Q17 107 27 99Z"/>
+  <path fill="#fd895d" d="M55 196V143C55 105 87 75 124 75C151 75 172 93 181 118.72L204 132L181 145.28C171 176 150 196 119 196Z"/>
+  <circle fill="#12253c" cx="150" cy="132" r="15"/>
+</svg>

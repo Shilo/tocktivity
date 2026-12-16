@@ -10,6 +10,7 @@ To use the app, read the [user guide](user-guide.md). To run, build and test it,
 | [`architecture/overview.md`](architecture/overview.md) | **How the app is put together**, in one page. |
 | [`features.md`](features.md) | Everything the app does. |
 | [`limitations.md`](limitations.md) | What it does not do, and the risks you should know. |
+| [`brand.md`](brand.md) | Logos, app and web icons, social artwork and usage guidelines. |
 | [`../AGENTS.md`](../AGENTS.md), [`agent-instructions.md`](agent-instructions.md) | The rules coding agents follow here, and how to edit them. `CLAUDE.md` only points to `AGENTS.md`. |
 | [`media/`](media) | The images the README shows. |
 
@@ -29,6 +30,7 @@ How the project got here. Read in this order if you are new to it.
 | [`design/concepts/`](design/concepts) | Three different interface concepts as working HTML, with screenshots. |
 | [`design/critique/`](design/critique) | Three independent critiques of the concepts. |
 | [`design/design-decisions.md`](design/design-decisions.md) | Which concept won, what was taken from the others, and the ten rules of the interface. |
+| [`design/branding/README.md`](design/branding/README.md) | Logo concepts and the proposed web and desktop asset layout. |
 | [`../DESIGN.md`](../DESIGN.md) | The design system as built: colour, type, spacing, components. |
 | [`design/final/shots/`](design/final/shots) | Screenshots of the first version, taken from the running product. |
 | [`design/app-feel/shots/`](design/app-feel/shots) | Screenshots of the app as it is now (timers alone, D24), dark first, taken from the running product. |

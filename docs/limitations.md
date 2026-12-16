@@ -51,6 +51,7 @@ Stated plainly so nobody discovers them the hard way.
 
 ## Browsers
 
+- The installable build is a web app. The desktop icon files prepare for a future native bundle.
 - Current and previous major versions of Chrome, Edge, Firefox and Safari. Automated end-to-end tests ran in Edge
   (Chromium) only; Firefox and Safari were not exercised in this build.
 

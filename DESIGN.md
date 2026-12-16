@@ -169,7 +169,7 @@ values are the source. Three light values fall slightly outside sRGB and are sho
 ### Primary
 | Token | Light | Dark | Role |
 |---|---|---|---|
-| `--accent` | `oklch(0.5 0.14 248)` ≈ #0066ae | `oklch(0.78 0.1 235)` ≈ #74c2ee | Focus ring, focused field border, the border of a value being edited in place, links and `.link` buttons, text caret, the divider's line while it is hovered, focused or dragged, the dot on the rail's "Update" icon, the dot in the app's mark |
+| `--accent` | `oklch(0.5 0.14 248)` ≈ #0066ae | `oklch(0.78 0.1 235)` ≈ #74c2ee | Focus ring, focused field border, the border of a value being edited in place, links and `.link` buttons, text caret, the divider's line while it is hovered, focused or dragged, the dot on the rail's "Update" icon |
 | `--accent-soft` | `oklch(0.93 0.035 235)` ≈ #d2ecfc | `oklch(0.33 0.055 242)` ≈ #19394f | Text selection, the highlighted option in the start list, the ground of a filter that is narrowing a list |
 
 ### Secondary
@@ -197,8 +197,8 @@ Eight identity colours for clients, used only as a disc. No hue between 15 and 4
 |---|---|---|---|
 | `--bg` | `oklch(0.985 0.005 215)` ≈ #f7fbfc | `oklch(0.185 0.02 238)` ≈ #0a141b | Window ground, the rail, tool rows, the sticky foot of an invoice in a narrow pane, the backup block and the name block in Settings, the text of a rail label, the ring around a dot or count on a rail icon |
 | `--surface` | `oklch(1 0 0)` #ffffff | `oklch(0.25 0.024 238)` ≈ #17232c | Fields, the start field while it is focused, start list, menus, banners, panels and dialogs |
-| `--sunk` | `oklch(0.958 0.009 218)` ≈ #ebf3f5 | `oklch(0.29 0.026 238)` ≈ #1f2d37 | Hover ground for buttons, rows, rail items, menu items and values edited in place; the current item on the rail; the start field at rest; the tile of the app's mark; the paper tray |
-| `--ink` | `oklch(0.24 0.035 238)` ≈ #0e222e | `oklch(0.92 0.008 215)` ≈ #dfe6e8 | Text, digits, toast ground, the ground of a rail label, the lines of the app's mark, the ring of the chosen colour swatch, checkbox `accent-color` |
+| `--sunk` | `oklch(0.958 0.009 218)` ≈ #ebf3f5 | `oklch(0.29 0.026 238)` ≈ #1f2d37 | Hover ground for buttons, rows, rail items, menu items and values edited in place; the current item on the rail; the start field at rest; the paper tray |
+| `--ink` | `oklch(0.24 0.035 238)` ≈ #0e222e | `oklch(0.92 0.008 215)` ≈ #dfe6e8 | Text, digits, toast ground, the ground of a rail label, the ring of the chosen colour swatch, checkbox `accent-color` |
 | `--ink-2` | `oklch(0.42 0.03 236)` ≈ #3e505b | `oklch(0.76 0.015 222)` ≈ #a7b3b8 | Secondary text: project names, notes, field labels, a disclosure's current value, quiet seconds (`.qs`), `.muted` |
 | `--ink-3` | `oklch(0.52 0.025 234)` ≈ #5b6c75 | `oklch(0.69 0.018 226)` ≈ #909ea4 | Tertiary text: placeholders, hints, lane seconds, tags, a paused timer's digits, rail icons at rest, the close control, the add-note pencil, "Today" at the foot of the timers, the verb of an empty editable value, `.faint` |
 | `--rule` | `oklch(0.905 0.009 222)` ≈ #dae1e4 | `oklch(0.34 0.022 236)` ≈ #2d3a42 | Hairlines between lanes and ledger rows, under tool rows, at the left edge of an area beside the timers, above the bottom bar; adder pill, menu and dialog borders; the hairline a floating layer carries in dark |
@@ -235,11 +235,11 @@ measured in a browser.
 are told apart by shadow and rule more than by tone; in dark the tones themselves step apart.
 
 ### Named Rules
-**The Float-Only Hue Rule.** Hue appears in three places and nowhere else: a client's float, the
+**The Float-Only Hue Rule.** Interface colours belong to a client's float, the
 water-blue accent for focus, selection, links, a filter that is set and the mark that a new version is
 ready, and the red alarm for overdue, errors and a backup that is due. Buttons, headings, rows and
 statuses other than "Overdue" are ink on ground. The "backed up" dot in Settings is the accent, and
-the alarm when a backup is due. The app's mark carries one accent dot.
+the alarm when a backup is due. The Cuckoo mark uses its fixed clock blue and apricot brand colours.
 
 **The Alarm Band Rule.** No client colour has a hue between 15 and 45. Nothing decorative can be
 mistaken for an alarm.
@@ -525,7 +525,7 @@ Gently rounded controls on a ruled frame.
 - **Rules:** 1px `--rule` hairlines: under every lane but the last, around ledger rows, under a tool row, at the left edge of an area beside the timers, above the bottom bar, between disclosure rows, around panel head and foot. The foot of the timers has no rule above it.
 - **Control borders:** 1px `--edge`, darkening to `--ink-2` on hover and `--accent` on focus.
 - **Icons:** one inline SVG family (`Icon.svelte`): 20-unit grid, 1.75 stroke, round caps and joins, `currentColor`. Play, pause, stop and the three-dot "more" are solid. Sizes in use: 14, 16, 18, and the default 20 (the rail). On a timer row the glyph scales with its control.
-- **The mark:** a 26px rounded tile in `--sunk` with three `--ink` lines of unequal length and one `--accent` dot at the end of the middle line: lanes and a float. The word "Tocktivity" (700, `--t-md`, -0.015em) stands beside it only on the opened-out rail.
+- **The mark:** the collapsed rail uses the 26px transparent Cuckoo from [`public/favicon.svg`](public/favicon.svg). The open rail uses the [126px horizontal logo](public/brand/inline.svg), with the lettering centred optically beside the case. The button uses `--sunk` on hover. The [brand guide](docs/brand.md) documents the artwork and exports.
 - **Dotted underline:** on a draft invoice, a figure that can be changed in place (hours, a discount, a tax rate) has a dotted `--edge` underline, since a touch screen has no hover to reveal it.
 - There are no gradients.
 

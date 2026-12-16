@@ -78,14 +78,15 @@ Unit tests sit beside the code as `*.test.ts`.
 
 ## Scripts
 
-All four use the installed Edge. Each file's header repeats its usage.
+The browser checks use the installed Edge. Each file's header repeats its usage.
 
 | Script | What it does | Needs |
 |---|---|---|
 | `node scripts/a11y.mjs [baseUrl]` | Sweeps nine screens at three widths in both themes for page overflow, unnamed controls, unlabelled fields, small targets, low contrast and keyboard focus. Writes `docs/test-results/accessibility.json`; exits 1 on any finding. | The dev server on port 5183. |
 | `node scripts/perf.mjs` | Measures the budgets in [decision D18](decisions.md): first-load size, 50 running timers, History with 10,000 entries, a 100-line PDF. Writes `docs/test-results/performance.json`. | `npm run build`, then `npx vite build --mode demo --outDir dist-demo`, then `npx vite preview --outDir dist-demo --port 5191 --strictPort` left running. |
 | `node scripts/shots.mjs <outDir> <name=url[@WxH][!dark][!full][^^selector...]> ...` | Takes screenshots. `!dark` uses the dark theme, `!full` the whole page, and each `^^selector` is clicked in turn to reach a state with no address of its own. | A server for the address given. |
-| `node scripts/icons.mjs` | Renders the install icons in `public/icons/` from `public/favicon.svg`. | Nothing. |
+| `node scripts/icons.mjs` | Rebuilds the logo variants and public and desktop icons. | ImageMagick 7 with librsvg. |
+| `node scripts/social-preview.mjs` | Builds `public/og.png` from the inline logo and original share artwork. | ImageMagick 7 with librsvg. |
 
 Example, the home screen in the dark theme at a phone size:
 
@@ -110,7 +111,7 @@ Results of the last full run are in [test-results.md](test-results.md).
 | `src/dev/` | Fictional demonstration and performance data. Never in the real build. |
 | `tests/` | End-to-end tests and their helpers. |
 | `scripts/` | The four scripts above. |
-| `public/` | The favicon and install icons. |
+| `public/` | The favicon, install icons and downloadable [brand assets](brand.md). |
 | `spikes/` | The measured PDF experiment that chose pdfmake. Not part of the app. |
 | `docs/` | Research, decisions, architecture, design, reviews, results. Start at the [docs index](README.md). `docs/media/` holds the README images. |
 | `PRODUCT.md`, `DESIGN.md`, `.impeccable/` | Who the product is for, and the interface as built, in the form the Impeccable design skill reads. |

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Tocktivity Cuckoo At the Door</title>
+  <path fill="#12253c" d="M23 101L107 32Q117 24 127 32L217 100Q227 108 220 118Q215 124 205 122V201Q205 219 187 219H52Q34 219 34 201V122Q24 124 19 118Q12 109 23 101Z"/>
+  <path fill="#fd895d" d="M60 194C65 168 73 137 88 112C106 82 136 70 164 76C189 81 205 96 212 117L241 131L212 145C195 155 184 174 180 194Z"/>
+  <circle fill="#12253c" cx="178" cy="130" r="15"/>
+</svg>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Tocktivity Cuckoo Perched Bird</title>
+  <path fill="#12253c" d="M27 102L119 25Q128 18 137 25L229 102Q239 111 230 121L215 119V203Q215 219 199 219H57Q41 219 41 203V119L26 121Q17 111 27 102Z"/>
+  <path fill="#fd895d" d="M55 140Q53 131 64 134L93 145C95 124 106 112 121 105C126 79 143 70 160 76C178 83 186 97 189 112L205 121.24L187 131.63C181 164 157 191 123 191C91 191 66 172 55 140Z"/>
+  <circle fill="#12253c" cx="157" cy="121" r="14"/>
+</svg>

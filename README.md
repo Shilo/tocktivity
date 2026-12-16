@@ -1,14 +1,17 @@
-# Tocktivity
+<h1>
+  <a href="https://shilo.github.io/tocktivity/">
+    <img src="public/brand/inline.svg" width="278" alt="Tocktivity">
+  </a>
+</h1>
 
-**Make every tick and tock count.** A time tracker for freelancers: run several timers at once, track hours by client
-and project, and turn them into PDF invoices, all in your browser with no account.
+**Make every tick and tock count.** Track your hours and bill for your work. Tocktivity is a time tracker for freelancers.
 
-**[Open Tocktivity](https://shilo.github.io/tocktivity/)**
+**[Open Tocktivity](https://shilo.github.io/tocktivity/)** · [User guide](docs/user-guide.md) · [Brand assets](docs/brand.md)
 
 Tocktivity is a web app that keeps everything in your browser: no account, no server, and your data is not
 sent anywhere. It opens on your timers and nothing else.
 
-[User guide](docs/user-guide.md) · [Features](docs/features.md) · [Known limitations](docs/limitations.md) ·
+[Features](docs/features.md) · [Known limitations](docs/limitations.md) ·
 [Development guide](docs/development.md) · [All documents](docs/README.md)
 
 <p>

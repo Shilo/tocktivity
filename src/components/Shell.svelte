@@ -166,12 +166,11 @@
 
   <nav class="rail" aria-label="Main">
     <button type="button" class="brand" aria-expanded={rail.open} aria-label={rail.open ? 'Hide the names' : 'Show the names'} onclick={() => setRail(!rail.open)}>
-      <svg class="mark" viewBox="0 0 64 64" width="26" height="26">
-        <rect class="mark-tile" width="64" height="64" rx="16" />
-        <path class="mark-lines" d="M14 22h36M14 32h24M14 42h30" fill="none" stroke-width="5" stroke-linecap="round" />
-        <circle class="mark-dot" cx="50" cy="32" r="4" />
-      </svg>
-      <span class="brand-name" aria-hidden="true">Tocktivity</span>
+      {#if rail.open}
+        <img class="mark" src={`${import.meta.env.BASE_URL}brand/inline.svg`} width="126" height="30" alt="" />
+      {:else}
+        <img class="mark" src={`${import.meta.env.BASE_URL}favicon.svg`} width="26" height="26" alt="" />
+      {/if}
       <span class="lbl" aria-hidden="true">Show names</span>
     </button>
     <a class="item" href="#/" aria-current={area ? undefined : 'page'} aria-label="Timers{activeCount && layer === 'full' ? `, ${activeCount} active` : ''}">
@@ -282,7 +281,6 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.75rem;
     width: 2.5rem;
     height: 2.5rem;
     margin-bottom: var(--s2);
@@ -292,8 +290,8 @@
     background: none;
     color: var(--ink);
   }
-  .brand:hover .mark-tile {
-    fill: var(--rule);
+  .brand:hover {
+    background: var(--sunk);
   }
   .brand:hover .lbl,
   .brand:focus-visible .lbl {
@@ -302,21 +300,7 @@
   }
   .mark {
     flex: none;
-  }
-  .mark-tile {
-    fill: var(--sunk);
-  }
-  .mark-lines {
-    stroke: var(--ink);
-  }
-  .mark-dot {
-    fill: var(--accent);
-  }
-  .brand-name {
-    display: none;
-    font-size: var(--t-md);
-    font-weight: 700;
-    letter-spacing: -0.015em;
+    height: auto;
   }
   .item {
     position: relative;
@@ -534,9 +518,6 @@
     }
     :global(:root[data-rail='open']) .brand .lbl {
       display: none;
-    }
-    :global(:root[data-rail='open']) .brand-name {
-      display: block;
     }
     :global(:root[data-rail='open']) .item {
       display: flex;
