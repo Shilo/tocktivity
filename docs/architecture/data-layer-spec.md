@@ -10,9 +10,11 @@ src/lib/domain/     pure functions, no browser APIs, no Svelte
   types.ts          every record and DTO type
   time.ts           segments, elapsed, command transitions, formatting (h:mm, h:mm:ss)
   dates.ts          LocalDate, local-day bounds, ranges, week start, wall-clock parsing (DST rules)
-  money.ts          integer arithmetic, rounding, formatting
+  money.ts          integer arithmetic and rounding
+  money-text.ts     amounts, hours and percentages as text, and amounts read back from what was typed
   rates.ts          rate resolution
   invoice.ts        eligibility, grouping, lines, totals, overlap, snapshot
+  labels.ts         the words printed on an invoice: the English ones, and the check of a stored set
   document.ts       toInvoiceDocument: what a renderer prints of an invoice (apart, so the timers do not load it)
 src/lib/db/
   schema.ts         open, version upgrades
@@ -79,6 +81,7 @@ interface Invoice extends Base {
     business: Party & { paymentInstructions: string; taxId: string };
     client: Party;
     currency: string; currencyDigits: number; locale: string; paper: 'A4' | 'Letter'; template: number;
+    labels?: InvoiceLabels;    // the printed words (D26); absent on invoices issued before, which print ENGLISH_LABELS
     entryIds: Id[];            // provenance, kept after void
   };
   replacedBy?: Id; replaces?: Id;
@@ -116,6 +119,12 @@ Every mutation is one `readwrite` transaction with `durability: 'strict'` whose 
 
 Results are `{ ok: true, value } | { ok: false, error }` with error codes `stale`, `locked`, `ineligible`,
 `invalid`, `not-found`, `generation`, `storage`. Nothing throws for an expected failure.
+
+No result holds a sentence. `invalid`, and a backup that cannot be read, carry `issues: { code, vars?, at? }[]`: what is wrong,
+its figures, and the record or field it is in. `ineligible` counts its entries by reason. `lib/ui/issues.ts` words them.
+
+`openRepo` must be given `invoiceLanguage()`, the words and locale of an invoice written now. It is asked at each write
+that needs it (a line without a description, the snapshot). If it throws, the write fails and nothing is stored.
 
 **Timer commands** (`at` = time of the gesture; `now` comes from an injected clock):
 

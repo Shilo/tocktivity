@@ -23,12 +23,20 @@ Quality bar: data loss is unacceptable; amounts on an invoice are exact to the c
 - Dependencies point one way: routes and components, then lib/state, then lib/db, then lib/domain. lib/domain imports nothing and uses no browser APIs.
 - Only lib/db touches IndexedDB, and screens change data only through the repository (lib/db/repo.ts). Data-layer rules: docs/architecture/data-layer-spec.md; read it before changing the schema, the repository, backup or restore.
 - Never keep elapsed time in a counter. The one-second clock (lib/state/clock.svelte.ts) only repaints; durations come from lib/domain/time.ts.
-- No floating-point arithmetic on money or invoice hours: use lib/domain/money.ts and lib/domain/invoice.ts.
-- The invoice says Hours, Hourly Rate and Amount. Quantity and unit price are internal names only; nothing should read like an inventory or sales app.
+- No floating-point arithmetic on money or invoice hours: use lib/domain/money.ts and lib/domain/invoice.ts. Amounts are written and read as text in lib/domain/money-text.ts.
+- The invoice says Hours, Hourly Rate and Amount. Quantity and unit price are internal names only; nothing should read like an inventory or sales app, in any language.
 - An issued invoice is drawn from its snapshot and is never recomputed.
 - Timer sizing: lib/ui/fit.ts mirrors the row sizes in src/styles/lanes.css. Change them together and update fit.test.ts.
 - First load stays at or under 60 kB of gzipped JavaScript (D18). Keep pdfmake, the editors and anything not needed for the timers behind a dynamic import.
 - src/dev/ is fictional demonstration and performance data; it must never be imported by the real build.
+
+## Localization
+
+- Every text a person can see or hear is a key read with t from whisper-i18n: src/locales/en.json for the timers and the frame, src/locales/areas/en.json for everything else. No text in components, the store or the data layer.
+- A new or changed English text needs its translations in the same change. Read src/locales/TRANSLATING.md, then write them with npx whisper-i18n apply <file.json>, never by hand; npm run check:locales must report nothing missing, outdated or unused.
+- The words of the timers count toward the first load (D18). A text no timer shows belongs in src/locales/areas.
+- Format numbers, money and dates with formatLocale() (lib/state/app.svelte.ts). The words of an issued invoice come from its snapshot, not from t.
+- Check a new control in German and Japanese at 320 pixels: the first is long, the second has no spaces.
 
 ## Design
 
@@ -43,7 +51,7 @@ Quality bar: data loss is unacceptable; amounts on an invoice are exact to the c
 
 - npm run dev serves on port 5173; the saved launch config tocktivity-dev uses 5183, which scripts/a11y.mjs expects.
 - Demo data: add ?db=demo-<anything> before the hash on the dev server for a separate seeded database; ?db=perf-<entries>-<timers> makes a large one. The plain address is the real data and is never seeded.
-- Types: npm run check
+- Types and locale files: npm run check
 - Unit tests: npm test [-- <file filter>] [-t "<name>"]
 - End-to-end tests run against the production build in dist/: npm run test:e2e builds and runs the whole suite. For some specs, npm run build, then npx playwright test tests/<name>.spec.ts --workers=4. A stale dist/ tests old code.
 - Accessibility sweep: node scripts/a11y.mjs with the dev server on 5183. Performance budgets: node scripts/perf.mjs (its header lists the two builds and the preview it needs).
@@ -56,7 +64,7 @@ Quality bar: data loss is unacceptable; amounts on an invoice are exact to the c
 - Before that, run only the test that reproduces the bug or covers the code you are changing.
 - Test at the cheapest level that proves it: unit tests beside the code (*.test.ts) for logic, end-to-end only for wiring and user flows. A bug fix gets one regression test.
 - End-to-end tests use the installed Edge (channel msedge); never download a browser. Each test opens its own database (helpers in tests/helpers.ts), so tests do not share state.
-- Spec names in tests/ match their areas; frame.spec.ts covers the rail, opening and closing areas and the divider; data.spec.ts covers History, Settings, backup and restore.
+- Spec names in tests/ match their areas; frame.spec.ts covers the rail, opening and closing areas and the divider; data.spec.ts covers History, Settings, backup and restore; language.spec.ts covers choosing a language. The other specs read the English interface.
 - After interface changes, run node scripts/a11y.mjs; it must report 0 findings.
 - Not covered by any automated run: Firefox, Safari, a real phone, a screen reader. Say so when it matters.
 

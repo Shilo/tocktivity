@@ -31,13 +31,29 @@ Stated plainly so nobody discovers them the hard way.
 - One currency for the whole business, fixed after the first invoice.
 - One tax rate and one discount per invoice; no per-line tax, no compound tax, no tax-inclusive pricing.
 - An issued invoice cannot be edited, only voided and replaced. There are no credit notes.
-- Invoice wording is English. Number and date formats follow the chosen locale.
-- The PDF embeds Red Hat Text, with Noto Sans for Greek and Cyrillic. Other scripts (Arabic, Hebrew, CJK, Thai,
-  Indic) are not supported in the PDF and would print missing glyphs.
-- The PDF library and its fonts are about 400 kB compressed, loaded the first time a PDF is made.
+- An invoice is in one language, the one the app is shown in when it is issued. There is no language per client: to
+  bill a client in another language, switch the app before you issue.
+- The PDF embeds Red Hat Text, with Noto Sans for Greek, Cyrillic, currency signs, Japanese, Simplified Chinese and
+  Korean. Other scripts (Arabic, Hebrew, Thai, Indic) are not supported in the PDF and would print missing glyphs.
+  Characters used only in Traditional Chinese may be missing too, and so may Simplified ones on an invoice written in Japanese.
+- The PDF library and its usual fonts are about 400 kB compressed, loaded the first time a PDF is made. Text in
+  Japanese, Chinese or Korean needs a further 1.7 to 3.2 MB. That is fetched by the first PDF that needs it, so make
+  one PDF in such a language while connected before relying on it offline.
 - Invoices are not emailed and payments are not collected; you download the PDF and send it yourself.
 - Hours on a line are tracked seconds converted to hundredths of an hour, rounded half up; there are no 6- or
   15-minute rounding rules.
+
+## Languages
+
+- The translations were not checked by native speakers. Those most worth a look: 용역 업무 (the default line on a Korean
+  invoice) and 사업자등록번호 (tax ID); 消費税 (tax on a Japanese invoice); MwSt. (tax) and "Optionen" (Settings) in
+  German; NPWP (tax ID) in Indonesian. The wording of any line, and the name of the tax, can be changed on the draft.
+- English in every language: the headings and names of exported files, the name and description of the installed app,
+  and the demonstration data.
+- Text you typed is never translated.
+- Date and time fields are the browser's own, so they show dates in the browser's language, not in the one chosen in Settings.
+- Words that need space, in German and Indonesian above all, are cut short with "…" in the narrowest windows, in the places
+  where long English is too.
 
 ## Days and time zones
 

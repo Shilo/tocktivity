@@ -40,7 +40,8 @@ npm run preview    # serve dist/ at http://localhost:4173
 ## Check and test
 
 ```sh
-npm run check      # svelte-check and TypeScript, strict
+npm run check      # svelte-check and TypeScript, strict, then check:locales
+npm run check:locales   # every language has every text, up to date, and every text is used
 npm test           # unit tests: Vitest with fake-indexeddb, in Node
 npm run test:e2e   # builds, then runs every end-to-end test
 ```
@@ -72,9 +73,34 @@ npx playwright test tests/frame.spec.ts --workers=4
 | `clients.spec.ts` | A rate changed in the list with Undo, and a project added under its client. |
 | `invoices.spec.ts` | Time becoming an issued invoice and a PDF; no entry billed twice; editing a draft; paid, unpaid and void. |
 | `data.spec.ts` | History totals, filters and CSV; correcting and adding entries; backup and restore; Settings saving itself. |
+| `language.spec.ts` | Choosing a language: words and figures change, the choice is remembered, issued invoices stay as they were. |
 | `offline.spec.ts` | After one visit, loading, tracking time and making a PDF with no network. |
 
 Unit tests sit beside the code as `*.test.ts`.
+
+## Languages
+
+The words of the interface are JSON files read through [whisper-i18n](https://github.com/Shilo/whisper-i18n). Each
+language is two files, so that the timers never wait for words they do not show:
+
+| File | Holds | Loaded |
+|---|---|---|
+| `src/locales/<id>.json` | The timers, the frame and the start field. | Before the first paint, for the language shown only. |
+| `src/locales/areas/<id>.json` | Every other screen, the reasons a change was refused, and the words printed on an invoice. | With the first area opened. |
+
+English (`en.json` in both folders) is the source. To add or change a text:
+
+1. Edit the English file and use the key with `t('…')`. Keys are typed, so a wrong one fails `npm run check`.
+2. Run `npx whisper-i18n todo` to list what each language now lacks. [TRANSLATING.md](../src/locales/TRANSLATING.md)
+   holds the tone, the fixed terms and notes on single keys.
+3. Put the translations in a file outside the locale folders, `{ "de": { "nav.timers": "…" }, "fr": { … } }`, and run
+   `npx whisper-i18n apply <file.json>`. It checks placeholders and plural forms, and records which English text each
+   translation belongs to in `whisper-i18n.lock`. A translation changed by hand is reported as outdated.
+4. Run `npm run check:locales`.
+
+To add a language, apply a complete translation under its language tag. The file it creates in each folder is all that
+is needed: the language then appears in Settings. A script other than Latin, Greek, Cyrillic, Japanese, Simplified
+Chinese or Korean also needs a PDF font in `src/lib/pdf/`.
 
 ## Scripts
 

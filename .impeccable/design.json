@@ -1358,6 +1358,7 @@
       "Do right-align durations and money in the last column, in `.dur` or `.num`, so figures share an edge.",
       "Do show seconds quietly (`.dur .qs`) wherever rows are summed, and `h:mm` where a figure stands alone.",
       "Do let a value be changed where it stands and saved when it is left; close a panel that saves as it goes with \"Done\".",
+      "Do leave room for longer words: let a label wrap or end in an ellipsis, and check it in German and Japanese at 320px.",
       "Do put rare actions in a menu and options behind a disclosure row that shows its current value.",
       "Do hide defaults, never differences: a setting at its default may sit behind \"More\"; one that differs, and a filter that is narrowing a list, is always in view.",
       "Do show a notice as a mark on the control that deals with it: a dot, and a short verb where one press can settle it.",

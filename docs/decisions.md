@@ -505,3 +505,33 @@ The [brand guide](brand.md) names the SVG masters and the generated web and futu
 is cached for offline navigation. The other brand downloads and social preview are separate public assets.
 The service worker keeps direct requests for them out of the app shell fallback. Install icon URLs include a
 hash of the artwork so browsers can detect changes. Workbox serves the versioned URLs from the icon precache.
+
+## D26. Ten languages (Decided)
+
+The owner asked for the interface in English (the source), Spanish, Simplified Chinese, Brazilian Portuguese,
+Japanese, German, French, Korean, Turkish and Indonesian, through the owner's own library, whisper-i18n.
+
+- **Two files a language.** The words of the timers and the frame are read before the first paint; the words of
+  every other screen arrive with the first area opened. In one file, the longest language put the first load 604
+  bytes over the budget of D18. The budget now counts the scripts and the timers' words of the language that needs
+  most. Rejected: raising the budget, and drawing first and filling the words in after (the page would jump).
+- **The language is the browser's until one is chosen** in Settings, on a row above the theme. Each is listed by its
+  own name. The choice belongs to the device, like the open rail and the divider, so it is not in a backup: a file restored
+  on another computer does not change the language there.
+- **Numbers and dates follow the language shown.** The region the data was set up with is kept while it is a region of that
+  language, so a person who uses en-GB dates or de-CH amounts keeps them. Fields for money and hours show, and read,
+  the decimal mark of that language.
+- **An invoice is written in the language shown when it is issued, and stays in it.** Its words are frozen in the
+  snapshot beside its rates (D8). Invoices issued before this change carry no words and print the English they were
+  issued with; those words are constants and never change. A draft follows the interface. Rejected for now: a language per client. It is the
+  natural next step if someone bills abroad in another language, but nobody has asked, and switching the app before
+  issuing does the same.
+- **The data layer returns codes, not sentences.** The repository and the backup reader say what was wrong as a code
+  and its figures; the screen turns that into a sentence. Before, the English sentences were made in `lib/db`.
+- **PDF fonts for Japanese, Chinese and Korean** are the Noto Sans faces, up to 3.2 MB a language. They are fetched by
+  the first invoice that needs one and then kept for offline use, not fetched by everyone on the first visit.
+- **Stays English:** CSV headings and file names (programs read them), currency codes, the demonstration data, and
+  the name and description an installed app shows to the system.
+
+The translations were written by Claude and read again against a guide of terms, not by native speakers. The least
+certain ones are listed in `limitations.md`.

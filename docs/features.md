@@ -67,6 +67,8 @@
 - Statuses: draft, issued, overdue (worked out from the due date), paid, void.
 - Mark as paid and undo that. Void keeps the invoice and its number and asks what happens to its time: start a
   corrected draft, bill it again later, or do not bill it.
+- An invoice is written in the language the app is shown in when you issue it, and keeps that language, its number
+  format and its dates whatever you choose later.
 - The invoice says Hours, Hourly Rate and Amount. PDF download for drafts and issued invoices, A4 or Letter,
   generated in the browser.
 
@@ -76,8 +78,8 @@
 - One-file backup (JSON) and restore with a preview that names what would be lost, and an automatic safety copy.
 - A backup reminder a week after the last backup, or after 25 changes before the first one: a "Back up" control at the foot of the timers that
   downloads one in a click, and a dot on Settings while the timers are covered. It stays until a backup is made.
-- Settings is a short page: the backup, your name and the lines under it as they print on invoices, and the
-  theme. Payment details, a tax number, invoice defaults and the rest are behind labelled rows that show their
+- Settings is a short page: the backup, your name and the lines under it as they print on invoices, the language and
+  the theme. Payment details, a tax number, invoice defaults and the rest are behind labelled rows that show their
   current value. There are no Save buttons; a field is saved when you leave it.
 - Works offline after the first visit and can be installed as an app. A new version waits for you to reload.
 
@@ -92,6 +94,14 @@
   printed.
 - Keyboard: Tab order follows the page, `N` focuses the start field, the start field is a standard combobox,
   dialogs trap and return focus. Durations are announced in words to screen readers.
+
+## Languages
+
+- English, Spanish, Simplified Chinese, Brazilian Portuguese, Japanese, German, French, Korean, Turkish and
+  Indonesian. The app follows the browser's language until you choose one in Settings, and changes at once.
+- Dates, times, amounts and hours are written the way the language writes them, and money and hours are typed the same way
+  (`1.200,50` in German).
+- The choice is remembered on this device. It is not part of a backup.
 
 ## Deliberately not included
 

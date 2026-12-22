@@ -1,33 +1,36 @@
 # Test results
 
-Run on 14 December 2026, on the final commit of the timers-alone frame (D24, branch `feat/app-feel`), on Windows 11 with Node 25
-and the installed Microsoft Edge (Chromium). Every number below came from a command in this repository; nothing is
+Run on 22 December 2026, on the ten languages (D26), on Windows 11 with Node 25 and the installed Microsoft Edge
+(Chromium). Every number below came from a command in this repository; nothing is
 estimated. The first version's results (13 December) are in this file's git history.
 
 | Check | Command | Result |
 |---|---|---|
-| Types and Svelte | `npm run check` | 0 errors, 0 warnings in 510 files |
-| Unit tests | `npm test` | **269 passed**, 0 failed, 16 files |
-| End-to-end tests | `npm run test:e2e` | **22 passed**, 0 failed, on the final code |
+| Types and Svelte | `npm run check` | 0 errors, 0 warnings in 527 files |
+| Languages | `npm run check:locales` | 669 texts in each of 10 languages; 0 missing, outdated, undefined or unused |
+| Unit tests | `npm test` | **291 passed**, 0 failed, 19 files |
+| End-to-end tests | `npm run test:e2e` | **25 passed**, 0 failed, on the final code |
 | Accessibility sweep | `node scripts/a11y.mjs` | 0 findings on 9 screens × 3 widths × 2 themes |
 | Performance budgets | `node scripts/perf.mjs` | all four budgets met |
-| Production build | `npm run build` | succeeds; 41 files precached for offline use |
+| Production build | `npm run build` | succeeds; 82 files precached for offline use |
 
 ## Unit tests (Vitest, with fake-indexeddb for the database)
 
 | File | Tests | What it proves |
 |---|---|---|
 | `src/lib/domain/time.test.ts` | 22 | Elapsed time from segments; pause, resume, stop; undo of a stop; clock changes cannot make a segment end before it starts. |
-| `src/lib/domain/money.test.ts` | 32 | Integer money: parsing, formatting, hours × rate with exact rounding, discount and tax, overflow refused. |
+| `src/lib/domain/money.test.ts`, `money-text.test.ts` | 35 | Integer money: parsing and formatting, with each language's decimal mark, hours × rate with exact rounding, discount and tax, overflow refused. |
 | `src/lib/domain/rates.test.ts` | 11 | Project → client → by-hand rate resolution, and what is frozen when. |
 | `src/lib/domain/dates.test.ts` | 17 | Local days, weeks and months, including daylight-saving changes and month ends. |
-| `src/lib/domain/invoice.test.ts` | 25 | Lines by task, project or entry; totals; the frozen snapshot; edits carried across regrouping. |
-| `src/lib/db/repo.test.ts` | 55 | Every write as one transaction; stale revisions refused; two "tabs" racing; **an entry cannot reach two invoices**; issue, pay, void and replace; numbers never reused, also across a restore; randomised sequences of commands that must stay consistent. |
-| `src/lib/db/backup.test.ts` | 29 | A backup round-trips exactly; a damaged or foreign file is refused with every problem listed; restore is bound to the previewed state. |
+| `src/lib/domain/invoice.test.ts` | 26 | Lines by task, project or entry; totals; the frozen snapshot; edits carried across regrouping. |
+| `src/lib/db/repo.test.ts` | 57 | Every write as one transaction; stale revisions refused; two "tabs" racing; **an entry cannot reach two invoices**; issue, pay, void and replace; numbers never reused, also across a restore; randomised sequences of commands that must stay consistent. |
+| `src/lib/db/backup.test.ts` | 31 | A backup round-trips exactly; a damaged or foreign file is refused with every problem listed; restore is bound to the previewed state. |
 | `src/lib/db/schema.test.ts` | 11 | Database creation and upgrade. |
 | `src/lib/db/csv.test.ts` | 12 | CSV quoting, formula-injection guarding, columns. |
-| `src/lib/pdf/definition.test.ts`, `index.test.ts` | 19 | The PDF says Hours and Hourly Rate, never Quantity or Unit Price; draft and void marks; totals printed as given; page breaks keep totals with lines. |
+| `src/lib/pdf/definition.test.ts`, `index.test.ts` | 27 | The PDF says Hours and Hourly Rate, never Quantity or Unit Price; draft and void marks; totals printed as given; page breaks keep totals with lines. |
 | `src/lib/ui/suggest.test.ts` | 9 | Start-field suggestions and "create new" matching. |
+| `src/lib/i18n.test.ts`, `src/lib/ui/issues.test.ts` | 7 | Typed text cannot become markup in a message; sentences are joined the way the language does; a refusal is worded with what it is about and where. |
+| `src/lib/ui/fit.test.ts`, `split.test.ts`, `bulk.test.ts`, `sender.test.ts` | 26 | The size of the timers, the divider's limits, what Pause all and Resume all touch, the lines under your name. |
 
 The data layer's tests were written by its author and then attacked by a second model: GPT 6.2 Sol found twelve
 defects that the tests had missed. Each is now fixed with a test that failed first, and each fix was then reverted
@@ -61,7 +64,10 @@ waiting.
 | Paid, unpaid, then void: the number is kept and the time can be invoiced again | Statuses and safe correction |
 | A draft can be edited: billed hours, a charge, discount and tax all reach the total | Draft editing and arithmetic |
 | Issuing asks for your name on the spot when it is missing | An invoice cannot go out without a sender, and nobody is sent to Settings |
+| A chosen language changes words and figures, is remembered, and leaves issued invoices as they were | Ten languages; an issued invoice never changes |
+| In a French browser the app opens in French | The browser's language is the default |
 | After one visit the app loads, tracks time and makes a PDF with no network | Offline use |
+| Brand downloads are served online, and the current install icons and wordmark offline | Installing and offline use |
 
 ### Two failed runs before the passing one (first version)
 
@@ -93,14 +99,13 @@ size is taken from the real build. Raw output: [`test-results/performance.json`]
 
 | Budget (decision D18) | Measured | |
 |---|---|---|
-| First-load JavaScript ≤ 60 kB gzip | **56.1 kB** (plus 8.8 kB of CSS) | met |
-| 50 running timers repaint with no task over 50 ms | 0 long tasks in 10 s; 602 frames; slowest frame 17 ms | met |
-| History with 10,000 entries: repeated actions < 200 ms | open on this month **40 ms**; search across all time **62 ms**; regroup **51 ms** | met |
-| A 100-line invoice PDF < 2 s | 102 lines, 6 pages: **1,433 ms** the first time (includes loading the generator), then 216 and 318 ms | met |
+| First-load JavaScript ≤ 60 kB gzip | **59.6 kB** with the words of the largest language, Japanese (plus 8.8 kB of CSS) | met |
+| 50 running timers repaint with no task over 50 ms | 0 long tasks in 10 s; 595 frames; slowest frame 67 ms | met |
+| History with 10,000 entries: repeated actions < 200 ms | open on this month **49 ms**; search across all time **55 ms**; regroup **39 ms** | met |
+| A 100-line invoice PDF < 2 s | 102 lines, 6 pages: **440 ms** the first time (includes loading the generator), then 103 and 93 ms | met |
 
-The last run was made while another job was using the machine, and its History and PDF figures are two to six
-times slower than the run an hour before it on nearly the same code (31, 28 and 22 ms; PDF 210 ms). Both runs are
-inside the budgets. The slower one is the one recorded, because it is the one made on the final code.
+This change added 3.5 kB to the first load, 2.1 kB of it words. **0.4 kB is left**, so the next
+thing the timers need will have to displace something.
 
 The new frame keeps the timer board loaded at all times and shows History beside it in a wide window, so the first
 load was watched closely: it reached 59.6 kB during this round. The timer editor was then moved out of the first
@@ -111,7 +116,7 @@ The PDF generator and its fonts are 316 kB compressed. They are not part of firs
 time a PDF is made and are cached for offline use.
 
 The one figure outside its budget is stated rather than hidden: **reading every one of 10,000 entries at once**
-("All time") took 794 ms in this run and between 0.2 and 1.0 s across the runs made on this machine. That time is IndexedDB handing over the records; it does not block
+("All time") took 417 ms in this run and between 0.2 and 1.0 s across the runs made on this machine. That time is IndexedDB handing over the records; it does not block
 the page (no task over 50 ms), the previous list stays on screen, dimmed, until the new one is ready, and it happens
 once per change of period. Everything a person does repeatedly is inside the budget: opening History (this month),
 typing in search, changing the grouping. Before this was measured, search re-read the database on every keystroke;
@@ -119,6 +124,16 @@ it now filters in memory. The budget in decision D18 was reworded to say what is
 
 A 100-line invoice from this run is kept as [`test-results/sample-invoice-100-lines.pdf`](test-results/sample-invoice-100-lines.pdf)
 (fictional data), so the PDF can be judged without running anything.
+
+## Languages
+
+Fifteen screens in all ten languages at 1440, 390 and 320 px in the dark theme (450 pages) were swept by a script
+for text that is cut off, wraps or leaves the window where the English does not. It found a Settings page wider than a
+320 px window (in English too), a total on the invoice page broken inside a German word, and labels too long for their
+buttons; all are fixed. A draft PDF was made in each language, and six of them (Japanese, Korean, Turkish, Simplified
+Chinese, Portuguese and German) were read page by page. No native speaker has read the translations. The language
+sweep was not run in the light theme. The end-to-end tests, but for the two above, and the accessibility sweep run in
+English.
 
 ## Accessibility
 

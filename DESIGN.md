@@ -316,6 +316,7 @@ interface font. A figure never changes width as it ticks and never wraps.
 - **Money:** `Intl.NumberFormat` currency style in the invoice's locale and currency, with the currency's own fraction digits; computed in minor units, never floats. A rate in a list reads `$85.00/h` (`perHour`).
 - **Dates:** dates printed on an invoice use `Intl.DateTimeFormat` `dateStyle: 'medium'` (`Dec 13, 2026`), formatted in UTC so a calendar date cannot shift. In the invoice list and tool row a date is short month and day, with the year only when it is not this year. History headings read "Today, Dec 14", "Yesterday, Dec 13", then weekday, short month and day (`Friday, Dec 11`). Times of day use `hour: 'numeric', minute: '2-digit'` in the device locale.
 - **Invoice columns** are "Description", "Hours", "Hourly Rate", "Amount". Never Quantity, Unit Price, Item or Product. Other invoice labels: "Invoice number", "Invoice date", "Due date", "Service period", "Bill to", "Amount due", "Subtotal", "Total (USD)", "Payment instructions", "Paid on", "Tax ID", "Draft", "Void".
+- **Ten languages** (D26). The English here is the source; the others are in `src/locales`, with the tone in `TRANSLATING.md`. Numbers, money and dates follow the language shown, and fields for money and hours take its decimal mark. A label wraps or ends in an ellipsis; no control has a fixed width that fits only its English.
 - **Labels are sentence case** ("Ready to invoice", "How you get paid", "Lines under your name", "Days to pay"). There is no uppercase and no letter-spaced text anywhere in the app styles. The one title-case label is "Hourly Rate".
 - **Buttons are a verb, or a verb and its object:** Start, Pause, Resume, Stop, Pause all, Resume all, Save, Cancel, Done, Add time, Create draft, Save selection, Download backup, Back up, Keep the invoice. On a timer row Pause, Resume and Stop are glyphs; the verb is the spoken name and the `title`, not a printed word. When only some timers match, the bulk buttons count them ("Pause 2", "Resume 2"). An ellipsis marks a control that opens a question before it acts ("Issue invoice…", "Void…", "Delete draft…", "Restore…", "Another day…"). Confirmation titles are questions naming the object ("Issue this invoice?", "Delete this draft?", "Void" plus the invoice number).
 - **An adder is a plus and a noun** ("Client", "Project", "Charge", "Discount", "Tax", "Note"), with the full verb as its accessible name ("New client", "Add a charge").
@@ -727,8 +728,8 @@ that. One column of 34rem with a hidden `h1`, no tool row and no Save button. A 
 when you leave it; switches and choices save at once; leaving the page or hiding the tab saves
 whatever was typed. A small "Saved" mark with a tick appears by the field. It opens on the backup
 block (a `--bg` box with a 1px `--rule` border, `--edge` when a backup is due, `--r-md`; never folded
-away), then "On your invoices" (your name and the lines under it, as one letter block), and the theme;
-the rest sits in disclosure rows that show their current value. Changing to a currency with different
+away), then "On your invoices" (your name and the lines under it, as one letter block), then the language (a
+`.select` in a setting row: "Automatic", then each language by its own name) and the theme; the rest sits in disclosure rows that show their current value. Changing to a currency with different
 decimals still asks in a dialog.
 
 ### Empty states
@@ -796,6 +797,7 @@ literals shared with the PDF.
 - **Do** right-align durations and money in the last column, in `.dur` or `.num`, so figures share an edge.
 - **Do** show seconds quietly (`.dur .qs`) wherever rows are summed, and `h:mm` where a figure stands alone.
 - **Do** let a value be changed where it stands and saved when it is left; close a panel that saves as it goes with "Done".
+- **Do** leave room for longer words: let a label wrap or end in an ellipsis, and check it in German and Japanese at 320px.
 - **Do** put rare actions in a menu and options behind a disclosure row that shows its current value.
 - **Do** hide defaults, never differences: a setting at its default may sit behind "More"; one that differs, and a filter that is narrowing a list, is always in view.
 - **Do** show a notice as a mark on the control that deals with it: a dot, and a short verb where one press can settle it.

@@ -28,6 +28,7 @@ sent anywhere. It opens on your timers and nothing else.
 | **Invoices from tracked time** | Pick a client, tick the entries, adjust the page, issue it and download the PDF. An entry can only be on one invoice at a time, and an issued invoice never changes. |
 | **Offline and installable** | Works without a connection after the first visit, PDFs included, and can be installed like an app. |
 | **Light and dark** | Follows the system, with an override. |
+| **Ten languages** | English, Español, 简体中文, Português (Brasil), 日本語, Deutsch, Français, 한국어, Türkçe and Bahasa Indonesia, on screen and on the invoice. |
 
 <p>
   <img src="docs/media/history-dark.png" width="49%" alt="History open beside the timers, with entries grouped by day and their totals">
@@ -73,8 +74,8 @@ single tests, the accessibility and performance scripts, the repo layout and dep
 
 ## How it is built
 
-Svelte 5 with Runes, TypeScript and Vite, plain CSS, IndexedDB for storage, pdfmake in a Web Worker for PDFs, and
-a service worker for offline use. [Architecture as built](docs/architecture/overview.md) explains the four ideas
+Svelte 5 with Runes, TypeScript and Vite, plain CSS, IndexedDB for storage, pdfmake in a Web Worker for PDFs,
+[whisper-i18n](https://github.com/Shilo/whisper-i18n) for the languages, and a service worker for offline use. [Architecture as built](docs/architecture/overview.md) explains the four ideas
 that carry it, and the [decision log](docs/decisions.md) records every material choice and what was rejected.
 The interface is described in [DESIGN.md](DESIGN.md) and the product in [PRODUCT.md](PRODUCT.md).
 

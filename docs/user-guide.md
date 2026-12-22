@@ -94,11 +94,15 @@ what should happen to its time: start a corrected draft, bill it again later, or
 
 ## Settings
 
-Settings is a short page: the backup, your name and the lines under it as they print on invoices, and the theme
-(system, light or dark). Payment details, a tax number, the invoice prefix and next number, and the currency are
+Settings is a short page: the backup, your name and the lines under it as they print on invoices, the language, and
+the theme (system, light or dark). Payment details, a tax number, the invoice prefix and next number, and the currency are
 behind rows that show their current value. There are no Save buttons; a field is saved when you leave it.
 
 The currency can be changed until the first invoice exists.
+
+**Language.** The app follows your browser's language until you choose one. Numbers and dates change with it, and so
+does what you type: `95,50` in German is `95.50` in English. New invoices are written in the language shown when you
+issue them; invoices already issued keep theirs.
 
 ## Back up your data
 
@@ -116,7 +120,8 @@ merge.
 
 ## Install it and use it offline
 
-After the first visit the app works without a connection, including making PDFs. In Chrome or Edge, use the
+After the first visit the app works without a connection, including making PDFs. (A PDF with Japanese, Chinese or
+Korean text needs a connection the first time, for its font.) In Chrome or Edge, use the
 install button in the address bar to keep it as an app; in Safari on iPhone or iPad, use Share → Add to Home
 Screen. An installed copy in Safari keeps its own separate data.
 

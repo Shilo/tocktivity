@@ -9,6 +9,7 @@ To use the app, read the [user guide](user-guide.md). To run, build and test it,
 | [`development.md`](development.md) | Setup, demonstration data, every command and script, the repo layout, deploying. |
 | [`architecture/overview.md`](architecture/overview.md) | **How the app is put together**, in one page. |
 | [`features.md`](features.md) | Everything the app does. |
+| [`../src/locales/TRANSLATING.md`](../src/locales/TRANSLATING.md) | How to translate the interface: tone, fixed terms, notes on single texts. |
 | [`limitations.md`](limitations.md) | What it does not do, and the risks you should know. |
 | [`brand.md`](brand.md) | Logos, app and web icons, social artwork and usage guidelines. |
 | [`../AGENTS.md`](../AGENTS.md), [`agent-instructions.md`](agent-instructions.md) | The rules coding agents follow here, and how to edit them. `CLAUDE.md` only points to `AGENTS.md`. |

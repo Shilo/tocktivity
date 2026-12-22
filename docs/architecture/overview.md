@@ -15,10 +15,12 @@ src/
   lib/db/       The only code that touches IndexedDB: schema, repository, backup, CSV. Unit-tested.
   lib/state/    One reactive store the screens read, and one clock.
   lib/pdf/      Invoice PDF: a pure layout builder and a web worker that runs pdfmake.
+  lib/i18n.ts   The words of the timers; area-words.ts brings those of the other screens when one is opened.
   lib/ui/       Formatting, the hash router, the rule that sizes the timers, the divider, toasts, downloads,
                 service-worker registration.
   components/   The frame, timer board, start field, panels, dialogs, the invoice paper.
   routes/       The five screens: Timers, History, Invoices, Clients, Settings.
+  locales/      The words themselves: one file per language, and one more in areas/.
   styles/       Tokens, base, shared controls, timer lanes. Plain CSS.
   dev/          Fictional demonstration and performance data. Never in the real build.
 ```
@@ -81,12 +83,22 @@ an entry to another client or project looks the rate up again, unless it was typ
 can still be tracked; the invoice builder asks for one, and writes it onto the entry in the same transaction that
 creates the draft. The invoice line then carries its own copy.
 
+## Languages
+
+No layer below the screen holds a sentence. The repository and the backup reader report a refusal as a code with its
+figures, and `lib/ui/issues.ts` words it. The words are JSON files, two for each language: `locales/<id>.json` is read
+before the first paint, `locales/areas/<id>.json` with the first area opened. The repository is handed a function
+that gives the language of an invoice (its words and its locale) and asks it at each write, so `lib/db` depends on no
+dictionary, and a draft cannot be issued while the words are missing. The reasons are in decision D26.
+
 ## PDF
 
 `lib/pdf/definition.ts` turns an invoice document into a pdfmake layout: a pure function, tested without a
 browser. `lib/pdf/worker.ts` runs pdfmake in a web worker with the embedded fonts. The worker, pdfmake and the
 fonts (about 316 kB compressed) are downloaded the first time a PDF is made, never on first load, and are in the
-offline cache.
+offline cache. pdfmake has no fallback from one font to the next, so `definition.ts` names the font of each run of
+text. The Japanese, Chinese and Korean fonts are 1.7 to 3.2 MB each: a PDF that needs one fetches it, and the service
+worker keeps it from then on.
 
 ## Offline and updates
 
