@@ -2,7 +2,8 @@
 // Every record is rebuilt field by field, so nothing from the file is stored as-is.
 
 import { isLocalDate } from '../domain/dates';
-import { buildInvoiceRecord, copyLabels, MAX_SEQUENCE, nextInvoiceSequence, sameIdSet } from '../domain/invoice';
+import { buildInvoiceRecord, MAX_SEQUENCE, nextInvoiceSequence, sameIdSet } from '../domain/invoice';
+import { copyLabels } from '../domain/labels';
 import { amountFor, checkedTotals, currencyDigits, isCurrencyCode, isMoney } from '../domain/money';
 import { isValidRate } from '../domain/rates';
 import { buildEntryRecord, lastEnd, validateSegments } from '../domain/time';

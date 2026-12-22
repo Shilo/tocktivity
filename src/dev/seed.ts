@@ -4,6 +4,7 @@
 */
 import { openRepo } from '$lib/db/repo';
 import { addDays, toLocalDate, wallClockToMs } from '$lib/domain/dates';
+import { englishInvoice } from '$lib/domain/labels';
 import type { Id, LocalDate, Result } from '$lib/domain/types';
 
 function must<T>(r: Result<T>): T {
@@ -31,7 +32,7 @@ const at = (date: LocalDate, minutes: number): number => {
 };
 
 export async function seedIfEmpty(dbName: string): Promise<void> {
-  const repo = await openRepo({ name: dbName, channel: null, language: 'en-US' });
+  const repo = await openRepo({ name: dbName, channel: null, language: 'en-US', invoiceLanguage: () => englishInvoice('en-US') });
   try {
     if ((await repo.listClients()).length) return;
     const now = Date.now();

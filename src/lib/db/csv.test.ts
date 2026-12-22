@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { englishInvoice } from '../domain/labels';
 import type { Client, Invoice, Project, Result, TimeEntry } from '../domain/types';
 import { csvCell, entriesToCsv, exportCsv } from './csv';
 import { openRepo } from './repo';
@@ -73,7 +74,7 @@ test('rows carry ISO 8601 times with offset, live durations and invoice numbers'
 
 test('exportCsv exports the filtered history oldest first, neutralising descriptions', async () => {
   let now = Date.UTC(2026, 11, 10);
-  const repo = await openRepo({ name: `csv-${crypto.randomUUID()}`, clock: () => now, channel: null, language: 'en-US' });
+  const repo = await openRepo({ name: `csv-${crypto.randomUUID()}`, clock: () => now, channel: null, language: 'en-US', invoiceLanguage: () => englishInvoice('en-US') });
   const val = <T>(r: Result<T>) => {
     if (!r.ok) throw new Error(JSON.stringify(r.error));
     return r.value;

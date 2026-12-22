@@ -5,7 +5,8 @@ import { openDB } from 'idb';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 import { manualSpan, toLocalDate } from '../domain/dates';
 import { toInvoiceDocument } from '../domain/document';
-import { englishInvoice, MAX_SEQUENCE } from '../domain/invoice';
+import { MAX_SEQUENCE } from '../domain/invoice';
+import { englishInvoice } from '../domain/labels';
 import { closedMs, elapsedMs, timerState } from '../domain/time';
 import type { Err, Id, Invoice, Result, TimeEntry } from '../domain/types';
 import { MAX_MINOR } from '../domain/money';
@@ -44,13 +45,13 @@ afterEach(() => {
   now = T0 + 40 * 24 * H;
 });
 
-async function connect(name: string, extra: RepoOptions = {}): Promise<Repo> {
-  const r = await openRepo({ name, clock, channel: null, language: 'en-GB', ...extra });
+async function connect(name: string, extra: Partial<RepoOptions> = {}): Promise<Repo> {
+  const r = await openRepo({ name, clock, channel: null, language: 'en-GB', invoiceLanguage: () => englishInvoice('en-GB'), ...extra });
   open.push(r);
   return r;
 }
 
-async function fresh(extra: RepoOptions = {}): Promise<{ repo: Repo; name: string }> {
+async function fresh(extra: Partial<RepoOptions> = {}): Promise<{ repo: Repo; name: string }> {
   const name = `repo-${crypto.randomUUID()}`;
   return { repo: await connect(name, extra), name };
 }

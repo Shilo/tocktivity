@@ -12,9 +12,10 @@
   import Menu from '../components/Menu.svelte';
   import Icon from '../components/Icon.svelte';
   import { compareNames } from '$lib/i18n';
-  import { app, describe, newId, nextColor, refresh, repo } from '$lib/state/app.svelte';
+  import { app, describe, formatLocale, newId, nextColor, refresh, repo } from '$lib/state/app.svelte';
   import { announce, toast } from '$lib/ui/toasts.svelte';
-  import { currencyDigits, decimalString, parseMoneyInput } from '$lib/domain/money';
+  import { currencyDigits } from '$lib/domain/money';
+  import { amountText, parseMoneyInput } from '$lib/domain/money-text';
   import type { Client, Id, Minor, Project } from '$lib/domain/types';
 
   let editingClient = $state<Id | null>(null);
@@ -253,7 +254,7 @@
 
   {#if showArchived && archived.length}
     <section class="archived" aria-labelledby="archived-h">
-      <h2 id="archived-h">{t('common.archived')}</h2>
+      <h2 id="archived-h">{t('clients.archivedList')}</h2>
       <ul class="ledger">
         {#each archived as c (c.id)}{@render row(c)}{/each}
       </ul>
@@ -272,14 +273,14 @@
       <span class="rate">
         <InlineEdit
           bind:this={rateEdits[c.id]}
-          value={c.rate === null ? '' : decimalString(c.rate, digits)}
+          value={c.rate === null ? '' : amountText(c.rate, digits, formatLocale())}
           label={t('clients.rateFor', { name: c.name })}
           empty={t('clients.setRate')}
           align="end"
           inputmode="decimal"
           maxlength={16}
           size={8}
-          placeholder={digits ? '0.00' : '0'}
+          placeholder={amountText(0, digits, formatLocale())}
           onsave={(text) => saveRate(c, text)}
         >
           <span class="num">{c.rate === null ? '' : perHour(c.rate)}</span>

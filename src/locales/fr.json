@@ -1,0 +1,145 @@
+{
+  "app": {
+    "offlineReady": "Tocktivity fonctionne maintenant sans connexion.",
+    "running": {
+      "one": "{count} en cours",
+      "other": "{count} en cours"
+    },
+    "paused": {
+      "one": "{count} en pause",
+      "other": "{count} en pause"
+    },
+    "timer": "Chronomètre",
+    "openFailed": "Tocktivity n’a pas pu ouvrir ses données",
+    "openFailedText": "Le navigateur a refusé d’ouvrir la base de données sur cet appareil. Vos données n’ont pas été supprimées. En général, la cause est la navigation privée, un disque plein ou un autre onglet avec une version plus récente. Fermez les autres onglets Tocktivity et rechargez la page.",
+    "outOfDate": "Cet onglet n’est plus à jour : vos données ont été restaurées ou l’application a été mise à jour dans un autre onglet.",
+    "screenFailed": "Cet écran n’a pas pu se charger, sans doute parce que l’application a été mise à jour. Ce que vous avez saisi ailleurs est conservé.",
+    "reload": "Recharger",
+    "tryAgain": "Réessayer",
+    "dismiss": "Fermer",
+    "undo": "Annuler"
+  },
+  "nav": {
+    "main": "Menu principal",
+    "skip": "Aller au contenu",
+    "timers": "Chronos",
+    "timersActive": {
+      "one": "Chronos, {count} actif",
+      "other": "Chronos, {count} actifs"
+    },
+    "history": "Historique",
+    "invoices": "Factures",
+    "clients": "Clients",
+    "settings": "Réglages",
+    "settingsDue": "Réglages. Une sauvegarde est à faire.",
+    "update": "Mise à jour",
+    "updateReady": "Mise à jour. Une nouvelle version est prête ; vos chronomètres continuent pendant le rechargement.",
+    "showNames": "Afficher les noms",
+    "hideNames": "Masquer les noms",
+    "names": "Afficher les noms",
+    "closeHistory": "Fermer l’historique",
+    "closeInvoices": "Fermer les factures",
+    "closeClients": "Fermer les clients",
+    "closeSettings": "Fermer les réglages",
+    "closeKey": "Fermer (Esc)",
+    "divider": "Largeur des chronomètres",
+    "dividerDrag": "Faire glisser pour redimensionner"
+  },
+  "start": {
+    "title": "Démarrer un chronomètre",
+    "field": "Démarrer un chronomètre : client ou projet",
+    "placeholder": "Nouveau chronomètre",
+    "placeholderFirst": "Saisissez un nom de client",
+    "button": "Démarrer",
+    "list": "Clients et projets",
+    "newClient": "Nouveau client <b>{name}</b>",
+    "newProject": "Nouveau projet <b>{name}</b> pour {client}",
+    "again": "Relancer un chronomètre",
+    "againFor": "Démarrer un chronomètre pour {name}",
+    "first": "Appuyez sur Enter pour démarrer votre premier chronomètre."
+  },
+  "timer": {
+    "list": "Chronomètres actifs",
+    "edit": "Modifier ce chronomètre",
+    "running": "En cours",
+    "paused": "En pause",
+    "runningFor": "En cours, {time}",
+    "pausedAt": "En pause, {time}",
+    "longRun": "En cours depuis {hours} h.",
+    "stillWorking": "Toujours au travail ?",
+    "pause": "Mettre en pause",
+    "pauseNamed": "Mettre en pause {name}",
+    "resume": "Reprendre",
+    "resumeNamed": "Reprendre {name}",
+    "stop": "Arrêter et enregistrer",
+    "stopNamed": "Arrêter {name}",
+    "addNote": "Ajouter une note",
+    "addNoteFor": "Ajouter une note à {name}",
+    "editNoteFor": "Modifier la note pour {name} : {note}",
+    "noteFor": "Note pour {name}",
+    "notePlaceholder": "Sur quoi travaillez-vous ?",
+    "today": "Aujourd’hui",
+    "pauseAll": "Tout en pause",
+    "pauseSome": "Pause ({count})",
+    "resumeAll": "Tout reprendre",
+    "resumeSome": "Reprendre ({count})",
+    "backUp": "Sauvegarder",
+    "backUpDue": "Une sauvegarde est à faire. Téléchargez-la maintenant.",
+    "stopped": "Arrêté : {name} · {time}",
+    "pausedMany": {
+      "one": "{count} chronomètre mis en pause.",
+      "other": "{count} chronomètres mis en pause."
+    },
+    "resumedMany": {
+      "one": "{count} chronomètre repris.",
+      "other": "{count} chronomètres repris."
+    },
+    "unknownClient": "Client inconnu"
+  },
+  "edit": {
+    "set": "Définir",
+    "button": "{label} : {value}. Modifier",
+    "failed": "L’enregistrement a échoué. Réessayez."
+  },
+  "duration": {
+    "hours": {
+      "one": "{count} heure",
+      "other": "{count} heures"
+    },
+    "minutes": {
+      "one": "{count} minute",
+      "other": "{count} minutes"
+    },
+    "seconds": {
+      "one": "{count} seconde",
+      "other": "{count} secondes"
+    },
+    "soFar": "{time} jusqu’ici"
+  },
+  "backup": {
+    "saved": "Sauvegarde enregistrée. Gardez-en une copie ailleurs que sur cet appareil.",
+    "failed": "La sauvegarde n’a pas pu être créée : le navigateur n’a pas laissé Tocktivity lire ses données. Rien n’a été modifié."
+  },
+  "unsaved": {
+    "client": "Le client « {name} » n’a pas été enregistré.",
+    "project": "Le projet « {name} » n’a pas été enregistré.",
+    "timer": "Le nouveau chronomètre n’a pas été enregistré.",
+    "pause": "La mise en pause du chronomètre n’a pas été enregistrée.",
+    "pauseNamed": "{name} : la mise en pause n’a pas été enregistrée.",
+    "resume": "La reprise du chronomètre n’a pas été enregistrée.",
+    "resumeNamed": "{name} : la reprise n’a pas été enregistrée.",
+    "stop": "L’arrêt du chronomètre n’a pas été enregistré.",
+    "undoStop": "L’annulation de l’arrêt n’a pas été enregistrée.",
+    "note": "La note n’a pas été enregistrée.",
+    "backup": "La date de cette sauvegarde n’a pas été enregistrée."
+  },
+  "error": {
+    "stale": "Cet élément a été modifié ailleurs pendant votre saisie. Votre texte est toujours là ; vérifiez-le et enregistrez à nouveau.",
+    "locked": "Ce temps figure sur une facture et ne peut donc plus être modifié.",
+    "gone": "Cet élément n’existe plus.",
+    "restored": "Une sauvegarde a été restaurée dans un autre onglet. Rechargez la page pour continuer.",
+    "storage": "Le navigateur n’a pas pu enregistrer. Rien n’a été modifié.",
+    "refused": "Cette action est impossible. Rien n’a été modifié.",
+    "unreadable": "Tocktivity n’a pas pu lire ses données dans le stockage du navigateur. Rien n’a été modifié. Rechargez la page."
+  }
+}

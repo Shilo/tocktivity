@@ -6,7 +6,6 @@ import {
   buildTimeLines,
   carryEdits,
   displayStatus,
-  englishInvoice,
   formatInvoiceNumber,
   ineligibleReason,
   invoicePeriod,
@@ -16,6 +15,7 @@ import {
   overlapSeconds,
 } from './invoice';
 import { toInvoiceDocument } from './document';
+import { englishInvoice } from './labels';
 import type { Grouping, Invoice, Settings, TimeEntry, TimeLine } from './types';
 
 function mulberry32(seed: number) {

@@ -22,7 +22,8 @@
   import { addDays, daysBetween, toLocalDate } from '$lib/domain/dates';
   import { toInvoiceDocument } from '$lib/domain/document';
   import { clientParty, displayStatus } from '$lib/domain/invoice';
-  import { currencyDigits, decimalString, formatHours, formatMoney, formatPercent, parseMoneyInput } from '$lib/domain/money';
+  import { currencyDigits } from '$lib/domain/money';
+  import { amountText, formatHours, formatMoney, formatPercent, parseMoneyInput, percentText } from '$lib/domain/money-text';
   import type { ChargeInput, DraftPatch, Grouping, Invoice, Paper, Result, Tax, TimeLine, VoidMode } from '$lib/domain/types';
 
   let { id }: { id: string } = $props();
@@ -193,7 +194,7 @@
     const typed = text.replace(',', '.');
     if (typed === '') return edit({ lineEdits: [{ key: l.key, hundredths: null }] });
     const n = Number(typed);
-    if (!Number.isFinite(n) || n < 0) return t('invoice.badHours');
+    if (!Number.isFinite(n) || n < 0) return t('invoice.badHours', { example: amountText(250, 2, locale) });
     const hundredths = Math.round(n * 100);
     return edit({ lineEdits: [{ key: l.key, hundredths: hundredths === l.trackedHundredths ? null : hundredths }] });
   }
@@ -250,7 +251,6 @@
     if (!document.activeElement || document.activeElement === document.body) await backTo();
   }
 
-  const percentText = (bps: number): string => decimalString(bps, 2).replace(/\.?0+$/, '');
   function parsePercent(text: string): number | null {
     const n = Number(text.trim().replace(/%$/, '').replace(',', '.'));
     return text.trim() !== '' && Number.isFinite(n) && n >= 0 && n <= 100 ? Math.round(n * 100) : null;
@@ -269,7 +269,7 @@
       return edit({ discount: bps === 0 ? null : { kind: 'percent', bps } });
     }
     const amount = parseMoneyInput(text, digits);
-    if (amount === null) return t('invoice.badAmount');
+    if (amount === null) return t('invoice.badAmount', { example: amountText(2500, digits, locale) });
     return edit({ discount: amount === 0 ? null : { kind: 'fixed', amount } });
   }
   async function commitDiscount(refocus = false): Promise<void> {
@@ -287,7 +287,7 @@
       return;
     }
     // The figure stays as typed; only what it means changes.
-    const text = d.kind === 'percent' ? percentText(d.bps) : decimalString(d.amount, digits);
+    const text = d.kind === 'percent' ? percentText(d.bps, locale) : amountText(d.amount, digits, locale);
     void Promise.resolve(saveDiscount(kind, text)).then((message) => {
       if (message) problem = message;
     });
@@ -636,7 +636,7 @@
                   </span>
                   <span class="calc">
                     <span class="fig">
-                      <InlineEdit value={decimalString(l.hundredths, 2)} label={t('invoice.hoursFor', { name: l.description })} inputmode="decimal" maxlength={12} size={7} onsave={(text) => saveHours(l, text)}>
+                      <InlineEdit value={amountText(l.hundredths, 2, locale)} label={t('invoice.hoursFor', { name: l.description })} inputmode="decimal" maxlength={12} size={7} onsave={(text) => saveHours(l, text)}>
                         {t('common.hours', { hours: formatHours(l.hundredths, locale) })}
                       </InlineEdit>
                     </span>
@@ -683,7 +683,7 @@
                       type="text"
                       inputmode="decimal"
                       bind:value={chargeAmount}
-                      placeholder="0.00"
+                      placeholder={amountText(0, digits, locale)}
                       aria-label={t('invoice.chargeAmount', { currency })}
                       onkeydown={(e) => e.key === 'Escape' && close('charge')}
                     />
@@ -701,7 +701,7 @@
                     {#if d}
                       <span class="fig">
                         <InlineEdit
-                          value={d.kind === 'percent' ? percentText(d.bps) : decimalString(d.amount, digits)}
+                          value={d.kind === 'percent' ? percentText(d.bps, locale) : amountText(d.amount, digits, locale)}
                           label={t('invoice.discountValue')}
                           inputmode="decimal"
                           maxlength={16}
@@ -738,7 +738,7 @@
                   <span class="one">
                     {#if tax}
                       <span class="k"><InlineEdit value={tax.label} label={t('invoice.taxName')} maxlength={40} size={10} onsave={saveTaxLabel} /></span>
-                      <span class="fig"><InlineEdit value={percentText(tax.bps)} label={t('invoice.taxPercent')} inputmode="decimal" maxlength={8} size={6} onsave={saveTaxPct}>{formatPercent(tax.bps, locale)}</InlineEdit></span>
+                      <span class="fig"><InlineEdit value={percentText(tax.bps, locale)} label={t('invoice.taxPercent')} inputmode="decimal" maxlength={8} size={6} onsave={saveTaxPct}>{formatPercent(tax.bps, locale)}</InlineEdit></span>
                     {:else}
                       <span
                         class="pair"
@@ -790,8 +790,8 @@
           </section>
 
           {#if invoice.notes || adding === 'note'}
-            <section class="block" aria-label={t('common.note')}>
-              <span class="k">{t('common.note')}</span>
+            <section class="block" aria-label={t('invoice.note')}>
+              <span class="k">{t('invoice.note')}</span>
               <BlockEdit
                 value={invoice.notes}
                 label={t('invoice.noteLabel')}
@@ -833,7 +833,7 @@
               <button type="button" class="chip" data-add="tax" aria-label={t('invoice.addTax')} onclick={() => open('tax')}><Icon name="plus" size={14} />{t('invoice.tax')}</button>
             {/if}
             {#if !invoice.notes && adding !== 'note'}
-              <button type="button" class="chip" data-add="note" aria-label={t('invoice.addNote')} onclick={() => open('note')}><Icon name="plus" size={14} />{t('common.note')}</button>
+              <button type="button" class="chip" data-add="note" aria-label={t('invoice.addNote')} onclick={() => open('note')}><Icon name="plus" size={14} />{t('invoice.note')}</button>
             {/if}
             {#if !settings.business.paymentInstructions && adding !== 'pay'}
               <button type="button" class="chip" data-add="pay" aria-label={t('invoice.addPay')} onclick={() => open('pay')}><Icon name="plus" size={14} />{t('invoice.pay')}</button>

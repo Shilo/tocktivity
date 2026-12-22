@@ -10,12 +10,13 @@
   import Icon from '../components/Icon.svelte';
   import Dialog from '../components/Dialog.svelte';
   import RestoreDialog from '../components/RestoreDialog.svelte';
-  import { chooseLanguage } from '$lib/i18n';
+  import { chooseLanguage } from '$lib/area-words';
   import { app, describe, formatLocale, refresh, repo, run } from '$lib/state/app.svelte';
   import { issueText } from '$lib/ui/issues';
   import { toast } from '$lib/ui/toasts.svelte';
   import { backupSaving, downloadBackup } from '$lib/state/backup.svelte';
-  import { currencyDigits, decimalString, isCurrencyCode, parseMoneyInput } from '$lib/domain/money';
+  import { currencyDigits, isCurrencyCode } from '$lib/domain/money';
+  import { parseMoneyInput, percentText } from '$lib/domain/money-text';
   import { formatInvoiceNumber } from '$lib/domain/invoice';
   import { linesUnderName } from '$lib/ui/sender';
   import { APP_VERSION } from '$lib/version';
@@ -40,10 +41,6 @@
   /** Fields typed in but not yet saved. */
   const dirty = new Set<Key>();
   let savedTimer: ReturnType<typeof setTimeout> | undefined;
-
-  function percentText(bps: number): string {
-    return decimalString(bps, 2).replace(/\.?0+$/, '');
-  }
 
   function stored(s: Settings, key: Key): string {
     const b = s.business;
@@ -72,6 +69,7 @@
   // Follow the stored settings (another tab may change them), but never overwrite a field that has been typed in.
   $effect(() => {
     const s = app.settings;
+    const shownIn = locale;
     if (!s) return;
     untrack(() => {
       for (const key of TEXT_KEYS) {
@@ -82,7 +80,7 @@
       if (!dirty.has('tax')) {
         d.taxOn = s.defaultTax !== null;
         d.taxLabel = s.defaultTax?.label ?? '';
-        d.taxRate = s.defaultTax ? percentText(s.defaultTax.bps) : '';
+        d.taxRate = s.defaultTax ? percentText(s.defaultTax.bps, shownIn) : '';
       }
     });
   });
@@ -502,7 +500,7 @@
                   maxlength="20"
                   autocomplete="off"
                   aria-label={t('settings.prefix')}
-                  placeholder={t('common.none')}
+                  placeholder={t('settings.noPrefix')}
                   bind:value={d.prefix}
                   oninput={() => soon('prefix')}
                   onblur={() => leave('prefix')}
@@ -552,7 +550,7 @@
               <span class="srow-label" id="i-tax-l">{t('invoice.tax')}</span>
               <div class="srow-ctl">
                 <div class="seg" role="group" aria-labelledby="i-tax-l">
-                  <button type="button" aria-pressed={!d.taxOn} onclick={() => setTax(false)}>{t('common.none')}</button>
+                  <button type="button" aria-pressed={!d.taxOn} onclick={() => setTax(false)}>{t('settings.noTax')}</button>
                   <button type="button" aria-pressed={d.taxOn} onclick={() => setTax(true)}>{t('invoice.addTax')}</button>
                 </div>
                 {@render saved('tax')}
@@ -575,7 +573,7 @@
             </div>
 
             <div class="srow stack">
-              <label class="srow-label" for="i-notes">{t('common.note')} {@render saved('notes')}</label>
+              <label class="srow-label" for="i-notes">{t('invoice.note')} {@render saved('notes')}</label>
               <textarea
                 id="i-notes"
                 class="textarea"

@@ -1,0 +1,145 @@
+{
+  "app": {
+    "offlineReady": "Tocktivity funktioniert jetzt auch ohne Verbindung.",
+    "running": {
+      "one": "{count} Timer läuft",
+      "other": "{count} Timer laufen"
+    },
+    "paused": {
+      "one": "{count} Timer pausiert",
+      "other": "{count} Timer pausiert"
+    },
+    "timer": "Timer",
+    "openFailed": "Tocktivity konnte seine Daten nicht öffnen",
+    "openFailedText": "Der Browser hat den Zugriff auf die Datenbank auf diesem Gerät verweigert. Deine Daten wurden nicht gelöscht. Meist liegt es an einem privaten Fenster, einem vollen Speicher oder einem anderen Tab mit einer neueren Version. Schließe andere Tabs mit Tocktivity und lade neu.",
+    "outOfDate": "Dieser Tab ist veraltet: In einem anderen Tab wurden deine Daten wiederhergestellt oder die App aktualisiert.",
+    "screenFailed": "Dieser Bereich konnte nicht geladen werden, wahrscheinlich weil die App aktualisiert wurde. Was du anderswo eingegeben hast, ist sicher.",
+    "reload": "Neu laden",
+    "tryAgain": "Erneut versuchen",
+    "dismiss": "Ausblenden",
+    "undo": "Rückgängig"
+  },
+  "nav": {
+    "main": "Hauptmenü",
+    "skip": "Zum Inhalt springen",
+    "timers": "Timer",
+    "timersActive": {
+      "one": "Timer, {count} aktiv",
+      "other": "Timer, {count} aktiv"
+    },
+    "history": "Verlauf",
+    "invoices": "Rechnungen",
+    "clients": "Kunden",
+    "settings": "Optionen",
+    "settingsDue": "Optionen. Ein Backup ist fällig.",
+    "update": "Update",
+    "updateReady": "Update. Eine neue Version ist bereit; deine Timer laufen beim Neuladen weiter.",
+    "showNames": "Namen anzeigen",
+    "hideNames": "Namen ausblenden",
+    "names": "Namen anzeigen",
+    "closeHistory": "Verlauf schließen",
+    "closeInvoices": "Rechnungen schließen",
+    "closeClients": "Kunden schließen",
+    "closeSettings": "Optionen schließen",
+    "closeKey": "Schließen (Esc)",
+    "divider": "Breite der Timer",
+    "dividerDrag": "Ziehen, um die Breite zu ändern"
+  },
+  "start": {
+    "title": "Timer starten",
+    "field": "Timer starten: Kunde oder Projekt",
+    "placeholder": "Neuer Timer",
+    "placeholderFirst": "Kundennamen eingeben",
+    "button": "Starten",
+    "list": "Kunden und Projekte",
+    "newClient": "Neuer Kunde <b>{name}</b>",
+    "newProject": "Neues Projekt <b>{name}</b> für {client}",
+    "again": "Erneut starten",
+    "againFor": "Timer für {name} starten",
+    "first": "Drücke Enter, um deinen ersten Timer zu starten."
+  },
+  "timer": {
+    "list": "Aktive Timer",
+    "edit": "Diesen Timer bearbeiten",
+    "running": "Läuft",
+    "paused": "Pausiert",
+    "runningFor": "Läuft, {time}",
+    "pausedAt": "Pausiert, {time}",
+    "longRun": "Läuft schon {hours} h.",
+    "stillWorking": "Arbeitest du noch?",
+    "pause": "Pausieren",
+    "pauseNamed": "{name} pausieren",
+    "resume": "Fortsetzen",
+    "resumeNamed": "{name} fortsetzen",
+    "stop": "Stoppen und speichern",
+    "stopNamed": "{name} stoppen",
+    "addNote": "Notiz hinzufügen",
+    "addNoteFor": "Notiz zu {name} hinzufügen",
+    "editNoteFor": "Notiz zu {name} bearbeiten: {note}",
+    "noteFor": "Notiz zu {name}",
+    "notePlaceholder": "Woran arbeitest du?",
+    "today": "Heute",
+    "pauseAll": "Alle pausieren",
+    "pauseSome": "Pause ({count})",
+    "resumeAll": "Alle fortsetzen",
+    "resumeSome": "Weiter ({count})",
+    "backUp": "Backup",
+    "backUpDue": "Ein Backup ist fällig. Lade jetzt eines herunter.",
+    "stopped": "{name} gestoppt · {time}",
+    "pausedMany": {
+      "one": "{count} Timer pausiert.",
+      "other": "{count} Timer pausiert."
+    },
+    "resumedMany": {
+      "one": "{count} Timer fortgesetzt.",
+      "other": "{count} Timer fortgesetzt."
+    },
+    "unknownClient": "Unbekannter Kunde"
+  },
+  "edit": {
+    "set": "Angeben",
+    "button": "{label}: {value}. Bearbeiten",
+    "failed": "Das konnte nicht gespeichert werden. Versuche es erneut."
+  },
+  "duration": {
+    "hours": {
+      "one": "{count} Stunde",
+      "other": "{count} Stunden"
+    },
+    "minutes": {
+      "one": "{count} Minute",
+      "other": "{count} Minuten"
+    },
+    "seconds": {
+      "one": "{count} Sekunde",
+      "other": "{count} Sekunden"
+    },
+    "soFar": "bisher {time}"
+  },
+  "backup": {
+    "saved": "Backup gespeichert. Bewahre eine Kopie außerhalb dieses Geräts auf.",
+    "failed": "Das Backup konnte nicht erstellt werden: Der Browser hat Tocktivity seine Daten nicht lesen lassen. Es wurde nichts geändert."
+  },
+  "unsaved": {
+    "client": "Der Kunde „{name}“ wurde nicht gespeichert.",
+    "project": "Das Projekt „{name}“ wurde nicht gespeichert.",
+    "timer": "Der neue Timer wurde nicht gespeichert.",
+    "pause": "Das Pausieren des Timers wurde nicht gespeichert.",
+    "pauseNamed": "Das Pausieren von {name} wurde nicht gespeichert.",
+    "resume": "Das Fortsetzen des Timers wurde nicht gespeichert.",
+    "resumeNamed": "Das Fortsetzen von {name} wurde nicht gespeichert.",
+    "stop": "Das Stoppen des Timers wurde nicht gespeichert.",
+    "undoStop": "Das Stoppen wurde nicht rückgängig gemacht.",
+    "note": "Die Notiz wurde nicht gespeichert.",
+    "backup": "Der Zeitpunkt des Backups wurde nicht gespeichert."
+  },
+  "error": {
+    "stale": "Das wurde inzwischen an anderer Stelle geändert. Dein Text ist noch da; prüfe ihn und speichere erneut.",
+    "locked": "Diese Zeit steht auf einer Rechnung und kann nicht mehr geändert werden.",
+    "gone": "Diesen Datensatz gibt es nicht mehr.",
+    "restored": "In einem anderen Tab wurde ein Backup wiederhergestellt. Lade neu, um fortzufahren.",
+    "storage": "Der Browser konnte das nicht speichern. Es wurde nichts geändert.",
+    "refused": "Das ist nicht möglich. Es wurde nichts geändert.",
+    "unreadable": "Tocktivity konnte seine Daten nicht aus dem Speicher des Browsers lesen. Es wurde nichts geändert. Lade die Seite neu."
+  }
+}

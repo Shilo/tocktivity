@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
+import { englishInvoice } from '../domain/labels';
 import type { BackupFile, Result } from '../domain/types';
 import { backupToJson, parseBackup, validateBackupData } from './backup';
 import { openRepo, type ChangeEvent, type Repo, type RepoOptions } from './repo';
@@ -24,8 +25,8 @@ afterEach(() => {
   now = T0 + 40 * 24 * H;
 });
 
-async function connect(name: string, extra: RepoOptions = {}) {
-  const r = await openRepo({ name, clock, channel: null, language: 'en-GB', appVersion: '0.1.0', ...extra });
+async function connect(name: string, extra: Partial<RepoOptions> = {}) {
+  const r = await openRepo({ name, clock, channel: null, language: 'en-GB', invoiceLanguage: () => englishInvoice('en-GB'), appVersion: '0.1.0', ...extra });
   open.push(r);
   return r;
 }

@@ -1,0 +1,137 @@
+{
+  "app": {
+    "offlineReady": "Tocktivity 现在可以离线使用。",
+    "running": {
+      "other": "{count} 个运行中"
+    },
+    "paused": {
+      "other": "{count} 个已暂停"
+    },
+    "timer": "计时器",
+    "openFailed": "Tocktivity 无法打开数据",
+    "openFailedText": "浏览器拒绝打开此设备上的数据库。你的记录没有被删除。常见原因是无痕浏览、磁盘已满，或另一个标签页正在运行较新的版本。请关闭其他 Tocktivity 标签页，然后重新加载。",
+    "outOfDate": "此标签页已过时：另一个标签页恢复了数据或更新了应用。",
+    "screenFailed": "此页面无法加载，可能是因为应用已更新。你在别处输入的内容不受影响。",
+    "reload": "重新加载",
+    "tryAgain": "重试",
+    "dismiss": "关闭",
+    "undo": "撤销"
+  },
+  "nav": {
+    "main": "主导航",
+    "skip": "跳到主要内容",
+    "timers": "计时器",
+    "timersActive": {
+      "other": "计时器，{count} 个进行中"
+    },
+    "history": "历史",
+    "invoices": "账单",
+    "clients": "客户",
+    "settings": "设置",
+    "settingsDue": "设置。该备份了。",
+    "update": "更新",
+    "updateReady": "更新。新版本已就绪；重新加载期间，计时器会继续运行。",
+    "showNames": "显示名称",
+    "hideNames": "隐藏名称",
+    "names": "显示名称",
+    "closeHistory": "关闭历史",
+    "closeInvoices": "关闭账单",
+    "closeClients": "关闭客户",
+    "closeSettings": "关闭设置",
+    "closeKey": "关闭（Esc）",
+    "divider": "计时器区域的宽度",
+    "dividerDrag": "拖动以调整宽度"
+  },
+  "start": {
+    "title": "开始计时",
+    "field": "开始计时：客户或项目",
+    "placeholder": "新建计时器",
+    "placeholderFirst": "输入客户名称",
+    "button": "开始",
+    "list": "客户和项目",
+    "newClient": "新建客户 <b>{name}</b>",
+    "newProject": "新建项目 <b>{name}</b>（{client}）",
+    "again": "再次开始",
+    "againFor": "为“{name}”开始计时",
+    "first": "按 Enter 键开始你的第一个计时器。"
+  },
+  "timer": {
+    "list": "进行中的计时器",
+    "edit": "编辑此计时器",
+    "running": "运行中",
+    "paused": "已暂停",
+    "runningFor": "运行中，{time}",
+    "pausedAt": "已暂停，{time}",
+    "longRun": "已运行 {hours} 小时。",
+    "stillWorking": "还在工作吗？",
+    "pause": "暂停",
+    "pauseNamed": "暂停“{name}”",
+    "resume": "继续",
+    "resumeNamed": "继续“{name}”",
+    "stop": "停止并保存",
+    "stopNamed": "停止“{name}”",
+    "addNote": "添加备注",
+    "addNoteFor": "为“{name}”添加备注",
+    "editNoteFor": "编辑“{name}”的备注：{note}",
+    "noteFor": "“{name}”的备注",
+    "notePlaceholder": "正在做什么？",
+    "today": "今天",
+    "pauseAll": "全部暂停",
+    "pauseSome": "暂停 {count} 个",
+    "resumeAll": "全部继续",
+    "resumeSome": "继续 {count} 个",
+    "backUp": "备份",
+    "backUpDue": "该备份了，请下载一份。",
+    "stopped": "已停止“{name}” · {time}",
+    "pausedMany": {
+      "other": "已暂停 {count} 个计时器。"
+    },
+    "resumedMany": {
+      "other": "已继续 {count} 个计时器。"
+    },
+    "unknownClient": "未知客户"
+  },
+  "edit": {
+    "set": "设置",
+    "button": "{label}：{value}。编辑",
+    "failed": "未能保存。请重试。"
+  },
+  "duration": {
+    "hours": {
+      "other": "{count} 小时"
+    },
+    "minutes": {
+      "other": "{count} 分钟"
+    },
+    "seconds": {
+      "other": "{count} 秒"
+    },
+    "soFar": "目前 {time}"
+  },
+  "backup": {
+    "saved": "备份已保存。请另存一份到其他设备。",
+    "failed": "无法创建备份：浏览器不允许 Tocktivity 读取数据。数据未改动。"
+  },
+  "unsaved": {
+    "client": "客户“{name}”未能保存。",
+    "project": "项目“{name}”未能保存。",
+    "timer": "新计时器未能保存。",
+    "pause": "暂停计时器的操作未能保存。",
+    "pauseNamed": "暂停“{name}”的操作未能保存。",
+    "resume": "继续计时器的操作未能保存。",
+    "resumeNamed": "继续“{name}”的操作未能保存。",
+    "stop": "停止计时器的操作未能保存。",
+    "undoStop": "撤销停止的操作未能保存。",
+    "note": "备注未能保存。",
+    "backup": "未能记下这次备份的时间。"
+  },
+  "error": {
+    "stale": "你编辑时，此内容已在别处更改。你输入的文字仍在，请检查后重新保存。",
+    "locked": "这段工时已列入账单，无法再更改。",
+    "gone": "该数据已不存在。",
+    "restored": "已在另一个标签页中恢复备份。请重新加载后继续。",
+    "storage": "浏览器无法保存。数据未改动。",
+    "refused": "无法执行此操作。数据未改动。",
+    "unreadable": "Tocktivity 无法从浏览器存储中读取数据。数据未改动。请重新加载页面。"
+  }
+}

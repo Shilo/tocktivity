@@ -9,7 +9,7 @@
   import Dur from '../Dur.svelte';
   import Icon from '../Icon.svelte';
   import { t } from 'whisper-i18n/svelte';
-  import { compareNames } from '$lib/i18n';
+  import { compareNames, sentences } from '$lib/i18n';
   import { app, clientOf, describe, formatLocale, invoiceLanguage, newId, projectOf, readFailed, refresh, repo, run } from '$lib/state/app.svelte';
   import { clock } from '$lib/state/clock.svelte';
   import { go } from '$lib/ui/router.svelte';
@@ -18,7 +18,8 @@
   import { addDays, addMonths, monthStartOf, toLocalDate } from '$lib/domain/dates';
   import { toInvoiceDocument } from '$lib/domain/document';
   import { buildTimeLines, carryEdits, clientParty, invoicePeriod, overlapSeconds } from '$lib/domain/invoice';
-  import { computeTotals, currencyDigits, formatHours, formatMoney, hundredthsFromSeconds, parseMoneyInput } from '$lib/domain/money';
+  import { computeTotals, currencyDigits, hundredthsFromSeconds } from '$lib/domain/money';
+  import { amountText, formatHours, formatMoney, parseMoneyInput } from '$lib/domain/money-text';
   import { resolveRate } from '$lib/domain/rates';
   import type { DateRange, Grouping, Id, Invoice, Paper, TimeEntry } from '$lib/domain/types';
 
@@ -264,7 +265,7 @@
           const res = await repo().updateDraft(current.id, current.rev, { grouping: wantedGrouping });
           if (!res.ok) {
             await refresh();
-            problem = `${add.length || remove.length ? `${t('builder.halfSaved')} ` : ''}${describe(res.error)}`;
+            problem = sentences(add.length || remove.length ? t('builder.halfSaved') : '', describe(res.error));
             return;
           }
         }
@@ -446,7 +447,7 @@
             {#if rated.unrated > 0 || fallbackText}
               <div class="field rate">
                 <label for="ib-rate">{t('builder.rateForUnrated', { count: rated.unrated, currency: settings.currency })}</label>
-                <input id="ib-rate" class="input num" type="text" inputmode="decimal" bind:value={fallbackText} placeholder="0.00" />
+                <input id="ib-rate" class="input num" type="text" inputmode="decimal" bind:value={fallbackText} placeholder={amountText(0, digits, formatLocale())} />
               </div>
             {/if}
 

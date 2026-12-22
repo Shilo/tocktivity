@@ -2,7 +2,8 @@
 // History, and cells that a spreadsheet would run as a formula neutralised.
 
 import { isoWithOffset, toLocalDate } from '../domain/dates';
-import { decimalString, hundredthsFromSeconds } from '../domain/money';
+import { hundredthsFromSeconds } from '../domain/money';
+import { decimalString } from '../domain/money-text';
 import { formatDuration, liveSeconds, timerState } from '../domain/time';
 import type { Client, EntryQuery, Invoice, Ms, Project, Settings, TimeEntry } from '../domain/types';
 import { currencyDigits } from '../domain/money';

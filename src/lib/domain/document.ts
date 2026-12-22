@@ -3,8 +3,9 @@
  * the PDF both draw it. It stands apart from `invoice.ts` because the timers never need it (D18).
  */
 import { parseLocalDate } from './dates';
-import { buildSnapshot, ENGLISH_LABELS } from './invoice';
-import { formatHours, formatMoney, formatPercent } from './money';
+import { buildSnapshot } from './invoice';
+import { ENGLISH_LABELS } from './labels';
+import { formatHours, formatMoney, formatPercent } from './money-text';
 import type { DocLine, DocParty, Invoice, InvoiceDocument, InvoiceSnapshot, LiveInvoiceContext, LocalDate, Party } from './types';
 
 const dfCache = new Map<string, Intl.DateTimeFormat>();

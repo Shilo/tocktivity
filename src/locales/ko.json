@@ -1,0 +1,137 @@
+{
+  "app": {
+    "offlineReady": "이제 인터넷 연결 없이도 Tocktivity를 사용할 수 있어요.",
+    "running": {
+      "other": "{count}개 실행 중"
+    },
+    "paused": {
+      "other": "{count}개 일시정지됨"
+    },
+    "timer": "타이머",
+    "openFailed": "Tocktivity 데이터를 열 수 없음",
+    "openFailedText": "브라우저가 이 기기의 데이터베이스를 열지 못했어요. 기록은 삭제되지 않았어요. 보통 시크릿 모드이거나, 디스크가 가득 찼거나, 다른 탭에서 더 새로운 버전이 실행 중일 때 생기는 문제예요. 다른 Tocktivity 탭을 닫고 새로고침해 주세요.",
+    "outOfDate": "이 탭은 최신 상태가 아니에요. 다른 탭에서 데이터를 복원했거나 앱을 업데이트했어요.",
+    "screenFailed": "화면을 불러오지 못했어요. 앱이 업데이트됐기 때문일 수 있어요. 다른 곳에 입력한 내용은 안전해요.",
+    "reload": "새로고침",
+    "tryAgain": "다시 시도",
+    "dismiss": "닫기",
+    "undo": "실행 취소"
+  },
+  "nav": {
+    "main": "주 메뉴",
+    "skip": "본문으로 건너뛰기",
+    "timers": "타이머",
+    "timersActive": {
+      "other": "타이머, {count}개 진행 중"
+    },
+    "history": "내역",
+    "invoices": "청구서",
+    "clients": "고객",
+    "settings": "설정",
+    "settingsDue": "설정. 백업할 때가 됐어요.",
+    "update": "업데이트",
+    "updateReady": "업데이트. 새 버전이 준비됐어요. 새로고침하는 동안에도 타이머는 계속 실행돼요.",
+    "showNames": "이름 표시",
+    "hideNames": "이름 숨기기",
+    "names": "이름 표시",
+    "closeHistory": "내역 닫기",
+    "closeInvoices": "청구서 닫기",
+    "closeClients": "고객 닫기",
+    "closeSettings": "설정 닫기",
+    "closeKey": "닫기(Esc)",
+    "divider": "타이머 영역 너비",
+    "dividerDrag": "드래그해서 너비 조절"
+  },
+  "start": {
+    "title": "타이머 시작",
+    "field": "타이머 시작: 고객 또는 프로젝트",
+    "placeholder": "새 타이머",
+    "placeholderFirst": "고객 이름 입력",
+    "button": "시작",
+    "list": "고객 및 프로젝트",
+    "newClient": "새 고객 <b>{name}</b>",
+    "newProject": "새 프로젝트 <b>{name}</b> · {client}",
+    "again": "다시 시작",
+    "againFor": "타이머 시작: {name}",
+    "first": "Enter를 눌러 첫 타이머를 시작하세요."
+  },
+  "timer": {
+    "list": "진행 중인 타이머",
+    "edit": "이 타이머 편집",
+    "running": "실행 중",
+    "paused": "일시정지됨",
+    "runningFor": "실행 중, {time}",
+    "pausedAt": "일시정지됨, {time}",
+    "longRun": "{hours}시간째 실행 중이에요.",
+    "stillWorking": "작업 중인가요?",
+    "pause": "일시정지",
+    "pauseNamed": "{name} 일시정지",
+    "resume": "재개",
+    "resumeNamed": "{name} 재개",
+    "stop": "종료 후 저장",
+    "stopNamed": "{name} 종료",
+    "addNote": "메모 추가",
+    "addNoteFor": "{name} 메모 추가",
+    "editNoteFor": "{name} 메모 편집: {note}",
+    "noteFor": "{name} 메모",
+    "notePlaceholder": "어떤 작업을 하고 있나요?",
+    "today": "오늘",
+    "pauseAll": "모두 일시정지",
+    "pauseSome": "{count}개 일시정지",
+    "resumeAll": "모두 재개",
+    "resumeSome": "{count}개 재개",
+    "backUp": "백업",
+    "backUpDue": "백업할 때가 됐어요. 지금 다운로드하세요.",
+    "stopped": "{name} 종료됨 · {time}",
+    "pausedMany": {
+      "other": "타이머 {count}개를 일시정지했어요."
+    },
+    "resumedMany": {
+      "other": "타이머 {count}개를 재개했어요."
+    },
+    "unknownClient": "알 수 없는 고객"
+  },
+  "edit": {
+    "set": "입력",
+    "button": "{label}: {value}. 편집",
+    "failed": "저장하지 못했어요. 다시 시도해 주세요."
+  },
+  "duration": {
+    "hours": {
+      "other": "{count}시간"
+    },
+    "minutes": {
+      "other": "{count}분"
+    },
+    "seconds": {
+      "other": "{count}초"
+    },
+    "soFar": "지금까지 {time}"
+  },
+  "backup": {
+    "saved": "백업을 저장했어요. 이 기기가 아닌 곳에도 사본을 보관하세요.",
+    "failed": "백업을 만들지 못했어요. 브라우저가 Tocktivity 데이터 읽기를 허용하지 않았어요. 변경된 내용은 없어요."
+  },
+  "unsaved": {
+    "client": "‘{name}’ 고객을 저장하지 못했어요.",
+    "project": "‘{name}’ 프로젝트를 저장하지 못했어요.",
+    "timer": "새 타이머를 저장하지 못했어요.",
+    "pause": "타이머 일시정지를 저장하지 못했어요.",
+    "pauseNamed": "‘{name}’ 타이머 일시정지를 저장하지 못했어요.",
+    "resume": "타이머 재개를 저장하지 못했어요.",
+    "resumeNamed": "‘{name}’ 타이머 재개를 저장하지 못했어요.",
+    "stop": "타이머 종료를 저장하지 못했어요.",
+    "undoStop": "종료 취소를 저장하지 못했어요.",
+    "note": "메모를 저장하지 못했어요.",
+    "backup": "백업한 사실을 저장하지 못했어요."
+  },
+  "error": {
+    "stale": "편집하는 동안 다른 곳에서 내용이 바뀌었어요. 입력한 내용은 그대로 있으니 확인한 뒤 다시 저장해 주세요.",
+    "locked": "청구서에 포함된 시간이라 더 이상 변경할 수 없어요.",
+    "gone": "더 이상 존재하지 않는 항목이에요.",
+    "restored": "다른 탭에서 백업을 복원했어요. 계속하려면 새로고침해 주세요.",
+    "storage": "브라우저가 저장하지 못했어요. 변경된 내용은 없어요.",
+    "refused": "할 수 없는 작업이에요. 변경된 내용은 없어요.",
+    "unreadable": "브라우저 저장소에서 Tocktivity 데이터를 읽지 못했어요. 변경된 내용은 없어요. 페이지를 새로고침해 주세요."
+  }
+}

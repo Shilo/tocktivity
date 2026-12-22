@@ -17,7 +17,8 @@
   import { fromLocalInput, toLocalInput } from '$lib/ui/datetime';
   import { elapsedMs, timerState } from '$lib/domain/time';
   import { addDays, manualSpan, parseTimeOfDay, toLocalDate } from '$lib/domain/dates';
-  import { currencyDigits, decimalString, parseMoneyInput } from '$lib/domain/money';
+  import { currencyDigits } from '$lib/domain/money';
+  import { amountText, parseMoneyInput } from '$lib/domain/money-text';
   import type { EntryPatch, Id, Invoice, Segment, TimeEntry } from '$lib/domain/types';
 
   interface Props {
@@ -134,7 +135,7 @@
       projectId = e.projectId ?? '';
       description = e.description;
       billable = e.billable;
-      rateText = rateText0 = e.rate === null ? '' : decimalString(e.rate, d);
+      rateText = rateText0 = e.rate === null ? '' : amountText(e.rate, d, locale);
       segs = e.segments.map((s) => ({
         start: toLocalInput(s.start),
         end: s.end === null ? '' : toLocalInput(s.end),
@@ -156,7 +157,7 @@
       const project = projectOf(e.projectId);
       const today = project?.rate ?? clientOf(e.clientId)?.rate ?? null;
       const moved = (e.rateSource === 'client' || e.rateSource === 'project') && e.rate !== null && today !== null && today !== e.rate;
-      rateNote = moved ? t(project?.rate != null ? 'entry.projectRateNow' : 'entry.clientRateNow', { rate: decimalString(today, d) }) : '';
+      rateNote = moved ? t(project?.rate != null ? 'entry.projectRateNow' : 'entry.clientRateNow', { rate: amountText(today, d, locale) }) : '';
       shown = {
         rate: e.rateSource === 'manual' || moved,
         billable: !e.billable,
@@ -216,7 +217,7 @@
   /** What "More" is holding, shown on its closed row. */
   const rateSummary = $derived.by(() => {
     if (shown.rate) return '';
-    const text = rateText.trim() || (isNew && inherited !== null ? decimalString(inherited, digits) : '');
+    const text = rateText.trim() || (isNew && inherited !== null ? amountText(inherited, digits, locale) : '');
     return text ? t('common.perHour', { amount: `${text} ${currency}` }) : t('common.noRate');
   });
   const canAddStretch = $derived(!isNew && !full && !active);
@@ -361,7 +362,7 @@
         aria-label={t('entry.rateIn', { currency })}
         aria-describedby={rateNote ? 'ep-rate-note' : undefined}
         bind:value={rateText}
-        placeholder={isNew && inherited !== null ? decimalString(inherited, digits) : t('common.noRate')}
+        placeholder={isNew && inherited !== null ? amountText(inherited, digits, locale) : t('common.noRate')}
       />
       <span class="unit" aria-hidden="true">{t('common.perHour', { amount: currency })}</span>
     </div>
@@ -434,7 +435,7 @@
           {/if}
         </div>
 
-        <input class="input" type="text" maxlength="200" aria-label={t('common.note')} placeholder={t('common.note')} bind:value={description} />
+        <input class="input" type="text" maxlength="200" aria-label={t('entry.note')} placeholder={t('entry.note')} bind:value={description} />
 
         {#if isNew || (entry && !full)}
           <div class="when-block">

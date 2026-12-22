@@ -1,0 +1,145 @@
+{
+  "app": {
+    "offlineReady": "Tocktivity artık internet bağlantısı olmadan da çalışıyor.",
+    "running": {
+      "one": "{count} çalışıyor",
+      "other": "{count} çalışıyor"
+    },
+    "paused": {
+      "one": "{count} duraklatıldı",
+      "other": "{count} duraklatıldı"
+    },
+    "timer": "Zamanlayıcı",
+    "openFailed": "Tocktivity verilerini açamadı",
+    "openFailedText": "Tarayıcı bu cihazdaki veritabanını açmadı. Kayıtlarınız silinmedi. Bunun nedeni genellikle gizli gezinme, dolu bir disk veya daha yeni bir sürümün açık olduğu başka bir sekmedir. Diğer Tocktivity sekmelerini kapatıp sayfayı yenileyin.",
+    "outOfDate": "Bu sekme güncel değil: başka bir sekmede verileriniz geri yüklendi veya uygulama güncellendi.",
+    "screenFailed": "Bu ekran yüklenemedi; büyük olasılıkla uygulama güncellendi. Başka yerlerde yazdıklarınız güvende.",
+    "reload": "Yenile",
+    "tryAgain": "Yeniden dene",
+    "dismiss": "Kapat",
+    "undo": "Geri al"
+  },
+  "nav": {
+    "main": "Ana menü",
+    "skip": "İçeriğe geç",
+    "timers": "Süreler",
+    "timersActive": {
+      "one": "Süreler, {count} etkin zamanlayıcı",
+      "other": "Süreler, {count} etkin zamanlayıcı"
+    },
+    "history": "Geçmiş",
+    "invoices": "Faturalar",
+    "clients": "Müşteriler",
+    "settings": "Ayarlar",
+    "settingsDue": "Ayarlar. Yedekleme zamanı geldi.",
+    "update": "Güncelle",
+    "updateReady": "Güncelle. Yeni bir sürüm hazır; sayfa yenilenirken zamanlayıcılarınız çalışmaya devam eder.",
+    "showNames": "Adları göster",
+    "hideNames": "Adları gizle",
+    "names": "Adları göster",
+    "closeHistory": "Geçmişi kapat",
+    "closeInvoices": "Faturaları kapat",
+    "closeClients": "Müşterileri kapat",
+    "closeSettings": "Ayarları kapat",
+    "closeKey": "Kapat (Esc)",
+    "divider": "Zamanlayıcıların genişliği",
+    "dividerDrag": "Genişliği değiştirmek için sürükleyin"
+  },
+  "start": {
+    "title": "Zamanlayıcı başlat",
+    "field": "Zamanlayıcı başlat: müşteri veya proje",
+    "placeholder": "Yeni zamanlayıcı",
+    "placeholderFirst": "Bir müşteri adı yazın",
+    "button": "Başlat",
+    "list": "Müşteriler ve projeler",
+    "newClient": "Yeni müşteri: <b>{name}</b>",
+    "newProject": "{client} için yeni proje: <b>{name}</b>",
+    "again": "Yeniden başlat",
+    "againFor": "{name} için zamanlayıcı başlat",
+    "first": "İlk zamanlayıcınızı başlatmak için Enter tuşuna basın."
+  },
+  "timer": {
+    "list": "Etkin zamanlayıcılar",
+    "edit": "Bu zamanlayıcıyı düzenle",
+    "running": "Çalışıyor",
+    "paused": "Duraklatıldı",
+    "runningFor": "Çalışıyor, {time}",
+    "pausedAt": "Duraklatıldı, {time}",
+    "longRun": "{hours} saattir çalışıyor.",
+    "stillWorking": "Hâlâ çalışıyor musunuz?",
+    "pause": "Duraklat",
+    "pauseNamed": "Duraklat: {name}",
+    "resume": "Sürdür",
+    "resumeNamed": "Sürdür: {name}",
+    "stop": "Durdur ve kaydet",
+    "stopNamed": "Durdur: {name}",
+    "addNote": "Not ekle",
+    "addNoteFor": "{name} için not ekle",
+    "editNoteFor": "{name} için notu düzenle: {note}",
+    "noteFor": "{name} için not",
+    "notePlaceholder": "Ne üzerinde çalışıyorsunuz?",
+    "today": "Bugün",
+    "pauseAll": "Tümünü duraklat",
+    "pauseSome": "Duraklat ({count})",
+    "resumeAll": "Tümünü sürdür",
+    "resumeSome": "Sürdür ({count})",
+    "backUp": "Yedekle",
+    "backUpDue": "Yedekleme zamanı geldi. Şimdi bir yedek indirin.",
+    "stopped": "Durduruldu: {name} · {time}",
+    "pausedMany": {
+      "one": "{count} zamanlayıcı duraklatıldı.",
+      "other": "{count} zamanlayıcı duraklatıldı."
+    },
+    "resumedMany": {
+      "one": "{count} zamanlayıcı sürdürüldü.",
+      "other": "{count} zamanlayıcı sürdürüldü."
+    },
+    "unknownClient": "Bilinmeyen müşteri"
+  },
+  "edit": {
+    "set": "Belirle",
+    "button": "{label}: {value}. Düzenle",
+    "failed": "Bu kaydedilemedi. Yeniden deneyin."
+  },
+  "duration": {
+    "hours": {
+      "one": "{count} saat",
+      "other": "{count} saat"
+    },
+    "minutes": {
+      "one": "{count} dakika",
+      "other": "{count} dakika"
+    },
+    "seconds": {
+      "one": "{count} saniye",
+      "other": "{count} saniye"
+    },
+    "soFar": "şu ana kadar {time}"
+  },
+  "backup": {
+    "saved": "Yedek kaydedildi. Bir kopyasını bu cihazın dışında da saklayın.",
+    "failed": "Yedek oluşturulamadı: tarayıcı, uygulamanın kendi verilerini okumasına izin vermedi. Hiçbir şey değişmedi."
+  },
+  "unsaved": {
+    "client": "“{name}” müşterisi kaydedilemedi.",
+    "project": "“{name}” projesi kaydedilemedi.",
+    "timer": "Yeni zamanlayıcı kaydedilemedi.",
+    "pause": "Zamanlayıcı duraklatılamadı.",
+    "pauseNamed": "{name} duraklatılamadı.",
+    "resume": "Zamanlayıcı sürdürülemedi.",
+    "resumeNamed": "{name} sürdürülemedi.",
+    "stop": "Zamanlayıcı durdurulamadı.",
+    "undoStop": "Durdurma geri alınamadı.",
+    "note": "Not kaydedilemedi.",
+    "backup": "Yedeğin alındığı bilgisi kaydedilemedi."
+  },
+  "error": {
+    "stale": "Siz düzenlerken bu bilgi başka bir yerde değişti. Yazdıklarınız hâlâ burada; kontrol edip yeniden kaydedin.",
+    "locked": "Bu süre bir faturada yer alıyor, bu yüzden artık değiştirilemez.",
+    "gone": "Bu kayıt artık yok.",
+    "restored": "Başka bir sekmede bir yedek geri yüklendi. Devam etmek için sayfayı yenileyin.",
+    "storage": "Tarayıcı bunu kaydedemedi. Hiçbir şey değişmedi.",
+    "refused": "Bu mümkün değil. Hiçbir şey değişmedi.",
+    "unreadable": "Tocktivity, tarayıcının deposundaki verilerini okuyamadı. Hiçbir şey değişmedi. Sayfayı yenileyin."
+  }
+}

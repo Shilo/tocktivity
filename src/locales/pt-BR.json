@@ -1,0 +1,145 @@
+{
+  "app": {
+    "offlineReady": "O Tocktivity agora funciona sem conexão.",
+    "running": {
+      "one": "{count} em andamento",
+      "other": "{count} em andamento"
+    },
+    "paused": {
+      "one": "{count} pausado",
+      "other": "{count} pausados"
+    },
+    "timer": "Cronômetro",
+    "openFailed": "O Tocktivity não conseguiu abrir os dados",
+    "openFailedText": "O navegador não permitiu abrir o banco de dados neste dispositivo. Seus dados não foram excluídos. Isso costuma acontecer com navegação privada, disco cheio ou outra aba com uma versão mais nova. Feche as outras abas do Tocktivity e recarregue.",
+    "outOfDate": "Esta aba está desatualizada: seus dados foram restaurados ou o app foi atualizado em outra aba.",
+    "screenFailed": "Não foi possível carregar esta tela, provavelmente porque o app foi atualizado. O que você digitou em outras telas está a salvo.",
+    "reload": "Recarregar",
+    "tryAgain": "Tentar de novo",
+    "dismiss": "Dispensar",
+    "undo": "Desfazer"
+  },
+  "nav": {
+    "main": "Principal",
+    "skip": "Pular para o conteúdo",
+    "timers": "Cronômetros",
+    "timersActive": {
+      "one": "Cronômetros, {count} ativo",
+      "other": "Cronômetros, {count} ativos"
+    },
+    "history": "Histórico",
+    "invoices": "Faturas",
+    "clients": "Clientes",
+    "settings": "Ajustes",
+    "settingsDue": "Ajustes. Está na hora de fazer backup.",
+    "update": "Atualizar",
+    "updateReady": "Atualizar. Há uma nova versão; seus cronômetros continuam contando enquanto o app recarrega.",
+    "showNames": "Mostrar os nomes",
+    "hideNames": "Ocultar os nomes",
+    "names": "Mostrar nomes",
+    "closeHistory": "Fechar histórico",
+    "closeInvoices": "Fechar faturas",
+    "closeClients": "Fechar clientes",
+    "closeSettings": "Fechar ajustes",
+    "closeKey": "Fechar (Esc)",
+    "divider": "Largura dos cronômetros",
+    "dividerDrag": "Arraste para redimensionar"
+  },
+  "start": {
+    "title": "Iniciar cronômetro",
+    "field": "Iniciar cronômetro: cliente ou projeto",
+    "placeholder": "Novo cronômetro",
+    "placeholderFirst": "Digite o nome de um cliente",
+    "button": "Iniciar",
+    "list": "Clientes e projetos",
+    "newClient": "Novo cliente <b>{name}</b>",
+    "newProject": "Novo projeto <b>{name}</b> para {client}",
+    "again": "Iniciar de novo",
+    "againFor": "Iniciar cronômetro para {name}",
+    "first": "Pressione Enter para iniciar seu primeiro cronômetro."
+  },
+  "timer": {
+    "list": "Cronômetros ativos",
+    "edit": "Editar este cronômetro",
+    "running": "Em andamento",
+    "paused": "Pausado",
+    "runningFor": "Em andamento, {time}",
+    "pausedAt": "Pausado, {time}",
+    "longRun": "Em andamento há {hours} h.",
+    "stillWorking": "Ainda trabalhando?",
+    "pause": "Pausar",
+    "pauseNamed": "Pausar {name}",
+    "resume": "Retomar",
+    "resumeNamed": "Retomar {name}",
+    "stop": "Parar e salvar",
+    "stopNamed": "Parar {name}",
+    "addNote": "Adicionar observação",
+    "addNoteFor": "Adicionar observação a {name}",
+    "editNoteFor": "Editar observação de {name}: {note}",
+    "noteFor": "Observação de {name}",
+    "notePlaceholder": "Em que você está trabalhando?",
+    "today": "Hoje",
+    "pauseAll": "Pausar todos",
+    "pauseSome": "Pausar {count}",
+    "resumeAll": "Retomar todos",
+    "resumeSome": "Retomar {count}",
+    "backUp": "Fazer backup",
+    "backUpDue": "Está na hora de fazer backup. Baixe um agora.",
+    "stopped": "Parado: {name} · {time}",
+    "pausedMany": {
+      "one": "{count} cronômetro pausado.",
+      "other": "{count} cronômetros pausados."
+    },
+    "resumedMany": {
+      "one": "{count} cronômetro retomado.",
+      "other": "{count} cronômetros retomados."
+    },
+    "unknownClient": "Cliente desconhecido"
+  },
+  "edit": {
+    "set": "Definir",
+    "button": "{label}: {value}. Editar",
+    "failed": "Não foi possível salvar. Tente de novo."
+  },
+  "duration": {
+    "hours": {
+      "one": "{count} hora",
+      "other": "{count} horas"
+    },
+    "minutes": {
+      "one": "{count} minuto",
+      "other": "{count} minutos"
+    },
+    "seconds": {
+      "one": "{count} segundo",
+      "other": "{count} segundos"
+    },
+    "soFar": "{time} até agora"
+  },
+  "backup": {
+    "saved": "Backup salvo. Guarde uma cópia fora deste dispositivo.",
+    "failed": "Não foi possível fazer o backup: o navegador não deixou o Tocktivity ler os dados. Nada foi alterado."
+  },
+  "unsaved": {
+    "client": "O cliente “{name}” não foi salvo.",
+    "project": "O projeto “{name}” não foi salvo.",
+    "timer": "O novo cronômetro não foi salvo.",
+    "pause": "Não foi possível pausar o cronômetro.",
+    "pauseNamed": "Não foi possível pausar {name}.",
+    "resume": "Não foi possível retomar o cronômetro.",
+    "resumeNamed": "Não foi possível retomar {name}.",
+    "stop": "Não foi possível parar o cronômetro.",
+    "undoStop": "Não foi possível desfazer a parada.",
+    "note": "A observação não foi salva.",
+    "backup": "A data do backup não foi salva."
+  },
+  "error": {
+    "stale": "Isto mudou em outro lugar enquanto você editava. Seu texto continua aqui; confira e salve de novo.",
+    "locked": "Este tempo está em uma fatura e não pode mais ser alterado.",
+    "gone": "Esse item não existe mais.",
+    "restored": "Um backup foi restaurado em outra aba. Recarregue para continuar.",
+    "storage": "O navegador não conseguiu salvar. Nada foi alterado.",
+    "refused": "Isso não é possível. Nada foi alterado.",
+    "unreadable": "O Tocktivity não conseguiu ler os dados no armazenamento do navegador. Nada foi alterado. Recarregue a página."
+  }
+}

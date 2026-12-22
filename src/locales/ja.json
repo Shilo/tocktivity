@@ -1,0 +1,137 @@
+{
+  "app": {
+    "offlineReady": "Tocktivityをオフラインでも使えるようになりました。",
+    "running": {
+      "other": "{count}件計測中"
+    },
+    "paused": {
+      "other": "{count}件一時停止中"
+    },
+    "timer": "タイマー",
+    "openFailed": "Tocktivityのデータを開けませんでした",
+    "openFailedText": "ブラウザーが、この端末のデータベースを開けませんでした。データは削除されていません。多くの場合、プライベートブラウズ、ディスクの空き容量不足、または別のタブで新しいバージョンが動いていることが原因です。Tocktivityのほかのタブを閉じて、再読み込みしてください。",
+    "outOfDate": "このタブの内容は最新ではありません。別のタブでデータが復元されたか、アプリが更新されました。",
+    "screenFailed": "この画面を読み込めませんでした。アプリが更新された可能性があります。ほかの場所で入力した内容は失われていません。",
+    "reload": "再読み込み",
+    "tryAgain": "再試行",
+    "dismiss": "閉じる",
+    "undo": "元に戻す"
+  },
+  "nav": {
+    "main": "メイン",
+    "skip": "本文へスキップ",
+    "timers": "タイマー",
+    "timersActive": {
+      "other": "タイマー、進行中{count}件"
+    },
+    "history": "履歴",
+    "invoices": "請求書",
+    "clients": "クライアント",
+    "settings": "設定",
+    "settingsDue": "設定。バックアップの時期です。",
+    "update": "更新",
+    "updateReady": "更新。新しいバージョンの準備ができました。再読み込み中もタイマーは動き続けます。",
+    "showNames": "名前を表示",
+    "hideNames": "名前を隠す",
+    "names": "名前を表示",
+    "closeHistory": "履歴を閉じる",
+    "closeInvoices": "請求書を閉じる",
+    "closeClients": "クライアントを閉じる",
+    "closeSettings": "設定を閉じる",
+    "closeKey": "閉じる（Esc）",
+    "divider": "タイマーの幅",
+    "dividerDrag": "ドラッグして幅を変更"
+  },
+  "start": {
+    "title": "タイマーを開始",
+    "field": "タイマーを開始：クライアントまたはプロジェクト",
+    "placeholder": "新規タイマー",
+    "placeholderFirst": "クライアント名を入力",
+    "button": "開始",
+    "list": "クライアントとプロジェクト",
+    "newClient": "新規クライアント：<b>{name}</b>",
+    "newProject": "新規プロジェクト：<b>{name}</b>（{client}）",
+    "again": "もう一度開始",
+    "againFor": "「{name}」のタイマーを開始",
+    "first": "Enterを押すと、最初のタイマーが始まります。"
+  },
+  "timer": {
+    "list": "進行中のタイマー",
+    "edit": "このタイマーを編集",
+    "running": "計測中",
+    "paused": "一時停止中",
+    "runningFor": "計測中、{time}",
+    "pausedAt": "一時停止中、{time}",
+    "longRun": "{hours}時間計測中です。",
+    "stillWorking": "まだ作業中ですか？",
+    "pause": "一時停止",
+    "pauseNamed": "「{name}」を一時停止",
+    "resume": "再開",
+    "resumeNamed": "「{name}」を再開",
+    "stop": "停止して保存",
+    "stopNamed": "「{name}」を停止",
+    "addNote": "メモを追加",
+    "addNoteFor": "「{name}」にメモを追加",
+    "editNoteFor": "「{name}」のメモを編集：{note}",
+    "noteFor": "「{name}」のメモ",
+    "notePlaceholder": "作業内容を入力",
+    "today": "今日",
+    "pauseAll": "すべて一時停止",
+    "pauseSome": "{count}件を一時停止",
+    "resumeAll": "すべて再開",
+    "resumeSome": "{count}件を再開",
+    "backUp": "バックアップ",
+    "backUpDue": "バックアップの時期です。今すぐダウンロードしてください。",
+    "stopped": "停止しました：{name} · {time}",
+    "pausedMany": {
+      "other": "タイマー{count}件を一時停止しました。"
+    },
+    "resumedMany": {
+      "other": "タイマー{count}件を再開しました。"
+    },
+    "unknownClient": "不明なクライアント"
+  },
+  "edit": {
+    "set": "設定する",
+    "button": "{label}：{value}。編集",
+    "failed": "保存できませんでした。もう一度お試しください。"
+  },
+  "duration": {
+    "hours": {
+      "other": "{count}時間"
+    },
+    "minutes": {
+      "other": "{count}分"
+    },
+    "seconds": {
+      "other": "{count}秒"
+    },
+    "soFar": "これまでに{time}"
+  },
+  "backup": {
+    "saved": "バックアップを保存しました。この端末以外の場所にもコピーを保管してください。",
+    "failed": "ブラウザーがTocktivityのデータを読み取れず、バックアップを作成できませんでした。何も変更されていません。"
+  },
+  "unsaved": {
+    "client": "クライアント「{name}」を保存できませんでした。",
+    "project": "プロジェクト「{name}」を保存できませんでした。",
+    "timer": "新しいタイマーを保存できませんでした。",
+    "pause": "タイマーの一時停止を保存できませんでした。",
+    "pauseNamed": "「{name}」の一時停止を保存できませんでした。",
+    "resume": "タイマーの再開を保存できませんでした。",
+    "resumeNamed": "「{name}」の再開を保存できませんでした。",
+    "stop": "タイマーの停止を保存できませんでした。",
+    "undoStop": "停止の取り消しを保存できませんでした。",
+    "note": "メモを保存できませんでした。",
+    "backup": "バックアップの日時を保存できませんでした。"
+  },
+  "error": {
+    "stale": "編集中に、別の場所で内容が変更されました。入力した内容は残っています。確認して、もう一度保存してください。",
+    "locked": "この時間は請求書に含まれているため、変更できません。",
+    "gone": "このデータはもう存在しません。",
+    "restored": "別のタブでバックアップが復元されました。続けるには再読み込みしてください。",
+    "storage": "ブラウザーに保存できませんでした。何も変更されていません。",
+    "refused": "この操作はできません。何も変更されていません。",
+    "unreadable": "ブラウザーのストレージからTocktivityのデータを読み取れませんでした。何も変更されていません。ページを再読み込みしてください。"
+  }
+}

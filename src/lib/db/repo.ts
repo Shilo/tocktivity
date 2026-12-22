@@ -18,7 +18,6 @@ import {
   copyDiscount,
   copyLine,
   copyTax,
-  englishInvoice,
   formatInvoiceNumber,
   MAX_SEQUENCE,
   sameIdSet,
@@ -102,9 +101,9 @@ export interface RepoOptions {
   language?: string;
   /**
    * The language new invoice lines and issued invoices are written in, asked for at each write. It may throw when
-   * its words are not there: the write then fails and nothing is stored. Default English, in the settings' locale.
+   * its words are not there: the write then fails and nothing is stored.
    */
-  invoiceLanguage?: () => InvoiceLanguage;
+  invoiceLanguage: () => InvoiceLanguage;
   /** Written into backups. */
   appVersion?: string;
   /** Another tab opened a newer schema: this connection is closed; reload the page. */
@@ -225,7 +224,7 @@ export type Repo = Awaited<ReturnType<typeof openRepo>>;
 /** How long after a Stop the repository still accepts its undo (the UI offers it for far less). */
 export const UNDO_WINDOW_MS = 2 * 60_000;
 
-export async function openRepo(opts: RepoOptions = {}) {
+export async function openRepo(opts: RepoOptions) {
   const name = opts.name ?? 'tocktivity';
   const clock = opts.clock ?? Date.now;
   const newId = opts.newId ?? (() => crypto.randomUUID());
@@ -900,10 +899,6 @@ export async function openRepo(opts: RepoOptions = {}) {
 
   // Invoices ---------------------------------------------------------------------------------
 
-  function writtenIn(settings: Settings): InvoiceLanguage {
-    return opts.invoiceLanguage?.() ?? englishInvoice(settings.locale);
-  }
-
   async function projectNames(w: W, clientId: Id): Promise<(id: Id) => string | undefined> {
     const projects = await w.tx.objectStore('projects').index('clientId').getAll(clientId);
     const map = new Map(projects.map((p) => [p.id, p.name]));
@@ -1045,7 +1040,7 @@ export async function openRepo(opts: RepoOptions = {}) {
       const claimed = await claim(w, input.id, client, input.entryIds, input.fallbackRate);
       if (!claimed.ok) return claimed;
       const settings = await w.settings();
-      const lines = buildTimeLines(claimed.value, input.grouping, await projectNames(w, client.id), writtenIn(settings).fallbackDescription);
+      const lines = buildTimeLines(claimed.value, input.grouping, await projectNames(w, client.id), opts.invoiceLanguage().fallbackDescription);
       const issueDate = toLocalDate(w.now);
       const draft: Invoice = {
         id: input.id,
@@ -1091,7 +1086,7 @@ export async function openRepo(opts: RepoOptions = {}) {
       const released = current.filter((e) => removeSet.has(e.id));
       await release(w, released);
       const members = [...current.filter((e) => !removeSet.has(e.id)), ...claimed.value];
-      const fresh = buildTimeLines(members, inv.grouping, await projectNames(w, inv.clientId), writtenIn(await w.settings()).fallbackDescription);
+      const fresh = buildTimeLines(members, inv.grouping, await projectNames(w, inv.clientId), opts.invoiceLanguage().fallbackDescription);
       const lines: Line[] = [...carryEdits(fresh, inv.lines), ...inv.lines.filter((l) => l.kind === 'charge')];
       const rec = finishInvoice({ ...inv, lines }, w, members);
       if (!rec.ok) return rec;
@@ -1138,7 +1133,7 @@ export async function openRepo(opts: RepoOptions = {}) {
       if (regroup || p.lineEdits !== undefined) {
         const members = await claimedBy(w, id);
         const grouping = p.grouping ?? inv.grouping;
-        const fresh = buildTimeLines(members, grouping, await projectNames(w, inv.clientId), writtenIn(await w.settings()).fallbackDescription);
+        const fresh = buildTimeLines(members, grouping, await projectNames(w, inv.clientId), opts.invoiceLanguage().fallbackDescription);
         next.grouping = grouping;
         if (regroup) timeLines = fresh; // regrouping drops every edit (the UI warns first)
         if (p.lineEdits !== undefined) {
@@ -1223,7 +1218,7 @@ export async function openRepo(opts: RepoOptions = {}) {
           status: 'issued',
           number,
           sequence,
-          snapshot: buildSnapshot(settings, clientParty(client), lineIds, writtenIn(settings)),
+          snapshot: buildSnapshot(settings, clientParty(client), lineIds, opts.invoiceLanguage()),
         },
         w,
         members,

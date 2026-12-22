@@ -6,6 +6,7 @@
 */
 import { openDB } from 'idb';
 import { openRepo } from '$lib/db/repo';
+import { englishInvoice } from '$lib/domain/labels';
 import type { Id, Result, TimeEntry } from '$lib/domain/types';
 
 function must<T>(r: Result<T>): T {
@@ -17,7 +18,7 @@ export async function seedPerf(dbName: string): Promise<void> {
   const [, entriesText, timersText] = dbName.split('-');
   const entryCount = Number(entriesText) || 10_000;
   const timerCount = Number(timersText) || 0;
-  const repo = await openRepo({ name: dbName, channel: null, language: 'en-US' });
+  const repo = await openRepo({ name: dbName, channel: null, language: 'en-US', invoiceLanguage: () => englishInvoice('en-US') });
   const pairs: { clientId: Id; projectId: Id; rate: number }[] = [];
   try {
     if ((await repo.listClients()).length) return;

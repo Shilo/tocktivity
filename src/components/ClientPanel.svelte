@@ -2,8 +2,10 @@
   import { t } from 'whisper-i18n/svelte';
   import type { WhisperKey } from 'whisper-i18n';
   import { app, describe, formatLocale, refresh, repo } from '$lib/state/app.svelte';
+  import { sentences } from '$lib/i18n';
   import { announce, toast } from '$lib/ui/toasts.svelte';
-  import { currencyDigits, decimalString, formatMoney, parseMoneyInput } from '$lib/domain/money';
+  import { currencyDigits } from '$lib/domain/money';
+  import { amountText, formatMoney, parseMoneyInput } from '$lib/domain/money-text';
   import type { Client, Id, Minor, Result } from '$lib/domain/types';
 
   export type ClientPatch = Partial<Pick<Client, 'name' | 'color' | 'contactName' | 'email' | 'address' | 'notes' | 'rate'>>;
@@ -16,7 +18,7 @@
 
   /** The message for a rate that does not parse, with an example in the currency's own precision. */
   export function rateHint(digits: number): string {
-    return t('client.rateHint', { example: digits ? '95.50' : '9500' });
+    return t('client.rateHint', { example: amountText(9550, digits, formatLocale()) });
   }
 
   /**
@@ -98,6 +100,7 @@
 
   const currency = $derived(app.settings?.currency ?? 'USD');
   const digits = $derived(currencyDigits(currency));
+  const locale = $derived(formatLocale());
   const projectCount = $derived(base ? app.projects.filter((p) => p.clientId === base!.id).length : 0);
 
   function firstLine(text: string): string {
@@ -129,7 +132,7 @@
     email = c.email;
     address = c.address;
     notes = c.notes;
-    rateText = c.rate === null ? '' : decimalString(c.rate, digits);
+    rateText = c.rate === null ? '' : amountText(c.rate, digits, locale);
   });
 
   // Writes run one after another, so leaving a field and closing the panel never race.
@@ -183,7 +186,7 @@
     if (address.trim() === old.address) address = v.address;
     if (notes.trim() === old.notes) notes = v.notes;
     const typed = rateText.trim() ? parseMoneyInput(rateText, digits) : null;
-    if (!rateError && typed === old.rate) rateText = v.rate === null ? '' : decimalString(v.rate, digits);
+    if (!rateError && typed === old.rate) rateText = v.rate === null ? '' : amountText(v.rate, digits, locale);
   }
 
   /** Keeps what is valid and closes. A write the browser refused is said in a toast, since the panel is going. */
@@ -191,7 +194,7 @@
     const ok = await commit();
     if (base) {
       // Nothing typed is dropped without a word: say what could not be kept, since the panel is going.
-      if (!ok && problem) toast(`${t('common.unsaved', { name: base.name })} ${problem}`);
+      if (!ok && problem) toast(sentences(t('common.unsaved', { name: base.name }), problem));
       else if (nameError) toast(t('client.nameKept', { name: base.name }));
       else if (rateError) toast(t('client.rateKept', { text: rateText.trim(), name: base.name }));
     }
@@ -321,7 +324,7 @@
             type="text"
             inputmode="decimal"
             autocomplete="off"
-            placeholder={t('common.none')}
+            placeholder={t('client.noOwnRate')}
             bind:value={rateText}
             onblur={() => void commit()}
             aria-invalid={rateError ? 'true' : undefined}

@@ -1,0 +1,145 @@
+{
+  "app": {
+    "offlineReady": "Tocktivity ya funciona sin conexión.",
+    "running": {
+      "one": "{count} en marcha",
+      "other": "{count} en marcha"
+    },
+    "paused": {
+      "one": "{count} en pausa",
+      "other": "{count} en pausa"
+    },
+    "timer": "Temporizador",
+    "openFailed": "Tocktivity no pudo abrir sus datos",
+    "openFailedText": "El navegador no permitió abrir la base de datos en este dispositivo. Tus datos no se han eliminado. Suele deberse a la navegación privada, a un disco lleno o a otra pestaña con una versión más reciente. Cierra las demás pestañas de Tocktivity y recarga.",
+    "outOfDate": "Esta pestaña está desactualizada: se restauraron tus datos o se actualizó la aplicación en otra pestaña.",
+    "screenFailed": "No se pudo cargar esta pantalla, probablemente porque la aplicación se actualizó. Lo que escribiste en otras pantallas está a salvo.",
+    "reload": "Recargar",
+    "tryAgain": "Reintentar",
+    "dismiss": "Cerrar",
+    "undo": "Deshacer"
+  },
+  "nav": {
+    "main": "Principal",
+    "skip": "Ir al contenido",
+    "timers": "Tiempos",
+    "timersActive": {
+      "one": "Tiempos, {count} temporizador activo",
+      "other": "Tiempos, {count} temporizadores activos"
+    },
+    "history": "Historial",
+    "invoices": "Facturas",
+    "clients": "Clientes",
+    "settings": "Ajustes",
+    "settingsDue": "Ajustes. Copia de seguridad pendiente.",
+    "update": "Actualizar",
+    "updateReady": "Actualizar. Hay una versión nueva; tus temporizadores siguen en marcha mientras se recarga.",
+    "showNames": "Mostrar nombres",
+    "hideNames": "Ocultar nombres",
+    "names": "Mostrar nombres",
+    "closeHistory": "Cerrar Historial",
+    "closeInvoices": "Cerrar Facturas",
+    "closeClients": "Cerrar Clientes",
+    "closeSettings": "Cerrar Ajustes",
+    "closeKey": "Cerrar (Esc)",
+    "divider": "Ancho de los temporizadores",
+    "dividerDrag": "Arrastra para cambiar el ancho"
+  },
+  "start": {
+    "title": "Iniciar un temporizador",
+    "field": "Iniciar un temporizador: cliente o proyecto",
+    "placeholder": "Nuevo temporizador",
+    "placeholderFirst": "Escribe el nombre de un cliente",
+    "button": "Iniciar",
+    "list": "Clientes y proyectos",
+    "newClient": "Nuevo cliente <b>{name}</b>",
+    "newProject": "Nuevo proyecto <b>{name}</b> para {client}",
+    "again": "Iniciar de nuevo",
+    "againFor": "Iniciar un temporizador para {name}",
+    "first": "Presiona Enter para iniciar tu primer temporizador."
+  },
+  "timer": {
+    "list": "Temporizadores activos",
+    "edit": "Editar este temporizador",
+    "running": "En marcha",
+    "paused": "En pausa",
+    "runningFor": "En marcha, {time}",
+    "pausedAt": "En pausa, {time}",
+    "longRun": "Lleva {hours} h en marcha.",
+    "stillWorking": "¿Sigues trabajando?",
+    "pause": "Pausar",
+    "pauseNamed": "Pausar {name}",
+    "resume": "Reanudar",
+    "resumeNamed": "Reanudar {name}",
+    "stop": "Detener y guardar",
+    "stopNamed": "Detener {name}",
+    "addNote": "Añadir una nota",
+    "addNoteFor": "Añadir una nota a {name}",
+    "editNoteFor": "Editar la nota de {name}: {note}",
+    "noteFor": "Nota de {name}",
+    "notePlaceholder": "¿En qué estás trabajando?",
+    "today": "Hoy",
+    "pauseAll": "Pausar todos",
+    "pauseSome": "Pausar {count}",
+    "resumeAll": "Reanudar todos",
+    "resumeSome": "Reanudar {count}",
+    "backUp": "Hacer copia",
+    "backUpDue": "Copia de seguridad pendiente. Descárgala ahora.",
+    "stopped": "Se detuvo {name} · {time}",
+    "pausedMany": {
+      "one": "{count} temporizador pausado.",
+      "other": "{count} temporizadores pausados."
+    },
+    "resumedMany": {
+      "one": "{count} temporizador reanudado.",
+      "other": "{count} temporizadores reanudados."
+    },
+    "unknownClient": "Cliente desconocido"
+  },
+  "edit": {
+    "set": "Fijar",
+    "button": "{label}: {value}. Editar",
+    "failed": "No se pudo guardar. Inténtalo de nuevo."
+  },
+  "duration": {
+    "hours": {
+      "one": "{count} hora",
+      "other": "{count} horas"
+    },
+    "minutes": {
+      "one": "{count} minuto",
+      "other": "{count} minutos"
+    },
+    "seconds": {
+      "one": "{count} segundo",
+      "other": "{count} segundos"
+    },
+    "soFar": "{time} hasta ahora"
+  },
+  "backup": {
+    "saved": "Copia de seguridad guardada. Guárdala también fuera de este dispositivo.",
+    "failed": "No se pudo hacer la copia de seguridad: el navegador no dejó que Tocktivity leyera sus datos. No se cambió nada."
+  },
+  "unsaved": {
+    "client": "No se pudo guardar el cliente “{name}”.",
+    "project": "No se pudo guardar el proyecto “{name}”.",
+    "timer": "No se pudo guardar el nuevo temporizador.",
+    "pause": "No se pudo pausar el temporizador.",
+    "pauseNamed": "No se pudo pausar {name}.",
+    "resume": "No se pudo reanudar el temporizador.",
+    "resumeNamed": "No se pudo reanudar {name}.",
+    "stop": "No se pudo detener el temporizador.",
+    "undoStop": "No se pudo volver a activar el temporizador detenido.",
+    "note": "No se pudo guardar la nota.",
+    "backup": "No se pudo registrar la copia de seguridad."
+  },
+  "error": {
+    "stale": "Esto cambió en otro lugar mientras lo editabas. Tu texto sigue aquí; revísalo y guarda de nuevo.",
+    "locked": "Este tiempo está en una factura, así que ya no se puede cambiar.",
+    "gone": "Ese elemento ya no existe.",
+    "restored": "Se restauró una copia de seguridad en otra pestaña. Recarga para continuar.",
+    "storage": "El navegador no pudo guardarlo. No se cambió nada.",
+    "refused": "Esto no es posible. No se cambió nada.",
+    "unreadable": "Tocktivity no pudo leer sus datos del almacenamiento del navegador. No se cambió nada. Recarga la página."
+  }
+}

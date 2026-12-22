@@ -8,9 +8,11 @@
   import Icon from './Icon.svelte';
   import { t } from 'whisper-i18n/svelte';
   import { perHour, rateHint } from './ClientPanel.svelte';
-  import { app, clientOf, describe, refresh, repo } from '$lib/state/app.svelte';
+  import { sentences } from '$lib/i18n';
+  import { app, clientOf, describe, formatLocale, refresh, repo } from '$lib/state/app.svelte';
   import { announce, toast } from '$lib/ui/toasts.svelte';
-  import { currencyDigits, decimalString, parseMoneyInput } from '$lib/domain/money';
+  import { currencyDigits } from '$lib/domain/money';
+  import { amountText, parseMoneyInput } from '$lib/domain/money-text';
   import type { Id, Minor, Project, Result } from '$lib/domain/types';
 
   interface Props {
@@ -32,6 +34,7 @@
 
   const currency = $derived(app.settings?.currency ?? 'USD');
   const digits = $derived(currencyDigits(currency));
+  const locale = $derived(formatLocale());
   const client = $derived(base ? clientOf(base.clientId) : undefined);
   const clientRate = $derived(client?.rate ?? null);
 
@@ -52,7 +55,7 @@
     }
     base = p;
     name = p.name;
-    rateText = p.rate === null ? '' : decimalString(p.rate, digits);
+    rateText = p.rate === null ? '' : amountText(p.rate, digits, locale);
   });
 
   /** Writes only name and rate; a stale revision is retried once on the newer record. */
@@ -97,7 +100,7 @@
     base = v;
     if (name.trim() === p.name) name = v.name;
     const typed = rateText.trim() ? parseMoneyInput(rateText, digits) : null;
-    if (!rateError && typed === p.rate) rateText = v.rate === null ? '' : decimalString(v.rate, digits);
+    if (!rateError && typed === p.rate) rateText = v.rate === null ? '' : amountText(v.rate, digits, locale);
     if (fields.rate !== undefined) rateChanged(v, p.rate);
     return !nameError && !rateError;
   }
@@ -124,7 +127,7 @@
   async function close(): Promise<void> {
     const ok = await commit();
     if (base) {
-      if (!ok && problem) toast(`${t('common.unsaved', { name: base.name })} ${problem}`);
+      if (!ok && problem) toast(sentences(t('common.unsaved', { name: base.name }), problem));
       else if (nameError) toast(t('project.nameKept', { name: base.name }));
       else if (rateError) toast(t('client.rateKept', { text: rateText.trim(), name: base.name }));
     }
@@ -242,7 +245,7 @@
             type="text"
             inputmode="decimal"
             autocomplete="off"
-            placeholder={clientRate !== null ? decimalString(clientRate, digits) : t('common.none')}
+            placeholder={clientRate !== null ? amountText(clientRate, digits, locale) : t('client.noOwnRate')}
             bind:value={rateText}
             onblur={() => void commit()}
             aria-invalid={rateError ? 'true' : undefined}

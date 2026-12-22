@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Content, Node, TDocumentDefinitions } from 'pdfmake/interfaces';
-import { englishInvoice } from '$lib/domain/invoice';
+import { englishInvoice } from '$lib/domain/labels';
 import type { InvoiceDocument } from '$lib/domain/types';
 import {
   fallbackFonts,

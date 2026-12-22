@@ -1,49 +1,27 @@
 /*
   The words of the interface. Every text comes from `src/locales` through `t` (whisper-i18n). A language is
-  two files: the one beside this list holds what the timers need and loads before the first paint; the one in
-  `locales/areas` holds every other screen and the reasons a change was refused, and arrives with the first of them.
+  two files: the one in `locales` holds what the timers need and loads before the first paint; the one in
+  `locales/areas` holds every other screen and the reasons a change was refused, and arrives with the first of them
+  (`area-words.ts`).
 */
-import { addDictionary, detectLocale, getLocale, resetLocale, setLocale, t } from 'whisper-i18n/svelte';
+import { getLocale, t } from 'whisper-i18n/svelte';
 import { intl, type WhisperKey, type WhisperVars } from 'whisper-i18n';
 
 export const SOURCE_LANGUAGE = 'en';
 export const LANGUAGE_KEY = 'tocktivity:language';
 
-const areaWords = import.meta.glob<Record<string, unknown>>('../locales/areas/*.json', { import: 'default' });
-const have = new Set<string>();
+type AreaWords = typeof import('./area-words');
+let areas: AreaWords | undefined;
 
-async function addAreaWords(id: string): Promise<void> {
-  if (have.has(id)) return;
-  const file = areaWords[`../locales/areas/${id}.json`];
-  if (!file) throw new Error(`There is no src/locales/areas/${id}.json`);
-  addDictionary(id, await file());
-  have.add(id);
+/** Fetches the words of every screen but the timers, in the language shown. Rejects when they cannot be fetched. */
+export async function loadAreaWords(): Promise<void> {
+  areas = await import('./area-words');
+  await areas.addAreaWords(getLocale());
 }
 
-/** The words of every screen but the timers, in the language shown. Rejects when the file cannot be fetched. */
-export function loadAreaWords(): Promise<void> {
-  return addAreaWords(getLocale());
-}
-
-/** Whether `loadAreaWords` has done its work for the language shown. */
-export function areaWordsReady(): boolean {
-  return have.has(getLocale());
-}
-
-/**
- * Shows the app in a language, or in the browser's own when `id` is null. Everything the language needs is
- * fetched first, so a screen never shows half of it. False when it could not be fetched: nothing changes then.
- */
-export async function chooseLanguage(id: string | null): Promise<boolean> {
-  try {
-    await addAreaWords(id ?? (detectLocale() || SOURCE_LANGUAGE));
-  } catch (e) {
-    console.error(e);
-    return false;
-  }
-  if (id === null) await resetLocale();
-  else return (await setLocale(id)) !== false;
-  return true;
+/** What is said with those words, or undefined while they are missing for the language shown. */
+export function areaWords(): AreaWords | undefined {
+  return areas?.hasAreaWords(getLocale()) ? areas : undefined;
 }
 
 const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -52,6 +30,11 @@ const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;'
 export function rich(key: WhisperKey, vars: Record<string, string>): string {
   const safe = Object.entries(vars).map(([k, v]) => [k, v.replace(/[&<>"']/g, (c) => ESCAPES[c]!)]);
   return t(key, Object.fromEntries(safe) as WhisperVars);
+}
+
+/** Sentences one after another. Chinese and Japanese put no space between them. */
+export function sentences(...texts: string[]): string {
+  return texts.filter(Boolean).join(/^(ja|zh)/.test(getLocale()) ? '' : ' ');
 }
 
 /** Orders names the way the language shown does. */

@@ -1,19 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import {
-  amountFor,
-  computeTotals,
-  currencyDigits,
-  decimalString,
-  discountAmount,
-  formatHours,
-  formatMoney,
-  formatPercent,
-  hundredthsFromSeconds,
-  mulDivHalfUp,
-  parseMoneyInput,
-  rescaleMinor,
-  taxAmount,
-} from './money';
+import { amountFor, computeTotals, currencyDigits, discountAmount, hundredthsFromSeconds, mulDivHalfUp, rescaleMinor, taxAmount } from './money';
+import { decimalString, formatHours, formatMoney, formatPercent, parseMoneyInput } from './money-text';
 import type { Discount, Tax } from './types';
 
 function mulberry32(seed: number) {

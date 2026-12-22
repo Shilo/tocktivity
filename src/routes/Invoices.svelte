@@ -16,7 +16,8 @@
   import { entrySeconds } from '$lib/domain/time';
   import { addDays, toLocalDate } from '$lib/domain/dates';
   import { buildTimeLines, displayStatus } from '$lib/domain/invoice';
-  import { currencyDigits, formatMoney } from '$lib/domain/money';
+  import { currencyDigits } from '$lib/domain/money';
+  import { formatMoney } from '$lib/domain/money-text';
   import { resolveRate } from '$lib/domain/rates';
   import type { WhisperKey } from 'whisper-i18n';
   import type { Id, Invoice, TimeEntry } from '$lib/domain/types';

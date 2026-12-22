@@ -1,0 +1,137 @@
+{
+  "app": {
+    "offlineReady": "Tocktivity kini dapat dipakai tanpa koneksi internet.",
+    "running": {
+      "other": "{count} berjalan"
+    },
+    "paused": {
+      "other": "{count} dijeda"
+    },
+    "timer": "Timer",
+    "openFailed": "Tocktivity tidak dapat membuka datanya",
+    "openFailedText": "Browser menolak membuka database di perangkat ini. Data Anda tidak terhapus. Penyebabnya biasanya mode pribadi, disk penuh, atau tab lain yang menjalankan versi lebih baru. Tutup tab Tocktivity lainnya, lalu muat ulang.",
+    "outOfDate": "Tab ini sudah usang: data Anda dipulihkan atau aplikasi diperbarui di tab lain.",
+    "screenFailed": "Layar ini gagal dimuat, mungkin karena aplikasi baru diperbarui. Semua yang Anda ketik di tempat lain tetap aman.",
+    "reload": "Muat ulang",
+    "tryAgain": "Coba lagi",
+    "dismiss": "Tutup",
+    "undo": "Urungkan"
+  },
+  "nav": {
+    "main": "Menu utama",
+    "skip": "Langsung ke konten",
+    "timers": "Timer",
+    "timersActive": {
+      "other": "Timer, {count} aktif"
+    },
+    "history": "Riwayat",
+    "invoices": "Invoice",
+    "clients": "Klien",
+    "settings": "Setelan",
+    "settingsDue": "Setelan. Saatnya mencadangkan data.",
+    "update": "Perbarui",
+    "updateReady": "Perbarui. Versi baru sudah siap; timer Anda tetap berjalan selama aplikasi dimuat ulang.",
+    "showNames": "Tampilkan nama",
+    "hideNames": "Sembunyikan nama",
+    "names": "Tampilkan nama",
+    "closeHistory": "Tutup Riwayat",
+    "closeInvoices": "Tutup Invoice",
+    "closeClients": "Tutup Klien",
+    "closeSettings": "Tutup Setelan",
+    "closeKey": "Tutup (Esc)",
+    "divider": "Lebar area timer",
+    "dividerDrag": "Seret untuk atur lebar"
+  },
+  "start": {
+    "title": "Mulai timer",
+    "field": "Mulai timer: klien atau proyek",
+    "placeholder": "Timer baru",
+    "placeholderFirst": "Ketik nama klien",
+    "button": "Mulai",
+    "list": "Klien dan proyek",
+    "newClient": "Klien baru <b>{name}</b>",
+    "newProject": "Proyek baru <b>{name}</b> untuk {client}",
+    "again": "Mulai lagi",
+    "againFor": "Mulai timer untuk {name}",
+    "first": "Tekan Enter untuk memulai timer pertama Anda."
+  },
+  "timer": {
+    "list": "Timer aktif",
+    "edit": "Edit timer ini",
+    "running": "Berjalan",
+    "paused": "Dijeda",
+    "runningFor": "Berjalan, {time}",
+    "pausedAt": "Dijeda, {time}",
+    "longRun": "Sudah berjalan {hours} jam.",
+    "stillWorking": "Masih bekerja?",
+    "pause": "Jeda",
+    "pauseNamed": "Jeda {name}",
+    "resume": "Lanjutkan",
+    "resumeNamed": "Lanjutkan {name}",
+    "stop": "Hentikan dan simpan",
+    "stopNamed": "Hentikan {name}",
+    "addNote": "Tambah catatan",
+    "addNoteFor": "Tambah catatan untuk {name}",
+    "editNoteFor": "Edit catatan untuk {name}: {note}",
+    "noteFor": "Catatan untuk {name}",
+    "notePlaceholder": "Sedang mengerjakan apa?",
+    "today": "Hari ini",
+    "pauseAll": "Jeda semua",
+    "pauseSome": "Jeda {count}",
+    "resumeAll": "Lanjutkan semua",
+    "resumeSome": "Lanjutkan {count}",
+    "backUp": "Cadangkan",
+    "backUpDue": "Saatnya mencadangkan data. Unduh cadangan sekarang.",
+    "stopped": "{name} dihentikan · {time}",
+    "pausedMany": {
+      "other": "{count} timer dijeda."
+    },
+    "resumedMany": {
+      "other": "{count} timer dilanjutkan."
+    },
+    "unknownClient": "Klien tidak dikenal"
+  },
+  "edit": {
+    "set": "Isi",
+    "button": "{label}: {value}. Edit",
+    "failed": "Perubahan itu gagal disimpan. Coba lagi."
+  },
+  "duration": {
+    "hours": {
+      "other": "{count} jam"
+    },
+    "minutes": {
+      "other": "{count} menit"
+    },
+    "seconds": {
+      "other": "{count} detik"
+    },
+    "soFar": "{time} sejauh ini"
+  },
+  "backup": {
+    "saved": "Cadangan tersimpan. Simpan juga salinannya di luar perangkat ini.",
+    "failed": "Cadangan gagal dibuat: browser tidak mengizinkan Tocktivity membaca datanya. Tidak ada yang berubah."
+  },
+  "unsaved": {
+    "client": "Klien “{name}” gagal disimpan.",
+    "project": "Proyek “{name}” gagal disimpan.",
+    "timer": "Timer baru gagal disimpan.",
+    "pause": "Timer gagal dijeda.",
+    "pauseNamed": "{name} gagal dijeda.",
+    "resume": "Timer gagal dilanjutkan.",
+    "resumeNamed": "{name} gagal dilanjutkan.",
+    "stop": "Timer gagal dihentikan.",
+    "undoStop": "Penghentian timer gagal diurungkan.",
+    "note": "Catatan gagal disimpan.",
+    "backup": "Waktu pencadangan gagal dicatat."
+  },
+  "error": {
+    "stale": "Data ini berubah di tempat lain saat Anda mengeditnya. Teks Anda masih ada di sini; periksa, lalu simpan lagi.",
+    "locked": "Waktu ini sudah ada di invoice, jadi tidak dapat diubah lagi.",
+    "gone": "Data itu sudah tidak ada.",
+    "restored": "Cadangan dipulihkan di tab lain. Muat ulang untuk melanjutkan.",
+    "storage": "Browser tidak dapat menyimpan ini. Tidak ada yang berubah.",
+    "refused": "Ini tidak dapat dilakukan. Tidak ada yang berubah.",
+    "unreadable": "Tocktivity tidak dapat membaca datanya dari penyimpanan browser. Tidak ada yang berubah. Muat ulang halaman."
+  }
+}

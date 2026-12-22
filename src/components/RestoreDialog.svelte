@@ -8,6 +8,7 @@
   import { formatNumber, getLocale, t } from 'whisper-i18n/svelte';
   import { intl } from 'whisper-i18n';
   import { app, describe, formatLocale, repo } from '$lib/state/app.svelte';
+  import { sentences } from '$lib/i18n';
   import { issueText } from '$lib/ui/issues';
   import { download } from '$lib/ui/download';
   import { BACKUP_FORMAT, BACKUP_VERSION, backupFileName, backupToJson } from '$lib/db/backup';
@@ -74,7 +75,7 @@
       const file: BackupFile = { format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: cur.exportedAt, app: cur.preview.app, data: cur.data };
       const p = await repo().previewRestore(backupToJson(file));
       if (!p.ok) {
-        problem = `${t('restore.cannot')} ${p.issues[0] ? issueText(p.issues[0]) : ''}`;
+        problem = sentences(t('restore.cannot'), p.issues[0] ? issueText(p.issues[0]) : '');
         return;
       }
       rechecked = { preview: p.preview, data: p.data, exportedAt: p.exportedAt, fileName: cur.fileName };
@@ -104,7 +105,7 @@
           return;
         }
         if (res.error.code === 'generation') app.mustReload = true;
-        problem = `${t('restore.nothing')} ${describe(res.error)}`;
+        problem = sentences(t('restore.nothing'), describe(res.error));
         return;
       }
       done = true;

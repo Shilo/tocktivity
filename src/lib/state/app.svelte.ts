@@ -7,14 +7,12 @@ import { getLocale, t } from 'whisper-i18n/svelte';
 import { openRepo, type Repo } from '$lib/db/repo';
 import { entrySeconds, liveSeconds, timerState } from '$lib/domain/time';
 import { toLocalDate } from '$lib/domain/dates';
-import { ENGLISH_LABELS } from '$lib/domain/invoice';
-import type { BackupStatus, Client, Err, Id, InvoiceLabels, InvoiceLanguage, Pairing, Project, Result, Settings, TimeEntry } from '$lib/domain/types';
+import type { BackupStatus, Client, Err, Id, InvoiceLanguage, Pairing, Project, Result, Settings, TimeEntry } from '$lib/domain/types';
 import { clock, setTicking } from './clock.svelte';
 import { APP_VERSION } from '$lib/version';
 import { announce, toast } from '$lib/ui/toasts.svelte';
 import { hm } from '$lib/ui/format';
-import { ineligibleText, issuesText } from '$lib/ui/issues';
-import { areaWordsReady } from '$lib/i18n';
+import { areaWords, sentences } from '$lib/i18n';
 import type { Suggestion } from '$lib/ui/suggest';
 
 export const PALETTE_SIZE = 8;
@@ -80,13 +78,9 @@ export function formatLocale(): string {
 
 /** The language an invoice written now is in. Throws while its words are missing, so none is stored without them. */
 export function invoiceLanguage(): InvoiceLanguage {
-  if (!areaWordsReady()) throw new Error('The words of the invoice are not loaded');
-  return {
-    locale: formatLocale(),
-    // `page` keeps its places: the page numbers go in when the PDF is laid out.
-    labels: Object.fromEntries((Object.keys(ENGLISH_LABELS) as (keyof InvoiceLabels)[]).map((k) => [k, t(`paper.${k}`)])) as Record<keyof InvoiceLabels, string>,
-    fallbackDescription: t('paper.service'),
-  };
+  const words = areaWords();
+  if (!words) throw new Error('The words of the invoice are not loaded');
+  return { locale: formatLocale(), ...words.invoiceWords() };
 }
 
 // ---------------------------------------------------------------- loading
@@ -171,6 +165,7 @@ export async function boot(dbName?: string): Promise<void> {
 
 // ---------------------------------------------------------------- errors
 
+/** Why a write was refused. Until the words of the other screens are there, only that it was. */
 export function describe(error: Err): string {
   switch (error.code) {
     case 'stale':
@@ -178,9 +173,9 @@ export function describe(error: Err): string {
     case 'locked':
       return t('error.locked');
     case 'ineligible':
-      return ineligibleText(error.reasons);
+      return areaWords()?.ineligibleText(error.reasons) ?? t('error.refused');
     case 'invalid':
-      return issuesText(error.issues);
+      return areaWords()?.issuesText(error.issues) ?? t('error.refused');
     case 'not-found':
       return t('error.gone');
     case 'generation':
@@ -194,7 +189,7 @@ export function describe(error: Err): string {
 export function failed<T>(res: Result<T>, what: string, retry?: () => void): res is { ok: false; error: Err } {
   if (res.ok) return false;
   if (res.error.code === 'generation') app.mustReload = true;
-  app.error = { text: `${what} ${describe(res.error)}`, retry };
+  app.error = { text: sentences(what, describe(res.error)), retry };
   return true;
 }
 
