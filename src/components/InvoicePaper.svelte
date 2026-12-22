@@ -286,7 +286,9 @@
     display: grid;
     grid-template-columns: 1fr auto;
     align-items: baseline;
-    width: 48%;
+    width: max-content;
+    min-width: 48%;
+    max-width: 100%;
     gap: 0.55em 0;
     margin: 1.4em 0 0 auto;
     font-variant-numeric: tabular-nums;

@@ -703,6 +703,7 @@
 <style>
   .settings {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s6);
     align-content: start;
     max-width: 34rem;
@@ -710,6 +711,7 @@
   }
   section {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s3);
     align-content: start;
     min-width: 0;

@@ -22,10 +22,10 @@
   "nav": {
     "main": "Principal",
     "skip": "Pular para o conteúdo",
-    "timers": "Cronômetros",
+    "timers": "Tempos",
     "timersActive": {
-      "one": "Cronômetros, {count} ativo",
-      "other": "Cronômetros, {count} ativos"
+      "one": "Tempos, {count} cronômetro ativo",
+      "other": "Tempos, {count} cronômetros ativos"
     },
     "history": "Histórico",
     "invoices": "Faturas",

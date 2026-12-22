@@ -316,6 +316,11 @@
   }
 
   @container desk (max-width: 39.99rem) {
+    /* Four words in a row: some languages need the room between them. */
+    .list-head .seg button {
+      padding-inline: 0.5rem;
+      white-space: nowrap;
+    }
     .ready {
       grid-template-columns: minmax(0, 1fr) auto;
       grid-template-areas:
