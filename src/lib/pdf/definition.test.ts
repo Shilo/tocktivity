@@ -211,6 +211,13 @@ describe('invoiceDefinition', () => {
     expect(text).not.toContain('\u202F');
   });
 
+  it('keeps a long date on one line, and an East Asian label level with it', () => {
+    const doc = makeDoc({ locale: 'ja', issueDate: '22 de dez. de 2026', labels: { ...makeDoc().labels, issueDate: '請求日' } });
+    const json = JSON.stringify(invoiceDefinition(doc).content);
+    expect(json).toMatch(/"text":"22 de dez\. de 2026",[^}]*"noWrap":true/);
+    expect(json).toMatch(/"text":"請求日","font":"NotoSansJP"\}\],"fontSize":8\.5,"color":"[^"]+","margin":\[0,0\.19/);
+  });
+
   it('honours the paper size and language', () => {
     expect(invoiceDefinition(makeDoc({ paper: 'Letter', locale: 'en-US' }))).toMatchObject({ pageSize: 'LETTER', language: 'en-US' });
     expect(invoiceDefinition(makeDoc()).pageSize).toBe('A4');

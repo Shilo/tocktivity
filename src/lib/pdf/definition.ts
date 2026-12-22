@@ -103,6 +103,13 @@ export function runs(text: string, locale: string): string | Content[] {
   return parts as Content[];
 }
 
+const TALL = new RegExp(`[${HANGUL}${EAST_ASIAN}]`, 'u');
+/**
+ * The Japanese, Chinese and Korean faces rise 0.142 em higher above the baseline than Red Hat Text. As a top
+ * margin, this puts a label in one of them back on the baseline of the figures in its row.
+ */
+const lift = (text: string, size: number): number => (TALL.test(text) ? -0.142 * size : 0);
+
 const joined = (lines: string[], locale: string) => runs(lines.join('\n'), locale);
 
 /**
@@ -155,8 +162,8 @@ function header(doc: InvoiceDocument): Content {
     table: {
       widths: ['auto', 'auto'],
       body: metaRows(doc).map(([label, value]) => [
-        { text: runs(label, locale), fontSize: S.small, color: C.muted, margin: [0, 1.4, 0, 0] },
-        { text: runs(value, locale), fontSize: S.body, alignment: 'right', fontFeatures: NUM },
+        { text: runs(label, locale), fontSize: S.small, color: C.muted, margin: [0, 1.4 + lift(label, S.small), 0, 0] },
+        { text: runs(value, locale), fontSize: S.body, alignment: 'right', fontFeatures: NUM, noWrap: true, margin: [0, lift(value, S.body), 0, 0] },
       ]),
     },
     layout: { ...noRules, paddingLeft: (i) => (i === 0 ? 0 : 18), paddingBottom: () => 3.5 },
@@ -263,7 +270,7 @@ function lineTable(doc: InvoiceDocument, from: number, to: number, opts: { margi
     ...doc.lines.slice(from, to).map((l, k) => {
       const cells = lineCells(l);
       return [
-        { id: rowId(from + k), stack: [{ text: runs(cells.description, locale), fontSize: S.body, lineHeight: 1.1 }] },
+        { id: rowId(from + k), stack: [{ text: runs(cells.description, locale), fontSize: S.body, lineHeight: 1.1, margin: [0, lift(cells.description, S.body), 0, 0] as [number, number, number, number] }] },
         num(cells.hours),
         num(cells.rate),
         num(cells.amount),
@@ -304,11 +311,11 @@ function totals(doc: InvoiceDocument): Content {
   const body: Content[][] = rows.map((r) =>
     r.total
       ? [
-          { text: runs(r.label, locale), fontSize: S.body + 0.5, bold: true, margin: [0, 3.6, 0, 0] },
+          { text: runs(r.label, locale), fontSize: S.body + 0.5, bold: true, margin: [0, 3.6 + lift(r.label, S.body + 0.5), 0, 0] },
           { text: runs(r.value, locale), fontSize: S.total, bold: true, alignment: 'right', fontFeatures: NUM, noWrap: true },
         ]
       : [
-          { text: runs(r.label, locale), fontSize: S.body, color: C.muted },
+          { text: runs(r.label, locale), fontSize: S.body, color: C.muted, margin: [0, lift(r.label, S.body), 0, 0] },
           { text: runs(r.value, locale), fontSize: S.body, alignment: 'right', fontFeatures: NUM, noWrap: true },
         ],
   );
