@@ -13,13 +13,16 @@
   import Icon from '../Icon.svelte';
   import InlineEdit from '../InlineEdit.svelte';
   import Menu from '../Menu.svelte';
-  import { app, clientOf, describe, newId, refresh, repo, run } from '$lib/state/app.svelte';
+  import { t } from 'whisper-i18n/svelte';
+  import { rich } from '$lib/i18n';
+  import { app, clientOf, describe, formatLocale, invoiceLanguage, newId, refresh, repo, run } from '$lib/state/app.svelte';
   import { clock } from '$lib/state/clock.svelte';
   import { go } from '$lib/ui/router.svelte';
   import { toast } from '$lib/ui/toasts.svelte';
   import { addDays, daysBetween, toLocalDate } from '$lib/domain/dates';
-  import { clientParty, displayStatus, toInvoiceDocument } from '$lib/domain/invoice';
-  import { currencyDigits, decimalString, formatHours, formatMoney, parseMoneyInput } from '$lib/domain/money';
+  import { toInvoiceDocument } from '$lib/domain/document';
+  import { clientParty, displayStatus } from '$lib/domain/invoice';
+  import { currencyDigits, decimalString, formatHours, formatMoney, formatPercent, parseMoneyInput } from '$lib/domain/money';
   import type { ChargeInput, DraftPatch, Grouping, Invoice, Paper, Result, Tax, TimeLine, VoidMode } from '$lib/domain/types';
 
   let { id }: { id: string } = $props();
@@ -36,8 +39,9 @@
   let paidOn = $state(toLocalDate(Date.now()));
   let pdfBusy = $state(false);
 
+  type Part = 'charge' | 'discount' | 'tax' | 'note' | 'pay';
   /** The one "+" that is open for typing, if any. Nothing is stored until it holds a value. */
-  let adding = $state<null | 'charge' | 'discount' | 'tax' | 'note' | 'pay'>(null);
+  let adding = $state<null | Part>(null);
   let adderProblem = $state('');
   let chargeText = $state('');
   let chargeAmount = $state('');
@@ -70,23 +74,23 @@
           missing = !inv;
         },
         () => {
-          if (token === loadSeq) problem = 'This invoice could not be read from the browser\'s storage. Reload the page.';
+          if (token === loadSeq) problem = t('invoice.unreadable');
         },
       );
   });
 
   const client = $derived(invoice ? clientOf(invoice.clientId) : undefined);
-  const clientName = $derived(invoice?.snapshot?.client.name ?? client?.name ?? 'Unknown client');
+  const clientName = $derived(invoice?.snapshot?.client.name ?? client?.name ?? t('timer.unknownClient'));
   const isDraft = $derived(invoice?.status === 'draft');
   const shown = $derived(invoice ? displayStatus(invoice, today) : 'draft');
   const doc = $derived.by(() => {
     if (!invoice) return null;
     if (invoice.status !== 'draft') return toInvoiceDocument(invoice);
-    return client ? toInvoiceDocument(invoice, { settings, client: clientParty(client) }) : null;
+    return client ? toInvoiceDocument(invoice, { settings, client: clientParty(client), language: invoiceLanguage() }) : null;
   });
   const currency = $derived(invoice?.snapshot?.currency ?? settings.currency);
   const digits = $derived(invoice?.snapshot?.currencyDigits ?? currencyDigits(settings.currency));
-  const locale = $derived(invoice?.snapshot?.locale ?? settings.locale);
+  const locale = $derived(formatLocale());
   const money = (m: number): string => formatMoney(m, currency, digits, locale);
   /** In the tool row the year is printed only when it is not this one; a confirmation always prints it. */
   function showDate(d: string, full = false): string {
@@ -100,14 +104,20 @@
   const overdueDays = $derived(invoice ? daysBetween(invoice.dueDate, today) : 0);
   const statusWord = $derived.by(() => {
     if (!invoice || shown === 'draft') return '';
-    if (shown === 'issued') return `Due ${showDate(invoice.dueDate)}`;
-    if (shown === 'overdue') return `Overdue ${overdueDays} ${overdueDays === 1 ? 'day' : 'days'}`;
-    if (shown === 'paid') return invoice.paidOn ? `Paid ${showDate(invoice.paidOn)}` : 'Paid';
-    return 'Void';
+    if (shown === 'issued') return t('invoices.due', { date: showDate(invoice.dueDate) });
+    if (shown === 'overdue') return t('invoices.overdueDays', { count: overdueDays });
+    if (shown === 'paid') return invoice.paidOn ? t('invoices.paidOn', { date: showDate(invoice.paidOn) }) : t('invoices.paid');
+    return t('invoices.void');
   });
 
   // The invoice this one replaced, or was replaced by, named by its number.
-  let related = $state.raw<{ id: string; text: string } | null>(null);
+  let related = $state.raw<{ id: string; by: boolean; number?: string } | null>(null);
+  const relatedText = $derived.by(() => {
+    if (!related) return '';
+    const { by, number } = related;
+    if (number) return t(by ? 'invoice.replacedBy' : 'invoice.replaces', { number });
+    return t(by ? 'invoice.replacedByDraft' : 'invoice.replacesDraft');
+  });
   $effect(() => {
     const other = invoice?.replacedBy ?? invoice?.replaces;
     const by = !!invoice?.replacedBy;
@@ -119,7 +129,7 @@
     void repo()
       .getInvoice(other)
       .then((inv) => {
-        if (live && inv) related = { id: other, text: `${by ? 'Replaced by' : 'Replaces'} ${inv.number ?? 'a draft'}` };
+        if (live && inv) related = { id: other, by, number: inv.number };
       });
     return () => {
       live = false;
@@ -132,7 +142,7 @@
   /** Runs one write. Resolves to null when it saved, or to the reason it did not. */
   function act(op: (inv: Invoice) => Promise<Result<Invoice>>, quiet = false): Promise<string | null> {
     const next = queue.then(async () => {
-      if (!invoice) return 'This invoice is no longer here.';
+      if (!invoice) return t('invoice.gone');
       problem = '';
       const res = await op(invoice);
       if (!res.ok) {
@@ -180,10 +190,10 @@
   // ------------------------------------------------------------ lines
 
   function saveHours(l: TimeLine, text: string): Promise<string | null> | string {
-    const t = text.replace(',', '.');
-    if (t === '') return edit({ lineEdits: [{ key: l.key, hundredths: null }] });
-    const n = Number(t);
-    if (!Number.isFinite(n) || n < 0) return 'Enter the hours as a number, for example 2.50.';
+    const typed = text.replace(',', '.');
+    if (typed === '') return edit({ lineEdits: [{ key: l.key, hundredths: null }] });
+    const n = Number(typed);
+    if (!Number.isFinite(n) || n < 0) return t('invoice.badHours');
     const hundredths = Math.round(n * 100);
     return edit({ lineEdits: [{ key: l.key, hundredths: hundredths === l.trackedHundredths ? null : hundredths }] });
   }
@@ -192,7 +202,7 @@
     return inv.lines.filter((l) => l.kind === 'charge').map((c) => ({ key: c.key, description: c.description, amount: c.amount }));
   }
   async function removeCharge(key: string): Promise<void> {
-    if (await patch((inv) => ({ charges: chargesOf(inv).filter((x) => x.key !== key) }))) await backTo('Add a charge');
+    if (await patch((inv) => ({ charges: chargesOf(inv).filter((x) => x.key !== key) }))) await backTo('charge');
   }
   let addingCharge = false;
   async function addCharge(): Promise<void> {
@@ -201,7 +211,7 @@
     const text = chargeText.trim();
     const amount = parseMoneyInput(chargeAmount, digits);
     if (!text || amount === null) {
-      adderProblem = 'A charge needs a description and an amount.';
+      adderProblem = t('invoice.chargeIncomplete');
       return;
     }
     addingCharge = true;
@@ -215,29 +225,29 @@
 
   // ------------------------------------------------------------ the closed "+" parts
 
-  function open(what: NonNullable<typeof adding>): void {
+  function open(what: Part): void {
     adding = what;
     adderProblem = '';
     chargeText = chargeAmount = discountText = taxLabel = taxPct = '';
     discountKind = 'percent';
   }
   /** Closes the open "+". After a keyboard commit, focus goes back to the row of "+" buttons. */
-  async function close(refocus: boolean | string = false): Promise<void> {
+  async function close(refocus: boolean | Part = false): Promise<void> {
     adding = null;
     adderProblem = '';
-    if (refocus) await backTo(typeof refocus === 'string' ? refocus : '');
+    if (refocus) await backTo(typeof refocus === 'string' ? refocus : undefined);
   }
   /** Focus must not fall to the page when the row it was on goes away: it lands on that row's "+". */
-  async function backTo(label: string): Promise<void> {
+  async function backTo(part?: Part): Promise<void> {
     await tick();
-    const named = label ? adders?.querySelector<HTMLElement>(`button[aria-label="${label}"]`) : null;
+    const named = part ? adders?.querySelector<HTMLElement>(`button[data-add="${part}"]`) : null;
     (named ?? adders?.querySelector<HTMLElement>('button'))?.focus();
   }
   const focus = (node: HTMLElement): void => node.focus();
   /** Enter in a new row swaps its field for the saved value; if that dropped focus on the page, it goes to the "+" row. */
   async function keepFocus(): Promise<void> {
     await tick();
-    if (!document.activeElement || document.activeElement === document.body) await backTo('');
+    if (!document.activeElement || document.activeElement === document.body) await backTo();
   }
 
   const percentText = (bps: number): string => decimalString(bps, 2).replace(/\.?0+$/, '');
@@ -250,16 +260,16 @@
     if (text.trim() === '')
       return edit({ discount: null }).then((refused) => {
         // The row goes with the discount; put focus on its "+" instead of the page.
-        if (!refused) void backTo('Add a discount');
+        if (!refused) void backTo('discount');
         return refused;
       });
     if (kind === 'percent') {
       const bps = parsePercent(text);
-      if (bps === null) return 'Enter a percentage from 0 to 100.';
+      if (bps === null) return t('invoice.badPercent');
       return edit({ discount: bps === 0 ? null : { kind: 'percent', bps } });
     }
     const amount = parseMoneyInput(text, digits);
-    if (amount === null) return 'Enter an amount, for example 25.00.';
+    if (amount === null) return t('invoice.badAmount');
     return edit({ discount: amount === 0 ? null : { kind: 'fixed', amount } });
   }
   async function commitDiscount(refocus = false): Promise<void> {
@@ -288,10 +298,10 @@
     if (taxPct.trim() === '') return;
     const bps = parsePercent(taxPct);
     if (bps === null || bps === 0) {
-      adderProblem = 'Enter a rate above 0, up to 100.';
+      adderProblem = t('invoice.badTaxRate');
       return;
     }
-    adderProblem = (await edit({ tax: { label: taxLabel.trim() || 'Tax', bps } })) ?? '';
+    adderProblem = (await edit({ tax: { label: taxLabel.trim() || t('paper.tax'), bps } })) ?? '';
     if (!adderProblem) {
       droppedTax = null;
       await close(refocus);
@@ -300,20 +310,20 @@
   }
   function saveTaxPct(text: string): Promise<string | null> | string {
     const bps = parsePercent(text);
-    if (bps === null || bps === 0) return 'Enter a rate above 0, up to 100.';
-    return edit((inv) => ({ tax: { label: inv.tax?.label ?? 'Tax', bps } }));
+    if (bps === null || bps === 0) return t('invoice.badTaxRate');
+    return edit((inv) => ({ tax: { label: inv.tax?.label ?? t('paper.tax'), bps } }));
   }
-  const saveTaxLabel = (text: string): Promise<string | null> => edit((inv) => ({ tax: inv.tax ? { label: text || 'Tax', bps: inv.tax.bps } : null }));
+  const saveTaxLabel = (text: string): Promise<string | null> => edit((inv) => ({ tax: inv.tax ? { label: text || t('paper.tax'), bps: inv.tax.bps } : null }));
   async function removeTax(): Promise<void> {
-    if (!invoice?.tax) return close('Add tax');
+    if (!invoice?.tax) return close('tax');
     const was = invoice.tax;
     if (!(await patch({ tax: null }))) return;
     if (sameTax(was, settings.defaultTax)) droppedTax = was;
-    await backTo('Add tax');
+    await backTo('tax');
   }
   async function removeDiscount(): Promise<void> {
-    if (!invoice?.discount) return close('Add a discount');
-    if (await patch({ discount: null })) await backTo('Add a discount');
+    if (!invoice?.discount) return close('discount');
+    if (await patch({ discount: null })) await backTo('discount');
   }
 
   async function saveNote(text: string): Promise<string | null> {
@@ -335,7 +345,7 @@
     if ((await run(what, (r) => r.saveSettings(change))) !== null) toast(said);
   }
   function setPaper(size: Paper): void {
-    if (settings.paper !== size) void run('The paper size', (r) => r.saveSettings({ paper: size }));
+    if (settings.paper !== size) void run(t('common.paperSizeUnsaved'), (r) => r.saveSettings({ paper: size }));
   }
   function pickGrouping(value: Grouping): void {
     if (!invoice || value === invoice.grouping) {
@@ -394,7 +404,7 @@
         // The sender's name is asked for here, at the one moment it is needed, and kept for every later invoice.
         const name = nameText.trim();
         if (!name) {
-          issueProblem = 'Enter the name to print at the top.';
+          issueProblem = t('invoice.needName');
           return;
         }
         const saved = await repo().saveSettings({ business: { name } });
@@ -407,7 +417,7 @@
       const rev = confirmRev;
       const refused = await act((inv) => repo().issueInvoice(inv.id, rev));
       confirmIssue = false;
-      if (!refused && invoice) toast(`${invoice.number} issued.`);
+      if (!refused && invoice) toast(t('invoice.issued', { number: invoice.number! }));
     } finally {
       working = false;
     }
@@ -416,7 +426,7 @@
   async function markPaid(on: string): Promise<void> {
     askPaidOn = false;
     const refused = await act((inv) => repo().markPaid(inv.id, inv.rev, on));
-    if (!refused && invoice) toast(`${invoice.number} paid.`, { actionLabel: 'Undo', action: () => void markUnpaid() });
+    if (!refused && invoice) toast(t('invoices.markedPaid', { number: invoice.number! }), { actionLabel: t('app.undo'), action: () => void markUnpaid() });
     await holdFocus();
   }
   async function markUnpaid(): Promise<string | null> {
@@ -446,7 +456,7 @@
       return;
     }
     await refresh();
-    toast(`${invoice.number} voided.`);
+    toast(t('invoice.voided', { number: invoice.number! }));
     if (res.value.draft) go(`/invoices/${res.value.draft.id}`);
     else invoice = res.value.voided;
   }
@@ -462,7 +472,7 @@
       return;
     }
     await refresh();
-    toast('Draft deleted.');
+    toast(t('invoice.draftDeleted'));
     go('/invoices');
   }
 
@@ -474,7 +484,7 @@
       const { downloadInvoicePdf } = await import('$lib/pdf');
       await downloadInvoicePdf(doc);
     } catch (e) {
-      problem = `The PDF could not be made. ${e instanceof Error ? e.message : ''}`;
+      problem = t('pdf.notMade', { reason: e instanceof Error ? e.message : '' });
     } finally {
       pdfBusy = false;
     }
@@ -482,42 +492,45 @@
 </script>
 
 {#snippet pdfButton(primary: boolean)}
-  <button type="button" class="btn" class:primary onclick={downloadPdf} disabled={pdfBusy} aria-busy={pdfBusy} aria-label={isDraft ? 'Download draft PDF' : 'Download PDF'}>
-    <Icon name="download" size={16} />PDF
+  <button type="button" class="btn" class:primary onclick={downloadPdf} disabled={pdfBusy} aria-busy={pdfBusy} aria-label={t(isDraft ? 'invoice.downloadDraftPdf' : 'invoice.downloadPdf')}>
+    <Icon name="download" size={16} />{t('invoice.pdf')}
   </button>
 {/snippet}
 
 {#snippet draftActions()}
   {@render pdfButton(false)}
-  <button type="button" class="btn primary" onclick={openIssue} disabled={!invoice?.lines.length}>Issue invoice…</button>
+  <button type="button" class="btn primary" onclick={openIssue} disabled={!invoice?.lines.length}>{t('invoice.issueMenu')}</button>
 {/snippet}
 
 <div class="page wide">
   {#if missing}
-    <h1 class="vh">Invoice not found</h1>
-    <p class="lone muted">This invoice is gone: it may have been a draft that was deleted. <a href="#/invoices">Invoices</a></p>
+    <h1 class="vh">{t('invoices.invoiceMissing')}</h1>
+    <p class="lone muted">{t('invoices.invoiceGone')} <a href="#/invoices">{t('nav.invoices')}</a></p>
   {:else if invoice && doc}
     <div class="toolrow">
-      <a class="btn quiet icon back" href="#/invoices" aria-label="Back to invoices" title="Back"><Icon name="chevron" size={18} /></a>
+      <a class="btn quiet icon back" href="#/invoices" aria-label={t('builder.backToInvoices')} title={t('common.back')}><Icon name="chevron" size={18} /></a>
       <div class="where">
         <h1 class="title">
-          <b class="num">{invoice.number ?? 'Draft'}</b><span class="vh">{isDraft ? ' invoice for ' : ' for '}</span>
-          <span class="float" data-c={client?.color ?? 7}></span>
-          <span class="for">{clientName}</span>
+          <span class="vh">{invoice.number ? t('invoice.titleNumber', { number: invoice.number, name: clientName }) : t('invoice.titleDraft', { name: clientName })}</span>
+          <span class="seen" aria-hidden="true">
+            <b class="num">{invoice.number ?? t('invoices.draft')}</b>
+            <span class="float" data-c={client?.color ?? 7}></span>
+            <span class="for">{clientName}</span>
+          </span>
         </h1>
         {#if statusWord}<p class="status" data-s={shown}>{statusWord}</p>{/if}
       </div>
       <div class="actions">
         {#if isDraft}
-          <Menu label="More">
-            <button type="button" role="menuitem" class="menu-item danger" onclick={() => (confirmDelete = true)}><Icon name="trash" size={16} />Delete draft…</button>
+          <Menu label={t('common.more')}>
+            <button type="button" role="menuitem" class="menu-item danger" onclick={() => (confirmDelete = true)}><Icon name="trash" size={16} />{t('invoice.deleteDraftMenu')}</button>
           </Menu>
           <span class="top">{@render draftActions()}</span>
         {:else}
           {#if invoice.status === 'issued'}
-            <Menu label="Mark paid" text="Mark paid" variant="btn">
-              <button type="button" role="menuitem" class="menu-item" onclick={() => markPaid(today)}>Paid today</button>
-              <button type="button" role="menuitem" class="menu-item" onclick={() => markPaid(addDays(today, -1))}>Paid yesterday</button>
+            <Menu label={t('invoice.markPaid')} text={t('invoice.markPaid')} variant="btn">
+              <button type="button" role="menuitem" class="menu-item" onclick={() => markPaid(today)}>{t('invoices.paidToday')}</button>
+              <button type="button" role="menuitem" class="menu-item" onclick={() => markPaid(addDays(today, -1))}>{t('invoices.paidYesterday')}</button>
               <button
                 type="button"
                 role="menuitem"
@@ -525,15 +538,15 @@
                 onclick={() => {
                   paidOn = today;
                   askPaidOn = true;
-                }}>Another day…</button
+                }}>{t('invoice.anotherDay')}</button
               >
             </Menu>
-            <Menu label="More">
-              <button type="button" role="menuitem" class="menu-item danger" onclick={() => (confirmVoid = true)}>Void…</button>
+            <Menu label={t('common.more')}>
+              <button type="button" role="menuitem" class="menu-item danger" onclick={() => (confirmVoid = true)}>{t('invoice.voidMenu')}</button>
             </Menu>
           {:else if invoice.status === 'paid'}
-            <Menu label="More">
-              <button type="button" role="menuitem" class="menu-item" onclick={() => markUnpaid()}>Mark unpaid</button>
+            <Menu label={t('common.more')}>
+              <button type="button" role="menuitem" class="menu-item" onclick={() => markUnpaid()}>{t('invoices.markUnpaid')}</button>
             </Menu>
           {/if}
           {@render pdfButton(shown !== 'void')}
@@ -545,56 +558,56 @@
 
     <div class="split" class:solo={!isDraft}>
       <div class="sheet">
-        <PaperTray {doc} label={isDraft ? 'Invoice preview' : 'Invoice'}>
+        <PaperTray {doc} label={t(isDraft ? 'invoice.preview' : 'invoice.invoice')}>
           {#snippet foot()}
             {#if isDraft}
               <select
                 class="select bare"
-                aria-label="Lines on the invoice"
+                aria-label={t('common.lines')}
                 value={regroupTo ?? invoice!.grouping}
                 onchange={(e) => pickGrouping(e.currentTarget.value as Grouping)}
               >
-                <option value="task">One line per task</option>
-                <option value="project">One line per project</option>
-                <option value="entry">One line per entry</option>
+                <option value="task">{t('common.linePerTask')}</option>
+                <option value="project">{t('common.linePerProject')}</option>
+                <option value="entry">{t('common.linePerEntry')}</option>
               </select>
-              <div class="seg" role="group" aria-label="Paper size">
+              <div class="seg" role="group" aria-label={t('common.paperSize')}>
                 {#each ['A4', 'Letter'] as const as size (size)}
                   <button type="button" aria-pressed={settings.paper === size} onclick={() => setPaper(size)}>{size}</button>
                 {/each}
               </div>
               {#if regroupTo}
                 <p class="regroup" role="alert">
-                  <span>Regrouping resets {editedCount === 1 ? 'the line you edited' : `the ${editedCount} lines you edited`}.</span>
-                  <button type="button" class="btn" onclick={regroup}>Regroup</button>
-                  <button type="button" class="btn quiet" onclick={() => (regroupTo = null)}>Keep</button>
+                  <span>{t('common.regroupResets', { count: editedCount })}</span>
+                  <button type="button" class="btn" onclick={regroup}>{t('invoice.regroup')}</button>
+                  <button type="button" class="btn quiet" onclick={() => (regroupTo = null)}>{t('common.keep')}</button>
                 </p>
               {/if}
             {/if}
           {/snippet}
         </PaperTray>
-        {#if related}<p class="related"><a href="#/invoices/{related.id}">{related.text}</a></p>{/if}
+        {#if related}<p class="related"><a href="#/invoices/{related.id}">{relatedText}</a></p>{/if}
       </div>
 
       {#if isDraft}
         <div class="outline">
-          <section class="dates" aria-label="Dates">
+          <section class="dates" aria-label={t('invoice.dates')}>
             <label class="pair">
-              <span class="k">Dated</span>
+              <span class="k">{t('invoice.dated')}</span>
               <input class="input bare" type="date" value={invoice.issueDate} onchange={(e) => setIssueDate(e.currentTarget.value)} />
             </label>
             <div class="pair">
-              <span class="k" id="iv-term">Days to pay</span>
+              <span class="k" id="iv-term">{t('invoice.daysToPay')}</span>
               <div class="seg" role="group" aria-labelledby="iv-term">
                 {#each terms as days (days)}
-                  <button type="button" aria-pressed={!otherTerm && term === days} aria-label={days === 0 ? '0 days: due on receipt' : `${days} days`} onclick={() => setTerm(days)}>{days}</button>
+                  <button type="button" aria-pressed={!otherTerm && term === days} aria-label={days === 0 ? t('invoice.daysNone') : t('common.days', { count: days })} onclick={() => setTerm(days)}>{days}</button>
                 {/each}
-                <button type="button" aria-pressed={otherTerm} onclick={() => (customDue = true)}>Other</button>
+                <button type="button" aria-pressed={otherTerm} onclick={() => (customDue = true)}>{t('invoice.otherTerm')}</button>
               </div>
             </div>
             {#if otherTerm}
               <label class="pair">
-                <span class="k">Due</span>
+                <span class="k">{t('invoice.due')}</span>
                 <input
                   class="input bare"
                   type="date"
@@ -604,27 +617,27 @@
                 />
               </label>
             {:else if term !== settings.dueDays}
-              <button type="button" class="link dflt" aria-label="Use on new invoices: days to pay" onclick={() => useAsDefault('The days to pay', { dueDays: term }, `New invoices will be due in ${term} ${term === 1 ? 'day' : 'days'}.`)}>
-                Use on new invoices
+              <button type="button" class="link dflt" aria-label={t('invoice.useDays')} onclick={() => useAsDefault(t('invoice.daysUnsaved'), { dueDays: term }, t('invoice.daysSet', { count: term }))}>
+                {t('invoice.useOnNew')}
               </button>
             {/if}
           </section>
 
-          <section aria-label="Lines">
+          <section aria-label={t('invoice.lines')}>
             <div class="lines-head">
-              <span>{entryCount} {entryCount === 1 ? 'entry' : 'entries'}</span>
-              <a class="link" href="#/invoices/{invoice.id}/time" aria-label="Change which time is included">Change</a>
+              <span>{t('common.entries', { count: entryCount })}</span>
+              <a class="link" href="#/invoices/{invoice.id}/time" aria-label={t('invoice.changeTime')}>{t('invoice.change')}</a>
             </div>
             <ul class="lines">
               {#each timeLines as l (l.key)}
                 <li class="line">
                   <span class="desc">
-                    <InlineEdit value={l.description} label="Line description" empty="Add a description" maxlength={300} onsave={(text) => edit({ lineEdits: [{ key: l.key, description: text }] })} />
+                    <InlineEdit value={l.description} label={t('invoice.lineDescription')} empty={t('invoice.addDescription')} maxlength={300} onsave={(text) => edit({ lineEdits: [{ key: l.key, description: text }] })} />
                   </span>
                   <span class="calc">
                     <span class="fig">
-                      <InlineEdit value={decimalString(l.hundredths, 2)} label="Hours billed for {l.description}" inputmode="decimal" maxlength={12} size={7} onsave={(text) => saveHours(l, text)}>
-                        {formatHours(l.hundredths, locale)} h
+                      <InlineEdit value={decimalString(l.hundredths, 2)} label={t('invoice.hoursFor', { name: l.description })} inputmode="decimal" maxlength={12} size={7} onsave={(text) => saveHours(l, text)}>
+                        {t('common.hours', { hours: formatHours(l.hundredths, locale) })}
                       </InlineEdit>
                     </span>
                     <span class="faint">× {money(l.rate)}</span>
@@ -632,8 +645,8 @@
                   <span class="num amount">{money(l.amount)}</span>
                   {#if l.hundredths !== l.trackedHundredths}
                     <p class="was">
-                      Tracked {decimalString(l.trackedHundredths, 2)} h.
-                      <button type="button" class="link" aria-label="Reset to the tracked hours" onclick={() => patch({ lineEdits: [{ key: l.key, hundredths: null }] })}>Reset</button>
+                      {t('invoice.tracked', { hours: formatHours(l.trackedHundredths, locale) })}
+                      <button type="button" class="link" aria-label={t('invoice.resetHours')} onclick={() => patch({ lineEdits: [{ key: l.key, hundredths: null }] })}>{t('invoice.reset')}</button>
                     </p>
                   {/if}
                 </li>
@@ -642,14 +655,14 @@
                 <li class="line">
                   <span class="one">{c.description}</span>
                   <span class="num amount">{money(c.amount)}</span>
-                  <button type="button" class="btn quiet icon x" aria-label="Remove {c.description}" title="Remove" onclick={() => removeCharge(c.key)}><Icon name="x" size={16} /></button>
+                  <button type="button" class="btn quiet icon x" aria-label={t('invoice.removeNamed', { name: c.description })} title={t('common.remove')} onclick={() => removeCharge(c.key)}><Icon name="x" size={16} /></button>
                 </li>
               {/each}
               {#if adding === 'charge'}
                 <li class="line">
                   <form
                     class="charge-form"
-                    aria-label="Add a charge"
+                    aria-label={t('invoice.addCharge')}
                     onsubmit={(e) => {
                       e.preventDefault();
                       void addCharge();
@@ -659,11 +672,11 @@
                       class="input"
                       type="text"
                       bind:value={chargeText}
-                      placeholder="Fee or expense"
-                      aria-label="Charge description"
+                      placeholder={t('invoice.chargePlaceholder')}
+                      aria-label={t('invoice.chargeDescription')}
                       maxlength="300"
                       use:focus
-                      onkeydown={(e) => e.key === 'Escape' && close('Add a charge')}
+                      onkeydown={(e) => e.key === 'Escape' && close('charge')}
                     />
                     <input
                       class="input num"
@@ -671,12 +684,12 @@
                       inputmode="decimal"
                       bind:value={chargeAmount}
                       placeholder="0.00"
-                      aria-label="Charge amount in {currency}"
-                      onkeydown={(e) => e.key === 'Escape' && close('Add a charge')}
+                      aria-label={t('invoice.chargeAmount', { currency })}
+                      onkeydown={(e) => e.key === 'Escape' && close('charge')}
                     />
-                    <button type="submit" class="btn">Add</button>
+                    <button type="submit" class="btn">{t('invoice.add')}</button>
                   </form>
-                  <button type="button" class="btn quiet icon x" aria-label="Cancel the charge" title="Cancel" onclick={() => close('Add a charge')}><Icon name="x" size={16} /></button>
+                  <button type="button" class="btn quiet icon x" aria-label={t('invoice.cancelCharge')} title={t('common.cancel')} onclick={() => close('charge')}><Icon name="x" size={16} /></button>
                 </li>
               {/if}
 
@@ -684,12 +697,12 @@
                 {@const d = invoice.discount}
                 <li class="line sum">
                   <span class="one">
-                    <span class="k">Discount</span>
+                    <span class="k">{t('invoice.discount')}</span>
                     {#if d}
                       <span class="fig">
                         <InlineEdit
                           value={d.kind === 'percent' ? percentText(d.bps) : decimalString(d.amount, digits)}
-                          label="Discount value"
+                          label={t('invoice.discountValue')}
                           inputmode="decimal"
                           maxlength={16}
                           size={7}
@@ -702,30 +715,30 @@
                         type="text"
                         inputmode="decimal"
                         placeholder="0"
-                        aria-label="Discount value"
+                        aria-label={t('invoice.discountValue')}
                         bind:value={discountText}
                         use:focus
                         onchange={() => commitDiscount()}
-                        onkeydown={(e) => e.key === 'Escape' && close('Add a discount')}
+                        onkeydown={(e) => e.key === 'Escape' && close('discount')}
                       />
                     {/if}
-                    <select class="select bare unit" aria-label="Discount" value={d?.kind ?? discountKind} onchange={(e) => pickDiscountKind(e.currentTarget.value as 'percent' | 'fixed')}>
+                    <select class="select bare unit" aria-label={t('invoice.discount')} value={d?.kind ?? discountKind} onchange={(e) => pickDiscountKind(e.currentTarget.value as 'percent' | 'fixed')}>
                       <option value="percent">%</option>
                       <option value="fixed">{currency}</option>
                     </select>
                   </span>
                   <span class="num amount">{d ? money(-invoice.totals.discount) : ''}</span>
-                  <button type="button" class="btn quiet icon x" aria-label="Remove the discount" title="Remove" onclick={removeDiscount}><Icon name="x" size={16} /></button>
+                  <button type="button" class="btn quiet icon x" aria-label={t('invoice.removeDiscount')} title={t('common.remove')} onclick={removeDiscount}><Icon name="x" size={16} /></button>
                 </li>
               {/if}
 
               {#if invoice.tax || adding === 'tax'}
-                {@const t = invoice.tax}
+                {@const tax = invoice.tax}
                 <li class="line sum">
                   <span class="one">
-                    {#if t}
-                      <span class="k"><InlineEdit value={t.label} label="Tax name" maxlength={40} size={10} onsave={saveTaxLabel} /></span>
-                      <span class="fig"><InlineEdit value={percentText(t.bps)} label="Tax percent" inputmode="decimal" maxlength={8} size={6} onsave={saveTaxPct}>{percentText(t.bps)}%</InlineEdit></span>
+                    {#if tax}
+                      <span class="k"><InlineEdit value={tax.label} label={t('invoice.taxName')} maxlength={40} size={10} onsave={saveTaxLabel} /></span>
+                      <span class="fig"><InlineEdit value={percentText(tax.bps)} label={t('invoice.taxPercent')} inputmode="decimal" maxlength={8} size={6} onsave={saveTaxPct}>{formatPercent(tax.bps, locale)}</InlineEdit></span>
                     {:else}
                       <span
                         class="pair"
@@ -736,32 +749,32 @@
                         <input
                           class="input short name"
                           type="text"
-                          placeholder="VAT"
-                          aria-label="Tax name"
+                          placeholder={t('invoice.taxExample')}
+                          aria-label={t('invoice.taxName')}
                           maxlength="40"
                           bind:value={taxLabel}
                           use:focus
-                          onkeydown={(e) => (e.key === 'Escape' ? close('Add tax') : e.key === 'Enter' && commitTax(true))}
+                          onkeydown={(e) => (e.key === 'Escape' ? close('tax') : e.key === 'Enter' && commitTax(true))}
                         />
                         <input
                           class="input num short"
                           type="text"
                           inputmode="decimal"
                           placeholder="20"
-                          aria-label="Tax percent"
+                          aria-label={t('invoice.taxPercent')}
                           bind:value={taxPct}
-                          onkeydown={(e) => (e.key === 'Escape' ? close('Add tax') : e.key === 'Enter' && commitTax(true))}
+                          onkeydown={(e) => (e.key === 'Escape' ? close('tax') : e.key === 'Enter' && commitTax(true))}
                         />
                       </span>
                       <span class="faint">%</span>
                     {/if}
                   </span>
-                  <span class="num amount">{t ? money(invoice.totals.tax) : ''}</span>
-                  <button type="button" class="btn quiet icon x" aria-label="Remove the tax" title="Remove" onclick={removeTax}><Icon name="x" size={16} /></button>
-                  {#if t && !sameTax(t, settings.defaultTax)}
+                  <span class="num amount">{tax ? money(invoice.totals.tax) : ''}</span>
+                  <button type="button" class="btn quiet icon x" aria-label={t('invoice.removeTax')} title={t('common.remove')} onclick={removeTax}><Icon name="x" size={16} /></button>
+                  {#if tax && !sameTax(tax, settings.defaultTax)}
                     <p class="was">
-                      <button type="button" class="link" aria-label="Use on new invoices: this tax" onclick={() => useAsDefault('The tax for new invoices', { defaultTax: { label: t.label, bps: t.bps } }, `New invoices will add ${t.label}.`)}>
-                        Use on new invoices
+                      <button type="button" class="link" aria-label={t('invoice.useTax')} onclick={() => useAsDefault(t('invoice.taxUnsaved'), { defaultTax: { label: tax.label, bps: tax.bps } }, t('invoice.taxSet', { name: tax.label }))}>
+                        {t('invoice.useOnNew')}
                       </button>
                     </p>
                   {/if}
@@ -769,7 +782,7 @@
               {/if}
 
               <li class="line total">
-                <span class="one">Total</span>
+                <span class="one">{t('invoice.total')}</span>
                 <span class="num amount">{money(invoice.totals.total)}</span>
               </li>
             </ul>
@@ -777,31 +790,31 @@
           </section>
 
           {#if invoice.notes || adding === 'note'}
-            <section class="block" aria-label="Note">
-              <span class="k">Note</span>
+            <section class="block" aria-label={t('common.note')}>
+              <span class="k">{t('common.note')}</span>
               <BlockEdit
                 value={invoice.notes}
-                label="Note on the invoice"
-                placeholder="Thank you!"
+                label={t('invoice.noteLabel')}
+                placeholder={t('invoice.noteExample')}
                 start={adding === 'note'}
                 onsave={saveNote}
                 ondone={() => adding === 'note' && close()}
               />
               {#if invoice.notes && invoice.notes !== settings.defaultNotes}
-                <button type="button" class="link dflt" aria-label="Use on new invoices: this note" onclick={() => useAsDefault('The note for new invoices', { defaultNotes: invoice!.notes }, 'New invoices will carry this note.')}>
-                  Use on new invoices
+                <button type="button" class="link dflt" aria-label={t('invoice.useNote')} onclick={() => useAsDefault(t('invoice.noteUnsaved'), { defaultNotes: invoice!.notes }, t('invoice.noteSet'))}>
+                  {t('invoice.useOnNew')}
                 </button>
               {/if}
             </section>
           {/if}
 
           {#if settings.business.paymentInstructions || adding === 'pay'}
-            <section class="block" aria-label="How you get paid">
-              <span class="k">How you get paid</span>
+            <section class="block" aria-label={t('invoice.pay')}>
+              <span class="k">{t('invoice.pay')}</span>
               <BlockEdit
                 value={settings.business.paymentInstructions}
-                label="How you get paid"
-                placeholder={'Bank transfer to …\nPlease quote the invoice number.'}
+                label={t('invoice.pay')}
+                placeholder={t('invoice.payExample')}
                 start={adding === 'pay'}
                 onsave={savePay}
                 ondone={() => adding === 'pay' && close()}
@@ -811,19 +824,19 @@
 
           <div class="adders" bind:this={adders}>
             {#if adding !== 'charge'}
-              <button type="button" class="chip" aria-label="Add a charge" onclick={() => open('charge')}><Icon name="plus" size={14} />Charge</button>
+              <button type="button" class="chip" data-add="charge" aria-label={t('invoice.addCharge')} onclick={() => open('charge')}><Icon name="plus" size={14} />{t('invoice.charge')}</button>
             {/if}
             {#if !invoice.discount && adding !== 'discount'}
-              <button type="button" class="chip" aria-label="Add a discount" onclick={() => open('discount')}><Icon name="plus" size={14} />Discount</button>
+              <button type="button" class="chip" data-add="discount" aria-label={t('invoice.addDiscount')} onclick={() => open('discount')}><Icon name="plus" size={14} />{t('invoice.discount')}</button>
             {/if}
             {#if !invoice.tax && adding !== 'tax'}
-              <button type="button" class="chip" aria-label="Add tax" onclick={() => open('tax')}><Icon name="plus" size={14} />Tax</button>
+              <button type="button" class="chip" data-add="tax" aria-label={t('invoice.addTax')} onclick={() => open('tax')}><Icon name="plus" size={14} />{t('invoice.tax')}</button>
             {/if}
             {#if !invoice.notes && adding !== 'note'}
-              <button type="button" class="chip" aria-label="Add a note" onclick={() => open('note')}><Icon name="plus" size={14} />Note</button>
+              <button type="button" class="chip" data-add="note" aria-label={t('invoice.addNote')} onclick={() => open('note')}><Icon name="plus" size={14} />{t('common.note')}</button>
             {/if}
             {#if !settings.business.paymentInstructions && adding !== 'pay'}
-              <button type="button" class="chip" aria-label="Add how you get paid" onclick={() => open('pay')}><Icon name="plus" size={14} />How you get paid</button>
+              <button type="button" class="chip" data-add="pay" aria-label={t('invoice.addPay')} onclick={() => open('pay')}><Icon name="plus" size={14} />{t('invoice.pay')}</button>
             {/if}
           </div>
 
@@ -833,9 +846,9 @@
               type="button"
               class="link dflt"
               onclick={async () => {
-                await useAsDefault('The tax for new invoices', { defaultTax: null }, `New invoices will not add ${was.label}.`);
+                await useAsDefault(t('invoice.taxUnsaved'), { defaultTax: null }, t('invoice.taxCleared', { name: was.label }));
                 droppedTax = null;
-              }}>Stop adding {was.label} to new invoices</button
+              }}>{t('invoice.stopTax', { name: was.label })}</button
             >
           {/if}
           {#if droppedNote && !invoice.notes && settings.defaultNotes}
@@ -843,9 +856,9 @@
               type="button"
               class="link dflt"
               onclick={async () => {
-                await useAsDefault('The note for new invoices', { defaultNotes: '' }, 'New invoices will carry no note.');
+                await useAsDefault(t('invoice.noteUnsaved'), { defaultNotes: '' }, t('invoice.noteCleared'));
                 droppedNote = false;
-              }}>Stop adding this note to new invoices</button
+              }}>{t('invoice.stopNote')}</button
             >
           {/if}
         </div>
@@ -854,12 +867,12 @@
 
     {#if isDraft}
       <div class="foot">
-        <p class="foot-total"><span class="vh">{'Total '}</span><b class="num">{money(invoice.totals.total)}</b></p>
+        <p class="foot-total"><span class="vh">{t('invoice.total')} </span><b class="num">{money(invoice.totals.total)}</b></p>
         {@render draftActions()}
       </div>
     {/if}
 
-    <Dialog open={confirmIssue} label="Issue invoice" onclose={() => (confirmIssue = false)}>
+    <Dialog open={confirmIssue} label={t('invoice.issue')} onclose={() => (confirmIssue = false)}>
       <form
         class="modal-body"
         onsubmit={(e) => {
@@ -867,20 +880,27 @@
           void issue();
         }}
       >
-        <h2>Issue this invoice?</h2>
+        <h2>{t('invoice.issueAsk')}</h2>
         <p>
-          <b>{money(invoice.totals.total)}</b> to <b>{clientName}</b>{doc.period ? ` for ${doc.period}` : ''}.
+          {#if doc.period}
+            {@html rich('invoice.issueSummaryPeriod', { total: money(invoice.totals.total), name: clientName, period: doc.period })}
+          {:else}
+            {@html rich('invoice.issueSummary', { total: money(invoice.totals.total), name: clientName })}
+          {/if}
         </p>
         <p>
-          {#if nextNumber}It will be <b class="num">{nextNumber}</b>, dated{:else}Dated{/if}
-          {showDate(invoice.issueDate, true)} and due {showDate(invoice.dueDate, true)}. After this it can no longer be edited.
+          {#if nextNumber}
+            {@html rich('invoice.issueDates', { number: nextNumber, date: showDate(invoice.issueDate, true), due: showDate(invoice.dueDate, true) })}
+          {:else}
+            {t('invoice.issueDatesOnly', { date: showDate(invoice.issueDate, true), due: showDate(invoice.dueDate, true) })}
+          {/if}
           {#if invoice.issueDate !== today}
-            <button type="button" class="link" onclick={dateToday}>Date it today instead</button>
+            <button type="button" class="link" onclick={dateToday}>{t('invoice.dateToday')}</button>
           {/if}
         </p>
         {#if needName}
           <div class="field">
-            <label for="iv-name">Your name</label>
+            <label for="iv-name">{t('paper.yourName')}</label>
             <input
               id="iv-name"
               class="input"
@@ -891,49 +911,46 @@
               aria-describedby="iv-name-hint"
               aria-invalid={issueProblem && !nameText.trim() ? 'true' : undefined}
             />
-            <span class="hint" id="iv-name-hint">It prints at the top of every invoice.</span>
+            <span class="hint" id="iv-name-hint">{t('invoice.nameHint')}</span>
           </div>
         {/if}
         {#if issueProblem}<p class="error-text" role="alert">{issueProblem}</p>{/if}
         <div class="modal-actions">
-          <button type="button" class="btn quiet" onclick={() => (confirmIssue = false)}>Keep as draft</button>
-          <button type="submit" class="btn primary" disabled={working} aria-busy={working}>Issue invoice</button>
+          <button type="button" class="btn quiet" onclick={() => (confirmIssue = false)}>{t('invoice.keepDraft')}</button>
+          <button type="submit" class="btn primary" disabled={working} aria-busy={working}>{t('invoice.issue')}</button>
         </div>
       </form>
     </Dialog>
 
-    <Dialog open={confirmVoid} label="Void invoice" onclose={() => (confirmVoid = false)}>
+    <Dialog open={confirmVoid} label={t('invoice.voidTitle')} onclose={() => (confirmVoid = false)}>
       <div class="modal-body">
-        <h2>Void {invoice.number}?</h2>
-        <p>
-          It stays in your records, marked void, and keeps its number. That does not recall a copy you already sent, so tell
-          {invoice.snapshot?.client.name ?? 'your client'} it is cancelled.
-        </p>
+        <h2>{t('invoice.voidAsk', { number: invoice.number ?? '' })}</h2>
+        <p>{t('invoice.voidText', { name: clientName })}</p>
         <fieldset class="choices">
-          <legend>What should happen to its time?</legend>
-          <label class="check"><input type="radio" bind:group={voidMode} value="replace" />Start a corrected draft with the same time</label>
-          <label class="check"><input type="radio" bind:group={voidMode} value="release" />Bill it again later (it returns to uninvoiced)</label>
-          <label class="check"><input type="radio" bind:group={voidMode} value="write-off" />Do not bill it (it is marked not billable)</label>
+          <legend>{t('invoice.voidTime')}</legend>
+          <label class="check"><input type="radio" bind:group={voidMode} value="replace" />{t('invoice.voidReplace')}</label>
+          <label class="check"><input type="radio" bind:group={voidMode} value="release" />{t('invoice.voidRelease')}</label>
+          <label class="check"><input type="radio" bind:group={voidMode} value="write-off" />{t('invoice.voidWriteOff')}</label>
         </fieldset>
         <div class="modal-actions">
-          <button type="button" class="btn quiet" onclick={() => (confirmVoid = false)}>Keep the invoice</button>
-          <button type="button" class="btn danger" onclick={doVoid} disabled={working} aria-busy={working}>Void invoice</button>
+          <button type="button" class="btn quiet" onclick={() => (confirmVoid = false)}>{t('invoice.keepInvoice')}</button>
+          <button type="button" class="btn danger" onclick={doVoid} disabled={working} aria-busy={working}>{t('invoice.voidTitle')}</button>
         </div>
       </div>
     </Dialog>
 
-    <Dialog open={confirmDelete} label="Delete draft" onclose={() => (confirmDelete = false)}>
+    <Dialog open={confirmDelete} label={t('invoice.deleteDraft')} onclose={() => (confirmDelete = false)}>
       <div class="modal-body">
-        <h2>Delete this draft?</h2>
-        <p>Its time goes back to uninvoiced.</p>
+        <h2>{t('invoice.deleteAsk')}</h2>
+        <p>{t('invoice.deleteText')}</p>
         <div class="modal-actions">
-          <button type="button" class="btn quiet" onclick={() => (confirmDelete = false)}>Keep</button>
-          <button type="button" class="btn danger" onclick={removeDraft}>Delete draft</button>
+          <button type="button" class="btn quiet" onclick={() => (confirmDelete = false)}>{t('common.keep')}</button>
+          <button type="button" class="btn danger" onclick={removeDraft}>{t('invoice.deleteDraft')}</button>
         </div>
       </div>
     </Dialog>
 
-    <Dialog open={askPaidOn} label="Paid on" onclose={() => (askPaidOn = false)}>
+    <Dialog open={askPaidOn} label={t('invoice.paidOn')} onclose={() => (askPaidOn = false)}>
       <form
         class="modal-body"
         onsubmit={(e) => {
@@ -941,11 +958,11 @@
           if (paidOn) void markPaid(paidOn);
         }}
       >
-        <h2>When was {invoice.number} paid?</h2>
-        <input class="input paid-on" type="date" aria-label="Paid on" bind:value={paidOn} max={today} required />
+        <h2>{t('invoice.paidWhen', { number: invoice.number ?? '' })}</h2>
+        <input class="input paid-on" type="date" aria-label={t('invoice.paidOn')} bind:value={paidOn} max={today} required />
         <div class="modal-actions">
-          <button type="button" class="btn quiet" onclick={() => (askPaidOn = false)}>Cancel</button>
-          <button type="submit" class="btn primary">Mark paid</button>
+          <button type="button" class="btn quiet" onclick={() => (askPaidOn = false)}>{t('common.cancel')}</button>
+          <button type="submit" class="btn primary">{t('invoice.markPaid')}</button>
         </div>
       </form>
     </Dialog>
@@ -964,6 +981,10 @@
     min-width: 0;
     font-size: var(--t-md);
     letter-spacing: 0;
+  }
+  /* What the heading looks like; what it is called is the sentence hidden before it. */
+  .seen {
+    display: contents;
   }
   .title b {
     font-weight: 700;

@@ -7,7 +7,7 @@
 //   taxAmount      = floor(((subtotal − discountAmount) × bps + 5000) / 10000)
 //   total          = subtotal − discountAmount + taxAmount
 
-import type { Discount, Line, Minor, Tax, Totals } from './types';
+import type { Discount, Issue, Line, Minor, Tax, Totals } from './types';
 
 /**
  * The largest amount or rate stored anywhere, in minor units (10,000,000,000.00 in a two-digit
@@ -83,8 +83,8 @@ export function checkedTotals(
   lines: readonly Pick<Line, 'amount'>[],
   discount: Discount | null,
   tax: Tax | null,
-): { ok: true; totals: Totals } | { ok: false; issue: string } {
-  const tooLarge = { ok: false as const, issue: 'An amount on this invoice is too large.' };
+): { ok: true; totals: Totals } | { ok: false; issue: Issue } {
+  const tooLarge = { ok: false as const, issue: { code: 'invoiceTooLarge' as const } };
   if (!lines.every((l) => isMoney(l.amount))) return tooLarge;
   let totals: Totals;
   try {

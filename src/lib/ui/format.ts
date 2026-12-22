@@ -1,4 +1,5 @@
 /** Presentation-only formatting. Arithmetic lives in `$lib/domain`. */
+import { t } from 'whisper-i18n/svelte';
 
 /** Splits a duration for the timer display: hours and minutes loud, seconds quiet. */
 export function clockParts(ms: number): { hm: string; ss: string } {
@@ -22,9 +23,9 @@ export function spokenExact(seconds: number): string {
   const m = Math.floor((total % 3600) / 60);
   const s = total % 60;
   const parts: string[] = [];
-  if (h) parts.push(`${h} ${h === 1 ? 'hour' : 'hours'}`);
-  if (m) parts.push(`${m} ${m === 1 ? 'minute' : 'minutes'}`);
-  if (s || parts.length === 0) parts.push(`${s} ${s === 1 ? 'second' : 'seconds'}`);
+  if (h) parts.push(t('duration.hours', { count: h }));
+  if (m) parts.push(t('duration.minutes', { count: m }));
+  if (s || parts.length === 0) parts.push(t('duration.seconds', { count: s }));
   return parts.join(' ');
 }
 
@@ -34,8 +35,8 @@ export function spoken(ms: number): string {
   const h = Math.floor(totalMin / 60);
   const m = totalMin % 60;
   const parts: string[] = [];
-  if (h) parts.push(`${h} ${h === 1 ? 'hour' : 'hours'}`);
-  if (m || !h) parts.push(`${m} ${m === 1 ? 'minute' : 'minutes'}`);
+  if (h) parts.push(t('duration.hours', { count: h }));
+  if (m || !h) parts.push(t('duration.minutes', { count: m }));
   return parts.join(' ');
 }
 

@@ -8,13 +8,16 @@
   import PaperTray from './PaperTray.svelte';
   import Dur from '../Dur.svelte';
   import Icon from '../Icon.svelte';
-  import { app, clientOf, describe, newId, projectOf, readFailed, refresh, repo, run } from '$lib/state/app.svelte';
+  import { t } from 'whisper-i18n/svelte';
+  import { compareNames } from '$lib/i18n';
+  import { app, clientOf, describe, formatLocale, invoiceLanguage, newId, projectOf, readFailed, refresh, repo, run } from '$lib/state/app.svelte';
   import { clock } from '$lib/state/clock.svelte';
   import { go } from '$lib/ui/router.svelte';
   import { hm } from '$lib/ui/format';
   import { entrySeconds } from '$lib/domain/time';
   import { addDays, addMonths, monthStartOf, toLocalDate } from '$lib/domain/dates';
-  import { buildTimeLines, carryEdits, clientParty, invoicePeriod, overlapSeconds, toInvoiceDocument } from '$lib/domain/invoice';
+  import { toInvoiceDocument } from '$lib/domain/document';
+  import { buildTimeLines, carryEdits, clientParty, invoicePeriod, overlapSeconds } from '$lib/domain/invoice';
   import { computeTotals, currencyDigits, formatHours, formatMoney, hundredthsFromSeconds, parseMoneyInput } from '$lib/domain/money';
   import { resolveRate } from '$lib/domain/rates';
   import type { DateRange, Grouping, Id, Invoice, Paper, TimeEntry } from '$lib/domain/types';
@@ -53,7 +56,7 @@
   const settings = $derived(app.settings!);
   const digits = $derived(currencyDigits(settings.currency));
   const today = $derived(toLocalDate(clock.now));
-  const money = (m: number): string => formatMoney(m, settings.currency, digits, settings.locale);
+  const money = (m: number): string => formatMoney(m, settings.currency, digits, formatLocale());
 
   const range = $derived.by<DateRange | undefined>(() => {
     if (period === 'last-month') {
@@ -137,12 +140,12 @@
       const id = e.projectId ?? '';
       let g = map.get(id);
       if (!g) {
-        g = { id, name: projectOf(e.projectId)?.name ?? 'No project', entries: [] };
+        g = { id, name: projectOf(e.projectId)?.name ?? t('common.noProject'), entries: [] };
         map.set(id, g);
       }
       g.entries.push(e);
     }
-    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
+    return [...map.values()].sort((a, b) => compareNames(a.name, b.name));
   });
 
   const fallback = $derived(fallbackText.trim() ? parseMoneyInput(fallbackText, digits) : null);
@@ -178,7 +181,7 @@
 
   // The preview keeps the wording and hours already edited on the draft, exactly as saving will.
   const lines = $derived.by(() => {
-    const fresh = buildTimeLines(rated.ready, grouping, (id) => projectOf(id)?.name);
+    const fresh = buildTimeLines(rated.ready, grouping, (id) => projectOf(id)?.name, invoiceLanguage().fallbackDescription);
     return draft && grouping === draft.grouping ? carryEdits(fresh, draft.lines) : fresh;
   });
   const keptCharges = $derived(draft ? draft.lines.filter((l) => l.kind === 'charge') : []);
@@ -209,7 +212,7 @@
       notes: draft?.notes ?? settings.defaultNotes,
       totals: computeTotals(all, discount, tax),
     };
-    return { preview, document: toInvoiceDocument(preview, { settings, client: clientParty(client) }) };
+    return { preview, document: toInvoiceDocument(preview, { settings, client: clientParty(client), language: invoiceLanguage() }) };
   });
 
   function setGroup(g: ProjectGroup, on: boolean): void {
@@ -219,22 +222,22 @@
     const n = g.entries.filter((e) => checked[e.id]).length;
     return n === 0 ? 'none' : n === g.entries.length ? 'all' : 'some';
   }
-  const dateFmt = $derived(new Intl.DateTimeFormat(settings.locale, { month: 'short', day: 'numeric' }));
+  const dateFmt = $derived(new Intl.DateTimeFormat(formatLocale(), { month: 'short', day: 'numeric' }));
 
   /** The paper size belongs to the sender, not to one invoice, so choosing it here is choosing it for good. */
   function setPaper(size: Paper): void {
-    if (settings.paper !== size) void run('The paper size', (r) => r.saveSettings({ paper: size }));
+    if (settings.paper !== size) void run(t('common.paperSizeUnsaved'), (r) => r.saveSettings({ paper: size }));
   }
 
   async function submit(): Promise<void> {
     if (saving || !ready) return;
     problem = '';
     if (!selected.length) {
-      problem = 'Tick at least one entry.';
+      problem = t('builder.tickOne');
       return;
     }
     if (rated.missing > 0) {
-      problem = 'Some of this time has no hourly rate. Enter one under the list.';
+      problem = t('builder.needRate');
       return;
     }
     saving = true;
@@ -261,7 +264,7 @@
           const res = await repo().updateDraft(current.id, current.rev, { grouping: wantedGrouping });
           if (!res.ok) {
             await refresh();
-            problem = `${add.length || remove.length ? 'The time on the draft was saved, but the way lines are grouped was not. ' : ''}${describe(res.error)}`;
+            problem = `${add.length || remove.length ? `${t('builder.halfSaved')} ` : ''}${describe(res.error)}`;
             return;
           }
         }
@@ -287,53 +290,53 @@
 {#snippet commit(where: string)}
   <div class="commit {where}">
     <p class="sum">
-      <span class="num">{formatHours(hundredthsFromSeconds(selectedSeconds), settings.locale)} h</span>
+      <span class="num">{t('common.hours', { hours: formatHours(hundredthsFromSeconds(selectedSeconds), formatLocale()) })}</span>
       {#if doc}<span aria-hidden="true">·</span> <b class="num">{money(doc.preview.totals.total)}</b>{/if}
     </p>
     <button type="submit" form="ib-form" class="btn primary" disabled={saving || !ready || !selected.length} aria-busy={saving}>
-      {draft ? 'Save selection' : 'Create draft'}
+      {t(draft ? 'builder.save' : 'builder.create')}
     </button>
   </div>
 {/snippet}
 
 <div class="page wide">
   <div class="toolrow">
-    <a class="btn quiet icon back" href={draft ? `#/invoices/${draft.id}` : '#/invoices'} aria-label={draft ? 'Back to the draft' : 'Back to invoices'} title="Back">
+    <a class="btn quiet icon back" href={draft ? `#/invoices/${draft.id}` : '#/invoices'} aria-label={t(draft ? 'builder.backToDraft' : 'builder.backToInvoices')} title={t('common.back')}>
       <Icon name="chevron" size={18} />
     </a>
-    <h1 class="vh">{draft ? 'Change the time on this draft' : 'New invoice'}</h1>
+    <h1 class="vh">{t(draft ? 'builder.change' : 'builder.new')}</h1>
     <div class="picks">
       {#if draft}
         {@const c = clientOf(clientId)}
-        <span class="who"><span class="float" data-c={c?.color ?? 7}></span><b>{c?.name ?? 'Unknown client'}</b></span>
+        <span class="who"><span class="float" data-c={c?.color ?? 7}></span><b>{c?.name ?? t('timer.unknownClient')}</b></span>
       {:else}
-        <select class="select bare" aria-label="Client" bind:value={clientId}>
-          {#if !clientId}<option value="">Choose a client</option>{/if}
+        <select class="select bare" aria-label={t('common.client')} bind:value={clientId}>
+          {#if !clientId}<option value="">{t('builder.chooseClient')}</option>{/if}
           {#each app.clients.filter((c) => !c.archived || c.id === clientId) as c (c.id)}
             <option value={c.id}>{c.name}{uninvoiced.get(c.id) ? ` (${hm(uninvoiced.get(c.id)! * 1000)})` : ''}</option>
           {/each}
         </select>
       {/if}
-      <select class="select bare" aria-label="Time from" bind:value={period}>
-        <option value="all">All uninvoiced time</option>
-        <option value="last-month">Last month</option>
-        <option value="this-month">This month</option>
-        <option value="custom">Custom dates</option>
+      <select class="select bare" aria-label={t('builder.timeFrom')} bind:value={period}>
+        <option value="all">{t('builder.allUninvoiced')}</option>
+        <option value="last-month">{t('common.lastMonth')}</option>
+        <option value="this-month">{t('common.thisMonth')}</option>
+        <option value="custom">{t('common.customDates')}</option>
       </select>
     </div>
     {#if candidates.length}{@render commit('top')}{/if}
     {#if period === 'custom'}
       <div class="dates">
-        <input class="input" type="date" aria-label="From" bind:value={from} max={to || undefined} />
+        <input class="input" type="date" aria-label={t('common.from')} bind:value={from} max={to || undefined} />
         <span aria-hidden="true">–</span>
-        <input class="input" type="date" aria-label="To" bind:value={to} min={from || undefined} />
+        <input class="input" type="date" aria-label={t('common.to')} bind:value={to} min={from || undefined} />
       </div>
     {/if}
   </div>
 
   {#if !clientId}
     {#if totalsLoaded}
-      <p class="lone muted">{uninvoiced.size ? 'Choose a client.' : 'Nothing to invoice yet.'}</p>
+      <p class="lone muted">{t(uninvoiced.size ? 'builder.chooseClientHint' : 'builder.nothing')}</p>
     {/if}
   {:else}
     <div class="split" data-empty={ready && !candidates.length ? '' : undefined}>
@@ -341,19 +344,19 @@
         <div class="sheet">
           <PaperTray doc={doc?.document ?? null}>
             {#snippet foot()}
-              <select class="select bare" aria-label="Lines on the invoice" bind:value={grouping}>
-                <option value="task">One line per task</option>
-                <option value="project">One line per project</option>
-                <option value="entry">One line per entry</option>
+              <select class="select bare" aria-label={t('common.lines')} bind:value={grouping}>
+                <option value="task">{t('common.linePerTask')}</option>
+                <option value="project">{t('common.linePerProject')}</option>
+                <option value="entry">{t('common.linePerEntry')}</option>
               </select>
-              <div class="seg" role="group" aria-label="Paper size">
+              <div class="seg" role="group" aria-label={t('common.paperSize')}>
                 {#each ['A4', 'Letter'] as const as size (size)}
                   <button type="button" aria-pressed={settings.paper === size} onclick={() => setPaper(size)}>{size}</button>
                 {/each}
               </div>
               {#if draft && grouping !== draft.grouping && editedLines > 0}
                 <p class="regroup" role="status">
-                  Regrouping resets {editedLines === 1 ? 'the line you edited' : `the ${editedLines} lines you edited`}.
+                  {t('common.regroupResets', { count: editedLines })}
                 </p>
               {/if}
             {/snippet}
@@ -366,7 +369,7 @@
         class="choose"
         inert={saving}
         aria-busy={saving}
-        aria-label="Time on this invoice"
+        aria-label={t('builder.form')}
         onsubmit={(e) => {
           e.preventDefault();
           void submit();
@@ -374,14 +377,14 @@
       >
         {#if activeCount > 0}
           <p class="banner">
-            <span>{activeCount === 1 ? '1 timer is' : `${activeCount} timers are`} still going for {clientOf(clientId)?.name}, so that time is not included.</span>
+            <span>{t('builder.stillGoing', { count: activeCount, name: clientOf(clientId)?.name ?? t('timer.unknownClient') })}</span>
           </p>
         {/if}
 
         {#if incompleteRange}
-          <p class="lone muted">Pick both dates.</p>
+          <p class="lone muted">{t('builder.pickDates')}</p>
         {:else if loaded && !ready}
-          <p class="lone muted" role="status">Loading…</p>
+          <p class="lone muted" role="status">{t('builder.loading')}</p>
         {:else if loaded}
           {#if candidates.length}
             <div class="picker">
@@ -398,18 +401,18 @@
                         checked={gs === 'all'}
                         indeterminate={gs === 'some'}
                         onchange={(e) => setGroup(g, e.currentTarget.checked)}
-                        aria-label="All time for {g.name}"
+                        aria-label={t('builder.allFor', { name: g.name })}
                       />
                       <b>{g.name}</b>
                     </label>
-                    <span class="count">{n === g.entries.length ? `${n} ${n === 1 ? 'entry' : 'entries'}` : `${n} of ${g.entries.length}`}</span>
+                    <span class="count">{n === g.entries.length ? t('common.entries', { count: n }) : t('builder.someOf', { selected: n, total: g.entries.length })}</span>
                     <Dur seconds={g.entries.filter((e) => checked[e.id]).reduce((s, e) => s + entrySeconds(e), 0)} />
                     <button
                       type="button"
                       class="btn quiet icon fold"
                       aria-expanded={open}
-                      aria-label="Entries for {g.name}"
-                      title={open ? 'Hide entries' : 'Show entries'}
+                      aria-label={t('builder.entriesFor', { name: g.name })}
+                      title={t(open ? 'builder.hideEntries' : 'builder.showEntries')}
                       onclick={() => (opened[g.id] = !open)}
                     >
                       <Icon name="chevron" size={16} />
@@ -422,8 +425,8 @@
                           <label class="check row">
                             <input type="checkbox" bind:checked={checked[e.id]} />
                             <span class="date num">{dateFmt.format(e.startedAt)}</span>
-                            <span class="desc">{e.description || 'No note'}</span>
-                            {#if e.rate === null}<span class="tag">No rate</span>{/if}
+                            <span class="desc">{e.description || t('builder.noNote')}</span>
+                            {#if e.rate === null}<span class="tag">{t('common.noRate')}</span>{/if}
                             <Dur seconds={entrySeconds(e)} />
                           </label>
                         </li>
@@ -436,29 +439,31 @@
 
             {#if outside.length && !includeOlder}
               <button type="button" class="add" onclick={() => (includeOlder = true)}>
-                <Icon name="plus" size={14} />{outside.length} more outside this period
+                <Icon name="plus" size={14} />{t('builder.moreOutside', { count: outside.length })}
               </button>
             {/if}
 
             {#if rated.unrated > 0 || fallbackText}
               <div class="field rate">
-                <label for="ib-rate">Hourly rate for the {rated.unrated === 1 ? 'entry' : `${rated.unrated} entries`} with none ({settings.currency})</label>
+                <label for="ib-rate">{t('builder.rateForUnrated', { count: rated.unrated, currency: settings.currency })}</label>
                 <input id="ib-rate" class="input num" type="text" inputmode="decimal" bind:value={fallbackText} placeholder="0.00" />
               </div>
             {/if}
 
             {#if overlap > 0}
+              <!-- The raw message, cut at its placeholder: the duration is a component, not a string. -->
+              {@const [before, after] = t('builder.overlap').split('{time}')}
               <p class="banner">
-                <span><Dur seconds={overlap} /> of this time overlaps: more than one of these entries was going at once.</span>
+                <span>{before}<Dur seconds={overlap} />{after}</span>
               </p>
             {/if}
           {:else}
             <p class="lone muted">
               {#if outside.length}
-                Nothing in this period.
-                <button type="button" class="link" onclick={() => (period = 'all')}>Show all uninvoiced time</button>
+                {t('builder.nonePeriod')}
+                <button type="button" class="link" onclick={() => (period = 'all')}>{t('builder.showAll')}</button>
               {:else}
-                Everything for {clientOf(clientId)?.name ?? 'this client'} is invoiced.
+                {t('builder.allInvoiced', { name: clientOf(clientId)?.name ?? t('timer.unknownClient') })}
               {/if}
             </p>
           {/if}

@@ -3,14 +3,18 @@
   (clients, projects, settings, active timers); History and Invoices query on demand and re-run
   when `app.version` changes.
 */
+import { getLocale, t } from 'whisper-i18n/svelte';
 import { openRepo, type Repo } from '$lib/db/repo';
 import { entrySeconds, liveSeconds, timerState } from '$lib/domain/time';
 import { toLocalDate } from '$lib/domain/dates';
-import type { BackupStatus, Client, Err, Id, Pairing, Project, Result, Settings, TimeEntry } from '$lib/domain/types';
+import { ENGLISH_LABELS } from '$lib/domain/invoice';
+import type { BackupStatus, Client, Err, Id, InvoiceLabels, InvoiceLanguage, Pairing, Project, Result, Settings, TimeEntry } from '$lib/domain/types';
 import { clock, setTicking } from './clock.svelte';
 import { APP_VERSION } from '$lib/version';
 import { announce, toast } from '$lib/ui/toasts.svelte';
 import { hm } from '$lib/ui/format';
+import { ineligibleText, issuesText } from '$lib/ui/issues';
+import { areaWordsReady } from '$lib/i18n';
 import type { Suggestion } from '$lib/ui/suggest';
 
 export const PALETTE_SIZE = 8;
@@ -54,6 +58,35 @@ export function repo(): Repo {
 
 export function newId(): Id {
   return crypto.randomUUID();
+}
+
+// ---------------------------------------------------------------- language
+
+/** The language and script of a locale, without its region: 'en-GB' and 'en' are one, 'zh-TW' and 'zh-Hans' are not. */
+function written(locale: string): string {
+  const l = new Intl.Locale(locale).maximize();
+  return `${l.language}-${l.script}`;
+}
+
+/**
+ * The locale for numbers, dates and times. The language shown decides; the locale the data was set up with adds
+ * its region (an en-GB date, a de-CH amount) while it is that same language.
+ */
+export function formatLocale(): string {
+  const shown = getLocale();
+  const own = app.settings?.locale;
+  return own && written(own) === written(shown) ? own : shown;
+}
+
+/** The language an invoice written now is in. Throws while its words are missing, so none is stored without them. */
+export function invoiceLanguage(): InvoiceLanguage {
+  if (!areaWordsReady()) throw new Error('The words of the invoice are not loaded');
+  return {
+    locale: formatLocale(),
+    // `page` keeps its places: the page numbers go in when the PDF is laid out.
+    labels: Object.fromEntries((Object.keys(ENGLISH_LABELS) as (keyof InvoiceLabels)[]).map((k) => [k, t(`paper.${k}`)])) as Record<keyof InvoiceLabels, string>,
+    fallbackDescription: t('paper.service'),
+  };
 }
 
 // ---------------------------------------------------------------- loading
@@ -108,6 +141,7 @@ export async function boot(dbName?: string): Promise<void> {
     repoRef = await openRepo({
       name: dbName,
       appVersion: APP_VERSION,
+      invoiceLanguage,
       onVersionChange: () => {
         app.mustReload = true;
       },
@@ -140,34 +174,34 @@ export async function boot(dbName?: string): Promise<void> {
 export function describe(error: Err): string {
   switch (error.code) {
     case 'stale':
-      return 'This changed somewhere else while you were editing. Your text is still here; check it and save again.';
+      return t('error.stale');
     case 'locked':
-      return 'This time is on an invoice, so it can no longer be changed.';
+      return t('error.locked');
     case 'ineligible':
-      return error.reason;
+      return ineligibleText(error.reasons);
     case 'invalid':
-      return error.issues.join(' ');
+      return issuesText(error.issues);
     case 'not-found':
-      return 'That record no longer exists.';
+      return t('error.gone');
     case 'generation':
-      return 'A backup was restored in another tab. Reload to continue.';
+      return t('error.restored');
     case 'storage':
-      return 'The browser could not save this. Nothing was changed.';
+      return t('error.storage');
   }
 }
 
-/** Report a failed write in the persistent banner. Returns true if the result was a failure. */
+/** Report a failed write in the persistent banner; `what` is the sentence that says what did not save. Returns true if the result was a failure. */
 export function failed<T>(res: Result<T>, what: string, retry?: () => void): res is { ok: false; error: Err } {
   if (res.ok) return false;
   if (res.error.code === 'generation') app.mustReload = true;
-  app.error = { text: `${what} did not save. ${describe(res.error)}`, retry };
+  app.error = { text: `${what} ${describe(res.error)}`, retry };
   return true;
 }
 
 /** A read that rejects means the browser could not open or read its storage; say so and offer a reload. */
 export function readFailed(): void {
   app.error = {
-    text: 'Tocktivity could not read its data from the browser\'s storage. Nothing was changed. Reload the page.',
+    text: t('error.unreadable'),
     retry: () => location.reload(),
   };
 }
@@ -181,7 +215,7 @@ export function projectOf(id: Id | null): Project | undefined {
   return id ? app.projects.find((p) => p.id === id) : undefined;
 }
 export function nameOf(e: { clientId: Id; projectId: Id | null }): string {
-  const c = clientOf(e.clientId)?.name ?? 'Unknown client';
+  const c = clientOf(e.clientId)?.name ?? t('timer.unknownClient');
   const p = projectOf(e.projectId)?.name;
   return p ? `${c}, ${p}` : c;
 }
@@ -230,11 +264,11 @@ export async function startFrom(choice: Suggestion): Promise<void> {
     let projectId: Id | null = null;
     if (choice.kind === 'new-client') {
       const res = await r.saveClient({ id: newId(), name: choice.name, color: nextColor() }, null);
-      if (failed(res, `The client “${choice.name}”`)) return;
+      if (failed(res, t('unsaved.client', { name: choice.name }))) return;
       clientId = res.value.id;
     } else if (choice.kind === 'new-project') {
       const res = await r.saveProject({ id: newId(), clientId: choice.clientId, name: choice.name }, null);
-      if (failed(res, `The project “${choice.name}”`)) return;
+      if (failed(res, t('unsaved.project', { name: choice.name }))) return;
       clientId = choice.clientId;
       projectId = res.value.id;
     } else {
@@ -243,7 +277,7 @@ export async function startFrom(choice: Suggestion): Promise<void> {
     }
     const id = newId();
     const res = await r.startTimer({ id, clientId, projectId, at });
-    if (failed(res, 'The new timer', () => void startFrom(choice))) return;
+    if (failed(res, t('unsaved.timer'), () => void startFrom(choice))) return;
     app.noteFor = id;
     await refresh();
     void askToPersist();
@@ -274,12 +308,12 @@ function seenRev(id: Id): number | undefined {
 export async function pause(id: Id): Promise<TimeEntry | null> {
   const rev = seenRev(id);
   if (rev === undefined) return null;
-  return command(id, 'Pausing the timer', (r, at) => r.pauseTimer(id, rev, at));
+  return command(id, t('unsaved.pause'), (r, at) => r.pauseTimer(id, rev, at));
 }
 export async function resume(id: Id): Promise<TimeEntry | null> {
   const rev = seenRev(id);
   if (rev === undefined) return null;
-  return command(id, 'Resuming the timer', (r, at) => r.resumeTimer(id, rev, at));
+  return command(id, t('unsaved.resume'), (r, at) => r.resumeTimer(id, rev, at));
 }
 
 export async function stop(id: Id): Promise<void> {
@@ -287,14 +321,14 @@ export async function stop(id: Id): Promise<void> {
   if (!before) return;
   const wasRunning = isRunning(before);
   const label = nameOf(before);
-  const stopped = await command(id, 'Stopping the timer', (r, at) => r.stopTimer(id, before.rev, at));
+  const stopped = await command(id, t('unsaved.stop'), (r, at) => r.stopTimer(id, before.rev, at));
   if (!stopped) return;
-  toast(`Stopped ${label} · ${hm(entrySeconds(stopped) * 1000)}`, {
-    actionLabel: 'Undo',
+  toast(t('timer.stopped', { name: label, time: hm(entrySeconds(stopped) * 1000) }), {
+    actionLabel: t('app.undo'),
     action: () => {
       void (async () => {
         const res = await repo().reopenTimer(id, stopped.rev, wasRunning);
-        if (!failed(res, 'Undoing the stop')) await refresh();
+        if (!failed(res, t('unsaved.undoStop'))) await refresh();
       })();
     },
   });
@@ -305,11 +339,11 @@ export async function pauseAll(): Promise<void> {
   const running = app.active.filter(isRunning);
   for (const e of running) {
     const res = await repo().pauseTimer(e.id, e.rev, at);
-    if (failed(res, `Pausing ${nameOf(e)}`)) break;
+    if (failed(res, t('unsaved.pauseNamed', { name: nameOf(e) }))) break;
   }
   await refresh();
   // The rows show it; only a screen reader needs telling.
-  if (running.length) announce(`Paused ${running.length} timers.`);
+  if (running.length) announce(t('timer.pausedMany', { count: running.length }));
 }
 
 export async function resumeAll(): Promise<void> {
@@ -317,17 +351,17 @@ export async function resumeAll(): Promise<void> {
   const paused = app.active.filter((e) => !isRunning(e));
   for (const e of paused) {
     const res = await repo().resumeTimer(e.id, e.rev, at);
-    if (failed(res, `Resuming ${nameOf(e)}`)) break;
+    if (failed(res, t('unsaved.resumeNamed', { name: nameOf(e) }))) break;
   }
   await refresh();
-  if (paused.length) announce(`Resumed ${paused.length} timers.`);
+  if (paused.length) announce(t('timer.resumedMany', { count: paused.length }));
 }
 
 export async function setNote(id: Id, text: string): Promise<void> {
   const e = app.active.find((x) => x.id === id);
   if (!e) return;
   const res = await repo().updateEntry(id, e.rev, { description: text });
-  if (!failed(res, 'The note', () => void setNote(id, text))) await refresh();
+  if (!failed(res, t('unsaved.note'), () => void setNote(id, text))) await refresh();
 }
 
 /** Run a write, report a failure in the banner, refresh shared state on success. */

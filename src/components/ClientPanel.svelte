@@ -1,5 +1,7 @@
 <script lang="ts" module>
-  import { app, describe, refresh, repo } from '$lib/state/app.svelte';
+  import { t } from 'whisper-i18n/svelte';
+  import type { WhisperKey } from 'whisper-i18n';
+  import { app, describe, formatLocale, refresh, repo } from '$lib/state/app.svelte';
   import { announce, toast } from '$lib/ui/toasts.svelte';
   import { currencyDigits, decimalString, formatMoney, parseMoneyInput } from '$lib/domain/money';
   import type { Client, Id, Minor, Result } from '$lib/domain/types';
@@ -9,12 +11,12 @@
   /** "$85.00/h" in the app's currency. */
   export function perHour(minor: Minor): string {
     const currency = app.settings?.currency ?? 'USD';
-    return `${formatMoney(minor, currency, currencyDigits(currency), app.settings?.locale ?? 'en-US')}/h`;
+    return t('common.perHour', { amount: formatMoney(minor, currency, currencyDigits(currency), formatLocale()) });
   }
 
   /** The message for a rate that does not parse, with an example in the currency's own precision. */
   export function rateHint(digits: number): string {
-    return `Enter an amount, like ${digits ? '95.50' : '9500'}.`;
+    return t('client.rateHint', { example: digits ? '95.50' : '9500' });
   }
 
   /**
@@ -33,8 +35,9 @@
 
   /** Said once, when it is true: a new rate applies to time from now on. Undo puts the old one back. */
   export function rateChanged(after: Client, before: Minor | null): void {
-    toast(`${after.name}: ${after.rate === null ? 'no rate' : perHour(after.rate)} for new time.`, {
-      actionLabel: 'Undo',
+    const text = after.rate === null ? t('client.rateNoneNewTime', { name: after.name }) : t('client.rateNewTime', { name: after.name, rate: perHour(after.rate) });
+    toast(text, {
+      actionLabel: t('app.undo'),
       action: () => {
         void (async () => {
           const now = app.clients.find((x) => x.id === after.id);
@@ -67,7 +70,16 @@
   let { target, onclose }: Props = $props();
 
   /** Names for the floats, so a screen reader can tell the swatches apart. */
-  const COLOR_NAMES = ['Blue', 'Teal', 'Green', 'Olive', 'Amber', 'Pink', 'Violet', 'Slate'];
+  const COLOR_NAMES: WhisperKey[] = [
+    'client.blue',
+    'client.teal',
+    'client.green',
+    'client.olive',
+    'client.amber',
+    'client.pink',
+    'client.violet',
+    'client.slate',
+  ];
 
   let base = $state<Client | null>(null);
   let loadedFor = $state<string | null>(null);
@@ -96,16 +108,16 @@
 
   $effect(() => {
     // Fill the fields each time the panel opens, from the record as it is now.
-    const t = target;
-    if (t === null) {
+    const opened = target;
+    if (opened === null) {
       loadedFor = null;
       return;
     }
-    if (loadedFor === t) return;
-    loadedFor = t;
+    if (loadedFor === opened) return;
+    loadedFor = opened;
     problem = nameError = rateError = '';
     confirmDelete = false;
-    const c = app.clients.find((x) => x.id === t);
+    const c = app.clients.find((x) => x.id === opened);
     if (!c) {
       onclose();
       return;
@@ -134,7 +146,7 @@
     problem = nameError = rateError = '';
     const patch: ClientPatch = {};
     const n = name.trim();
-    if (!n) nameError = 'A client needs a name.';
+    if (!n) nameError = t('issue.clientName');
     else if (n !== c.name) patch.name = n;
     if (color !== c.color) patch.color = color;
     if (contactName.trim() !== c.contactName) patch.contactName = contactName;
@@ -179,9 +191,9 @@
     const ok = await commit();
     if (base) {
       // Nothing typed is dropped without a word: say what could not be kept, since the panel is going.
-      if (!ok && problem) toast(`${base.name} did not save. ${problem}`);
-      else if (nameError) toast(`A client needs a name, so it is still ${base.name}.`);
-      else if (rateError) toast(`“${rateText.trim()}” is not an amount, so ${base.name}’s rate was not changed.`);
+      if (!ok && problem) toast(`${t('common.unsaved', { name: base.name })} ${problem}`);
+      else if (nameError) toast(t('client.nameKept', { name: base.name }));
+      else if (rateError) toast(t('client.rateKept', { text: rateText.trim(), name: base.name }));
     }
     onclose();
   }
@@ -217,12 +229,12 @@
       const done = res.value;
       base = done;
       if (!archived) {
-        announce(`Restored ${done.name}.`);
+        announce(t('common.restored', { name: done.name }));
         return;
       }
       onclose();
-      toast(`Archived ${done.name}. Its time and invoices are kept.`, {
-        actionLabel: 'Undo',
+      toast(t('client.archived', { name: done.name }), {
+        actionLabel: t('app.undo'),
         action: () => {
           void (async () => {
             const back = await repo().setArchived('client', done.id, done.rev, false);
@@ -250,7 +262,7 @@
         return;
       }
       await refresh();
-      toast(`Deleted ${c.name}.`);
+      toast(t('common.deleted', { name: c.name }));
       onclose();
     } finally {
       busy = false;
@@ -258,7 +270,7 @@
   }
 </script>
 
-<Dialog open={target !== null} kind="panel" label={base?.name || 'Client'} onclose={() => void close()}>
+<Dialog open={target !== null} kind="panel" label={base?.name || t('common.client')} onclose={() => void close()}>
   <form
     class="panel-body"
     novalidate
@@ -274,34 +286,34 @@
         type="text"
         maxlength="120"
         autocomplete="off"
-        aria-label="Name"
+        aria-label={t('common.name')}
         bind:value={name}
         onblur={() => void commit()}
         aria-invalid={nameError ? 'true' : undefined}
         aria-describedby={nameError ? 'cp-name-error' : undefined}
       />
-      {#if base?.archived}<span class="tag">Archived</span>{/if}
-      <button type="button" class="btn quiet icon" onclick={() => void close()} aria-label="Close"><Icon name="x" /></button>
+      {#if base?.archived}<span class="tag">{t('common.archived')}</span>{/if}
+      <button type="button" class="btn quiet icon" onclick={() => void close()} aria-label={t('common.close')}><Icon name="x" /></button>
     </header>
 
     <div class="panel-main stack">
       {#if nameError}<p id="cp-name-error" class="error-text">{nameError}</p>{/if}
 
       <fieldset class="colors">
-        <legend class="vh">Colour</legend>
+        <legend class="vh">{t('client.color')}</legend>
         <div class="swatches">
           {#each { length: PALETTE_SIZE } as _, i (i)}
-            <label class="swatch" title={COLOR_NAMES[i]}>
+            <label class="swatch" title={t(COLOR_NAMES[i]!)}>
               <input class="vh" type="radio" name="cp-color" value={i} bind:group={color} onchange={() => void commit()} />
               <span class="float" data-c={i}></span>
-              <span class="vh">{COLOR_NAMES[i]}</span>
+              <span class="vh">{t(COLOR_NAMES[i]!)}</span>
             </label>
           {/each}
         </div>
       </fieldset>
 
       <div class="srow">
-        <label class="srow-label" for="cp-rate">Hourly rate</label>
+        <label class="srow-label" for="cp-rate">{t('common.rate')}</label>
         <div class="srow-ctl">
           <input
             id="cp-rate"
@@ -309,7 +321,7 @@
             type="text"
             inputmode="decimal"
             autocomplete="off"
-            placeholder="None"
+            placeholder={t('common.none')}
             bind:value={rateText}
             onblur={() => void commit()}
             aria-invalid={rateError ? 'true' : undefined}
@@ -323,28 +335,28 @@
       <div class="discs">
         <details class="disc">
           <summary>
-            <span class="disc-name">Bill to</span>
+            <span class="disc-name">{t('client.billTo')}</span>
             <span class="disc-value">{billTo}</span>
             <Icon name="chevron" size={16} />
           </summary>
           <div class="disc-body">
             <!-- Shaped like the block that prints under "Bill to"; the email stays a field of its own. -->
             <div class="bill">
-              <input class="bill-name" type="text" maxlength="120" autocomplete="off" aria-label="Contact name" placeholder="Contact name" bind:value={contactName} onblur={() => void commit()} />
-              <textarea class="bill-address" rows="3" aria-label="Address" placeholder="Address" bind:value={address} onblur={() => void commit()}></textarea>
+              <input class="bill-name" type="text" maxlength="120" autocomplete="off" aria-label={t('client.contact')} placeholder={t('client.contact')} bind:value={contactName} onblur={() => void commit()} />
+              <textarea class="bill-address" rows="3" aria-label={t('client.address')} placeholder={t('client.address')} bind:value={address} onblur={() => void commit()}></textarea>
             </div>
-            <input class="input" type="email" maxlength="200" autocomplete="off" aria-label="Email" placeholder="Email" bind:value={email} onblur={() => void commit()} />
+            <input class="input" type="email" maxlength="200" autocomplete="off" aria-label={t('client.email')} placeholder={t('client.email')} bind:value={email} onblur={() => void commit()} />
           </div>
         </details>
 
         <details class="disc">
           <summary>
-            <span class="disc-name">Private note</span>
+            <span class="disc-name">{t('client.note')}</span>
             <span class="disc-value">{firstLine(notes)}</span>
             <Icon name="chevron" size={16} />
           </summary>
           <div class="disc-body">
-            <textarea class="textarea" rows="3" aria-label="Private note" bind:value={notes} onblur={() => void commit()}></textarea>
+            <textarea class="textarea" rows="3" aria-label={t('client.note')} bind:value={notes} onblur={() => void commit()}></textarea>
           </div>
         </details>
       </div>
@@ -355,18 +367,18 @@
     <footer class="panel-foot">
       {#if base}
         {#if confirmDelete}
-          <span class="muted confirm">Delete {base.name}{projectCount ? ` and its ${projectCount === 1 ? 'project' : `${projectCount} projects`}` : ''}?</span>
-          <button type="button" class="btn danger" onclick={remove} disabled={busy}>Delete</button>
-          <button type="button" class="btn quiet" onclick={() => (confirmDelete = false)}>Keep</button>
+          <span class="muted confirm">{projectCount ? t('client.deleteWithProjects', { name: base.name, count: projectCount }) : t('client.deleteAsk', { name: base.name })}</span>
+          <button type="button" class="btn danger" onclick={remove} disabled={busy}>{t('common.delete')}</button>
+          <button type="button" class="btn quiet" onclick={() => (confirmDelete = false)}>{t('common.keep')}</button>
         {:else}
           <button type="button" class="btn quiet" onclick={() => setArchived(!base!.archived)} disabled={busy}>
-            {#if base.archived}<Icon name="undo" size={16} />Restore{:else}<Icon name="archive" size={16} />Archive{/if}
+            {#if base.archived}<Icon name="undo" size={16} />{t('common.restore')}{:else}<Icon name="archive" size={16} />{t('common.archive')}{/if}
           </button>
-          <button type="button" class="btn quiet danger" onclick={() => (confirmDelete = true)}><Icon name="trash" size={16} />Delete</button>
+          <button type="button" class="btn quiet danger" onclick={() => (confirmDelete = true)}><Icon name="trash" size={16} />{t('common.delete')}</button>
         {/if}
       {/if}
       <span class="spacer"></span>
-      {#if !confirmDelete}<button type="button" class="btn" onclick={() => void close()}>Done</button>{/if}
+      {#if !confirmDelete}<button type="button" class="btn" onclick={() => void close()}>{t('common.done')}</button>{/if}
     </footer>
   </form>
 </Dialog>

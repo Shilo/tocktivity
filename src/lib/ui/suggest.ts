@@ -1,4 +1,5 @@
 /** What the start field offers for a typed query. Pure, so it can be tested without a browser. */
+import { compareNames } from '$lib/i18n';
 
 export interface NamedClient {
   id: string;
@@ -74,7 +75,7 @@ export function suggest(
   const byRecency = (a: { key: string }, b: { key: string }): number =>
     (recentRank.get(a.key) ?? Infinity) - (recentRank.get(b.key) ?? Infinity);
   const byName = (a: { client: string; project: string }, b: { client: string; project: string }): number =>
-    a.client.localeCompare(b.client) || a.project.localeCompare(b.project);
+    compareNames(a.client, b.client) || compareNames(a.project, b.project);
 
   if (!q) {
     const recent = pairs.filter((p) => p.recent).sort(byRecency);

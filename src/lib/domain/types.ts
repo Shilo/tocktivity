@@ -117,6 +117,44 @@ export interface Totals {
 
 export type Paper = 'A4' | 'Letter';
 
+/**
+ * Every word printed on an invoice, in the language it was written in. `page` holds the places {page} and
+ * {count}. The three column names are always hours, an hourly rate and an amount, never a quantity or a price.
+ */
+export interface InvoiceLabels {
+  title: string;
+  number: string;
+  issueDate: string;
+  dueDate: string;
+  period: string;
+  from: string;
+  billTo: string;
+  description: string;
+  hours: string;
+  rate: string;
+  amount: string;
+  subtotal: string;
+  discount: string;
+  /** Used when the tax has no name of its own. */
+  tax: string;
+  total: string;
+  amountDue: string;
+  paymentInstructions: string;
+  notes: string;
+  taxId: string;
+  paidOn: string;
+  void: string;
+  draft: string;
+  page: string;
+}
+
+/** The language an invoice is written in: its words, its number and date formats, and the text of an unnamed line. */
+export interface InvoiceLanguage {
+  locale: string;
+  labels: InvoiceLabels;
+  fallbackDescription: string;
+}
+
 export interface InvoiceSnapshot {
   business: BusinessParty;
   client: Party;
@@ -125,6 +163,8 @@ export interface InvoiceSnapshot {
   locale: string;
   paper: Paper;
   template: number;
+  /** The printed words. Invoices issued before the app had languages have none and print in English. */
+  labels?: InvoiceLabels;
   /** Provenance, kept after void. */
   entryIds: Id[];
 }
@@ -176,11 +216,132 @@ export interface Settings {
 // ---------------------------------------------------------------------------
 // Results and errors
 
+/**
+ * What is wrong, by name and values. The data layer has no words of its own: the interface says each one in the
+ * language shown (locale key `issue.<code>`), and the type keeps the two in step.
+ */
+export type IssueCode =
+  // Something only a fault in the app can cause; `detail` says it in English, for a bug report.
+  | 'internal'
+  | 'tooLarge'
+  // Clients, projects and rates
+  | 'clientGone'
+  | 'projectGone'
+  | 'projectElsewhere'
+  | 'clientName'
+  | 'projectName'
+  | 'rate'
+  | 'clientInUse'
+  | 'projectInUse'
+  // Timers and entries
+  | 'resumeStopped'
+  | 'undoOnlyStop'
+  | 'undoTooOld'
+  | 'discardStopped'
+  | 'spanNone'
+  | 'spanInvalid'
+  | 'spanOpenEarlier'
+  | 'spanOpenStopped'
+  | 'spanBackwards'
+  | 'spanEndsLater'
+  | 'spanStartsLater'
+  | 'spanOverlap'
+  | 'spanKeepOpen'
+  | 'spanNoOpen'
+  | 'timeInvalid'
+  | 'startSkipped'
+  | 'endSkipped'
+  // Settings
+  | 'prefix'
+  | 'terms'
+  | 'tax'
+  | 'currency'
+  | 'currencyLocked'
+  | 'clientRateTooLarge'
+  | 'projectRateTooLarge'
+  | 'entryRateTooLarge'
+  | 'nextNumberWhole'
+  | 'nextNumberMax'
+  | 'nextNumberUsed'
+  // Invoices
+  | 'unrated'
+  | 'draftOnly'
+  | 'invoiceTooLarge'
+  | 'notOnDraft'
+  | 'invoiceDate'
+  | 'dueDate'
+  | 'dueBeforeIssue'
+  | 'discount'
+  | 'lineDescription'
+  | 'lineHours'
+  | 'chargeDescription'
+  | 'chargeAmount'
+  | 'chargeTooLarge'
+  | 'businessName'
+  | 'noLines'
+  | 'draftMismatch'
+  | 'draftNotBillable'
+  | 'numbersUsedUp'
+  | 'numberTaken'
+  | 'payIssuedOnly'
+  | 'payDate'
+  | 'notPaid'
+  | 'voidPaid'
+  | 'voidIssuedOnly'
+  // Backups
+  | 'backupOutdated'
+  | 'fileNotJson'
+  | 'fileNotBackup'
+  | 'fileVersion'
+  | 'fileEmpty'
+  | 'fileField'
+  | 'fileRow'
+  | 'fileStopsEarly'
+  | 'fileAmount'
+  | 'fileTotals'
+  | 'fileDraftNumber'
+  | 'fileSnapshotEntries'
+  | 'filePaidOn'
+  | 'fileClientGone'
+  | 'fileProjectGone'
+  | 'fileProjectElsewhere'
+  | 'fileSameId'
+  | 'fileSameNumber'
+  | 'fileSameSequence'
+  | 'fileEntryTwice'
+  | 'fileEntryGone'
+  | 'fileEntryUnlinked'
+  | 'fileInvoiceGone'
+  | 'fileInvoiceVoid'
+  | 'fileInvoiceElsewhere'
+  | 'fileInvoiceActive'
+  | 'fileInvoiceUnlisted'
+  | 'fileNumberUnlisted'
+  | 'fileMore';
+
+/** The record of a backup file an issue is about: by position while it is read, by name or id once it is known. */
+export interface IssuePlace {
+  kind: 'client' | 'project' | 'entry' | 'invoice' | 'settings';
+  id?: string | number;
+  /** The invoice line, from 1. */
+  line?: number;
+}
+
+export interface Issue {
+  code: IssueCode;
+  vars?: Record<string, string | number>;
+  at?: IssuePlace;
+}
+
+/** Why an entry cannot go on an invoice. */
+export type IneligibleReason = 'otherClient' | 'invoiced' | 'active' | 'notBillable' | 'noTime' | 'gone';
+
 export type Err =
   | { code: 'stale'; current: unknown } // rev or state mismatch: the form keeps its input
   | { code: 'locked'; invoiceId: Id } // claimed entry
-  | { code: 'ineligible'; entryIds: Id[]; reason: string }
-  | { code: 'invalid'; issues: string[] }
+  /** `reasons` counts the refused entries by why each was refused. */
+  | { code: 'ineligible'; entryIds: Id[]; reasons: Partial<Record<IneligibleReason, number>> }
+  | { code: 'invalid'; issues: Issue[] }
   | { code: 'not-found' }
   | { code: 'generation' } // a restore happened in another tab: reload
   | { code: 'storage'; cause: unknown };
@@ -344,27 +505,7 @@ export interface InvoiceDocument {
   isDraft: boolean;
   /** null for drafts. */
   number: string | null;
-  labels: {
-    title: string;
-    number: string;
-    issueDate: string;
-    dueDate: string;
-    period: string;
-    from: string;
-    billTo: string;
-    description: string;
-    hours: 'Hours';
-    rate: 'Hourly Rate';
-    amount: 'Amount';
-    subtotal: string;
-    total: string;
-    paymentInstructions: string;
-    notes: string;
-    taxId: string;
-    paidOn: string;
-    void: string;
-    draft: string;
-  };
+  labels: InvoiceLabels;
   issueDate: string;
   dueDate: string;
   period: string | null;
@@ -383,6 +524,7 @@ export interface InvoiceDocument {
 export interface LiveInvoiceContext {
   settings: Settings;
   client: Party;
+  language: InvoiceLanguage;
 }
 
 // ---------------------------------------------------------------------------

@@ -71,7 +71,7 @@ describe('export and parse', () => {
     const { file } = await repo.exportBackup();
     expect(file).toMatchObject({ format: 'tocktivity-backup', version: 1, app: '0.1.0', exportedAt: now });
     const parsed = parseBackup(backupToJson(file));
-    if (!parsed.ok) throw new Error(parsed.issues.join('\n'));
+    if (!parsed.ok) throw new Error(JSON.stringify(parsed.issues));
     expect(parsed.file).toEqual(JSON.parse(backupToJson(file)));
     expect(parsed.file.data.entries).toHaveLength(6);
     expect(parsed.file.data.highestSequence).toBe(3);
@@ -136,6 +136,7 @@ describe('export and parse', () => {
         inv.lines.push({ kind: 'charge', key: 'charge:x', description: 'x', amount: Number.MAX_SAFE_INTEGER });
         inv.totals = { subtotal: Number.MAX_SAFE_INTEGER, discount: 0, tax: 0, total: Number.MAX_SAFE_INTEGER };
       }],
+      ['an invoice whose labels are not all there', (d) => void delete (d.invoices.find((i) => i.id === 'inv1')!.snapshot!.labels as { total?: string }).total],
       ['a sequence past 999,999,999', (d) => void (d.invoices.find((i) => i.id === 'inv1')!.sequence = 1_000_000_000)],
       ['a client rate past the cap', (d) => void (d.clients[0]!.rate = 1e13)],
       ['an issued-number registry that is not a list of strings', (d) => void (d.issuedNumbers = [1 as never])],
@@ -157,11 +158,11 @@ describe('export and parse', () => {
     copy.data.entries.push(null as never);
     const r = validateBackupData(copy.data);
     expect(r.ok).toBe(false);
-    expect(!r.ok && r.issues.join('\n')).toMatch(/Entry 7/);
+    expect(!r.ok && r.issues).toContainEqual({ code: 'fileRow', at: { kind: 'entry', id: 7 } });
     const holes = JSON.parse(JSON.stringify(file)) as BackupFile;
     holes.data.clients = [holes.data.clients[0]!, , holes.data.clients[1]!] as never; // eslint-disable-line no-sparse-arrays
     const h = validateBackupData(holes.data);
-    expect(!h.ok && h.issues.join('\n')).toMatch(/Client 2: missing/);
+    expect(!h.ok && h.issues).toContainEqual({ code: 'fileRow', at: { kind: 'client', id: 2 } });
     const seg = JSON.parse(JSON.stringify(file)) as BackupFile;
     const e = seg.data.entries.find((x) => x.stoppedAt !== null)!;
     const s0 = e.segments[0]!;
@@ -180,6 +181,16 @@ describe('export and parse', () => {
     expect(r.ok).toBe(true);
   });
 
+  test('a file from before invoices kept their labels still loads, and gains none', async () => {
+    const { repo } = await populated();
+    const { file } = await repo.exportBackup();
+    const copy = JSON.parse(JSON.stringify(file)) as BackupFile;
+    for (const i of copy.data.invoices) delete i.snapshot?.labels;
+    const r = parseBackup(JSON.stringify(copy));
+    if (!r.ok) throw new Error(JSON.stringify(r.issues));
+    expect(r.file.data.invoices).toEqual(copy.data.invoices);
+  });
+
   test('startedAt and open are recomputed rather than trusted', async () => {
     const { repo } = await populated();
     const { file } = await repo.exportBackup();
@@ -189,7 +200,7 @@ describe('export and parse', () => {
     (e as { open?: 1 }).open = 1;
     (e as unknown as Record<string, unknown>).junk = 'x';
     const r = parseBackup(JSON.stringify(copy));
-    if (!r.ok) throw new Error(r.issues.join());
+    if (!r.ok) throw new Error(JSON.stringify(r.issues));
     const out = r.file.data.entries.find((x) => x.id === e.id)!;
     expect(out.startedAt).toBe(e.segments[0]!.start);
     expect('open' in out).toBe(false);
@@ -203,7 +214,7 @@ describe('restore', () => {
     const b = await connect(name);
     const json = backupToJson((await b.exportBackup()).file);
     const p = await b.previewRestore(json);
-    if (!p.ok) throw new Error(p.issues.join());
+    if (!p.ok) throw new Error(JSON.stringify(p.issues));
     expect(err(await b.restoreBackup(p.data, p.exportedAt, 'not-the-generation', p.preview.changeCount))).toBe('generation');
     const before = a.generation;
     val(await b.restoreBackup(p.data, p.exportedAt, p.preview.generation, p.preview.changeCount));
@@ -233,7 +244,7 @@ describe('restore', () => {
     await issue(repo, 'c');
 
     const p = await repo.previewRestore(old);
-    if (!p.ok) throw new Error(p.issues.join());
+    if (!p.ok) throw new Error(JSON.stringify(p.issues));
     expect(p.preview.lastInvoiceNumber).toBe('INV-0001');
     expect(p.preview.laterInvoices.map((i) => [i.number, i.clientName])).toEqual([
       ['INV-0002', 'Acme'],
@@ -261,7 +272,7 @@ describe('restore', () => {
     await entry(a);
     const heard = new Promise<ChangeEvent>((resolve) => b.onChange(resolve));
     const p = await restoring.previewRestore(backupToJson(file));
-    if (!p.ok) throw new Error(p.issues.join());
+    if (!p.ok) throw new Error(JSON.stringify(p.issues));
     val(await restoring.restoreBackup(p.data, p.exportedAt, p.preview.generation, p.preview.changeCount));
     expect((await heard).restored).toBe(true);
     expect((await restoring.listClients()).map((c) => c.id)).toEqual(['c1', 'c2']);

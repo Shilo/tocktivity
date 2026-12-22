@@ -5,6 +5,7 @@
     value is valid. `onsave` returns a message when the value cannot be stored; the field then stays open.
   */
   import { tick, type Snippet } from 'svelte';
+  import { t } from 'whisper-i18n/svelte';
 
   interface Props {
     value: string;
@@ -23,7 +24,7 @@
     /** How the value looks at rest, when it is more than the text itself. */
     children?: Snippet;
   }
-  let { value, label, empty = 'Set', align = 'start', inputmode = 'text', maxlength = 120, placeholder = '', size, disabled = false, onsave, children }: Props = $props();
+  let { value, label, empty = t('edit.set'), align = 'start', inputmode = 'text', maxlength = 120, placeholder = '', size, disabled = false, onsave, children }: Props = $props();
 
   let editing = $state(false);
   let draft = $state('');
@@ -55,7 +56,7 @@
           return;
         }
       } catch {
-        problem = 'That could not be saved. Try again.';
+        problem = t('edit.failed');
         return;
       } finally {
         busy = false;
@@ -101,7 +102,7 @@
     {#if problem}<span class="ie-problem" role="alert">{problem}</span>{/if}
   </span>
 {:else}
-  <button bind:this={button} type="button" class="ie" class:is-empty={!value} data-align={align} {disabled} aria-label="{label}: {value || empty}. Edit" onclick={edit}>
+  <button bind:this={button} type="button" class="ie" class:is-empty={!value} data-align={align} {disabled} aria-label={t('edit.button', { label, value: value || empty })} onclick={edit}>
     {#if children && value}{@render children()}{:else}{value || empty}{/if}
   </button>
 {/if}

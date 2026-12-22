@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "check": "svelte-check --tsconfig ./tsconfig.json && npm run check:locales",
+    "check:locales": "whisper-i18n check",
     "test": "vitest run",
     "test:e2e": "vite build && playwright test",
     "shots": "node scripts/shots.mjs"
@@ -30,6 +31,15 @@
   "dependencies": {
     "@fontsource-variable/red-hat-text": "^5.3.1",
     "idb": "^8.0.4",
-    "pdfmake": "^0.3.16"
+    "pdfmake": "^0.3.16",
+    "whisper-i18n": "^3.1.1"
+  },
+  "whisper-i18n": {
+    "locales": [
+      "src/locales",
+      "src/locales/areas"
+    ],
+    "source": "en",
+    "usage": "src"
   }
 }

@@ -31,6 +31,8 @@ const doc = { number: 'INV-1', isDraft: false, billTo: { name: 'Halden & Co' } }
 
 async function load() {
   vi.resetModules();
+  // The fresh modules speak through a fresh whisper-i18n: give it the words again.
+  await import('../../test/setup');
   return import('./index');
 }
 
@@ -56,10 +58,12 @@ describe('makeInvoicePdf', () => {
   });
 
   it('rejects in plain language when the worker reports a failure, and keeps the healthy worker', async () => {
-    FakeWorker.answer = (w, req) => queueMicrotask(() => w.reply({ id: req.id, ok: false, error: 'font missing' }));
+    FakeWorker.answer = (w, req) => queueMicrotask(() => w.reply({ id: req.id, ok: false, error: 'font missing', font: false }));
     const { makeInvoicePdf } = await load();
     await expect(makeInvoicePdf(doc)).rejects.toThrow('The PDF could not be created: font missing');
     expect(FakeWorker.instances[0]!.terminated).toBe(false);
+    FakeWorker.answer = (w, req) => queueMicrotask(() => w.reply({ id: req.id, ok: false, error: 'HTTP 503', font: true }));
+    await expect(makeInvoicePdf(doc)).rejects.toThrow(/Check the connection and try again/);
   });
 
   it('discards a crashed worker and starts a fresh one next time', async () => {

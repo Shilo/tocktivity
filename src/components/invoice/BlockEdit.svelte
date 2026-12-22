@@ -5,6 +5,7 @@
     text back. `onsave` returns a message when the text cannot be stored; the area then stays open.
   */
   import { tick } from 'svelte';
+  import { t } from 'whisper-i18n/svelte';
 
   interface Props {
     value: string;
@@ -94,7 +95,7 @@
     {#if problem}<p class="error-text" role="alert">{problem}</p>{/if}
   </div>
 {:else}
-  <button bind:this={button} type="button" class="be" aria-label="{label}: {value}. Edit" onclick={edit}>{value}</button>
+  <button bind:this={button} type="button" class="be" aria-label={t('edit.button', { label, value })} onclick={edit}>{value}</button>
 {/if}
 
 <style>

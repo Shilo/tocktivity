@@ -12,7 +12,8 @@ src/lib/domain/     pure functions, no browser APIs, no Svelte
   dates.ts          LocalDate, local-day bounds, ranges, week start, wall-clock parsing (DST rules)
   money.ts          integer arithmetic, rounding, formatting
   rates.ts          rate resolution
-  invoice.ts        eligibility, grouping, lines, totals, overlap, snapshot, toInvoiceDocument
+  invoice.ts        eligibility, grouping, lines, totals, overlap, snapshot
+  document.ts       toInvoiceDocument: what a renderer prints of an invoice (apart, so the timers do not load it)
 src/lib/db/
   schema.ts         open, version upgrades
   repo.ts           every mutation and query (the only writer)

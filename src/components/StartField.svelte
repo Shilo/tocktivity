@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { t } from 'whisper-i18n/svelte';
   import Icon from './Icon.svelte';
+  import { rich } from '$lib/i18n';
   import { suggest, type NamedClient, type NamedProject, type Pairing, type Suggestion } from '$lib/ui/suggest';
 
   interface Props {
@@ -87,7 +89,7 @@
 <form
   class="start"
   role="search"
-  aria-label="Start a timer"
+  aria-label={t('start.title')}
   onsubmit={(e) => {
     e.preventDefault();
     if (open) choose(options[active]);
@@ -109,22 +111,22 @@
       autocomplete="off"
       autocapitalize="words"
       spellcheck="false"
-      aria-label="Start a timer: client or project"
+      aria-label={t('start.field')}
       aria-expanded={shown}
       aria-controls="start-list"
       aria-autocomplete="list"
       aria-activedescendant={shown ? `start-opt-${active}` : undefined}
-      placeholder={hasClients ? 'New timer' : 'Type a client’s name'}
+      placeholder={t(hasClients ? 'start.placeholder' : 'start.placeholderFirst')}
       {oninput}
       onkeydown={onkey}
       onfocus={() => (open = true)}
       onclick={() => (open = true)}
     />
-    <button type="submit" class="btn primary" data-idle={!query.trim() || undefined} disabled={busy} aria-busy={busy}>Start</button>
+    <button type="submit" class="btn primary" data-idle={!query.trim() || undefined} disabled={busy} aria-busy={busy}>{t('start.button')}</button>
   </div>
 
   {#if shown}
-    <ul bind:this={list} id="start-list" class="pop" role="listbox" aria-label="Clients and projects">
+    <ul bind:this={list} id="start-list" class="pop" role="listbox" aria-label={t('start.list')}>
       {#each options as s, i (s.key)}
         <!-- Keys are handled on the input, as the combobox pattern requires. -->
         <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -141,10 +143,10 @@
             <span class="text"><b>{s.client}</b>{#if s.project}<span class="proj">{s.project}</span>{/if}</span>
           {:else if s.kind === 'new-project'}
             <span class="plus"><Icon name="plus" size={14} /></span>
-            <span class="text">New project <b>{s.name}</b> for {s.client}</span>
+            <span class="text">{@html rich('start.newProject', { name: s.name, client: s.client })}</span>
           {:else}
             <span class="plus"><Icon name="plus" size={14} /></span>
-            <span class="text">New client <b>{s.name}</b></span>
+            <span class="text">{@html rich('start.newClient', { name: s.name })}</span>
           {/if}
         </li>
       {/each}
@@ -242,7 +244,8 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  b {
+  /* Global inside the row: the markup of a message carries no scope of its own. */
+  .text :global(b) {
     font-weight: 600;
   }
   .proj {

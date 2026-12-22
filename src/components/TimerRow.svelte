@@ -15,6 +15,7 @@
 
 <script lang="ts">
   import { tick } from 'svelte';
+  import { t } from 'whisper-i18n/svelte';
   import Icon from './Icon.svelte';
   import { clockParts, spoken } from '$lib/ui/format';
 
@@ -77,15 +78,15 @@
   <div class="who">
     <div class="title">
     <h3>
-      <button type="button" class="name" onclick={onopen} title="Edit this timer">
+      <button type="button" class="name" onclick={onopen} title={t('timer.edit')}>
         <span class="float" data-c={timer.color}></span>
         <span class="names"
-          ><span class="client">{timer.clientName}</span>{#if timer.projectName}<span class="vh">, </span><span class="project">{timer.projectName}</span>{/if}<span class="vh">. Edit this timer</span></span
+          ><span class="client">{timer.clientName}</span>{#if timer.projectName}<span class="vh">, </span><span class="project">{timer.projectName}</span>{/if}<span class="vh">. {t('timer.edit')}</span></span
         >
       </button>
     </h3>
     {#if !timer.description && !editing && !timer.longRun}
-      <button bind:this={noteButton} type="button" class="add" onclick={startEdit} aria-label="Add a note to {label}" title="Add a note">
+      <button bind:this={noteButton} type="button" class="add" onclick={startEdit} aria-label={t('timer.addNoteFor', { name: label })} title={t('timer.addNote')}>
         <Icon name="pencil" size={14} />
       </button>
     {/if}
@@ -94,8 +95,8 @@
     <div class="sub">
       {#if timer.longRun && !editing}
         <p class="hint-line">
-          <span>Running for {Math.floor(timer.elapsed / 3600000)} h.</span>
-          <button type="button" class="link" onclick={onopen}>Still working?</button>
+          <span>{t('timer.longRun', { hours: Math.floor(timer.elapsed / 3600000) })}</span>
+          <button type="button" class="link" onclick={onopen}>{t('timer.stillWorking')}</button>
         </p>
       {:else if editing}
         <input
@@ -104,13 +105,13 @@
           class="note-input"
           type="text"
           maxlength="200"
-          placeholder="What are you working on?"
-          aria-label="Note for {label}"
+          placeholder={t('timer.notePlaceholder')}
+          aria-label={t('timer.noteFor', { name: label })}
           onkeydown={onkey}
           onblur={() => finish(true, false)}
         />
       {:else if timer.description}
-        <button bind:this={noteButton} type="button" class="note" onclick={startEdit} aria-label="Edit note for {label}: {timer.description}">
+        <button bind:this={noteButton} type="button" class="note" onclick={startEdit} aria-label={t('timer.editNoteFor', { name: label, note: timer.description })}>
           <span>{timer.description}</span>
         </button>
       {/if}
@@ -122,21 +123,21 @@
     <span class="dur digits" aria-hidden="true"
       ><span class="hm">{parts.hm}</span>{#if showSeconds}<span class="ss">:{parts.ss}</span>{/if}</span
     >
-    {#if !timer.running}<span class="state">Paused</span>{/if}
-    <span class="vh">{timer.running ? 'Running' : 'Paused'}, {spoken(timer.elapsed)}</span>
+    {#if !timer.running}<span class="state">{t('timer.paused')}</span>{/if}
+    <span class="vh">{t(timer.running ? 'timer.runningFor' : 'timer.pausedAt', { time: spoken(timer.elapsed) })}</span>
   </div>
 
   <div class="controls">
     {#if timer.running}
-      <button type="button" class="btn" onclick={onpause} disabled={timer.busy} aria-label="Pause {label}" title="Pause">
+      <button type="button" class="btn" onclick={onpause} disabled={timer.busy} aria-label={t('timer.pauseNamed', { name: label })} title={t('timer.pause')}>
         <Icon name="pause" size={16} />
       </button>
     {:else}
-      <button type="button" class="btn" onclick={onresume} disabled={timer.busy} aria-label="Resume {label}" title="Resume">
+      <button type="button" class="btn" onclick={onresume} disabled={timer.busy} aria-label={t('timer.resumeNamed', { name: label })} title={t('timer.resume')}>
         <Icon name="play" size={16} />
       </button>
     {/if}
-    <button type="button" class="btn quiet" onclick={onstop} disabled={timer.busy} aria-label="Stop {label}" title="Stop and save">
+    <button type="button" class="btn quiet" onclick={onstop} disabled={timer.busy} aria-label={t('timer.stopNamed', { name: label })} title={t('timer.stop')}>
       <Icon name="stop" size={16} />
     </button>
   </div>

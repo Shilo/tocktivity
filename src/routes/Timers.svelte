@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from 'whisper-i18n/svelte';
   import TimerBoard, { type RecentChip } from '../components/TimerBoard.svelte';
   import type { TimerView } from '../components/TimerRow.svelte';
   import { app, clientOf, isLongRun, isRunning, pause, pauseAll, projectOf, resume, resumeAll, setNote, startFrom, stop, todaySeconds } from '$lib/state/app.svelte';
@@ -7,6 +8,7 @@
   import { layout } from '$lib/ui/layout.svelte';
   import { go } from '$lib/ui/router.svelte';
   import { tick } from 'svelte';
+  import { loadAreaWords } from '$lib/i18n';
   import { elapsedMs } from '$lib/domain/time';
   import type { Id } from '$lib/domain/types';
 
@@ -19,8 +21,8 @@
   type PanelModule = typeof import('../components/EntryPanel.svelte');
   let Panel = $state.raw<PanelModule['default'] | null>(null);
   const loadPanel = (): Promise<void> =>
-    import('../components/EntryPanel.svelte').then(
-      (m) => void (Panel = m.default),
+    Promise.all([import('../components/EntryPanel.svelte'), loadAreaWords()]).then(
+      ([m]) => void (Panel = m.default),
       () => undefined, // offline before the first full load: opening a timer tries again
     );
   if ('requestIdleCallback' in window) requestIdleCallback(() => void loadPanel(), { timeout: 3000 });
@@ -35,7 +37,7 @@
       const c = clientOf(e.clientId);
       return {
         id: e.id,
-        clientName: c?.name ?? 'Unknown client',
+        clientName: c?.name ?? t('timer.unknownClient'),
         color: c?.color ?? 7,
         projectName: projectOf(e.projectId)?.name ?? '',
         description: e.description,
@@ -63,8 +65,8 @@
   function onkey(e: KeyboardEvent): void {
     // "N" focuses the start field, unless you are typing somewhere or have switched shortcuts off.
     if (!app.settings?.shortcuts || e.ctrlKey || e.metaKey || e.altKey) return;
-    const t = e.target as HTMLElement | null;
-    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    const el = e.target as HTMLElement | null;
+    if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
     if (document.querySelector('dialog[open]')) return;
     if (e.key === 'n' || e.key === 'N') {
       e.preventDefault();

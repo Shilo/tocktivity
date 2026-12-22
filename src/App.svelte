@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
+  import { t } from 'whisper-i18n/svelte';
   import Shell, { type Area, type Layer } from './components/Shell.svelte';
   import Toasts from './components/Toasts.svelte';
   import Timers from './routes/Timers.svelte';
@@ -10,6 +11,7 @@
   import { clock } from '$lib/state/clock.svelte';
   import { elapsedMs } from '$lib/domain/time';
   import { hm } from '$lib/ui/format';
+  import { loadAreaWords } from '$lib/i18n';
   import { applyUpdate, pwa, registerOffline } from '$lib/ui/pwa.svelte';
   import { toast } from '$lib/ui/toasts.svelte';
 
@@ -38,13 +40,13 @@
   /** Escape puts the open area away, unless something smaller is open or being typed in: that gets Escape first. */
   function onkey(e: KeyboardEvent): void {
     if (e.key !== 'Escape' || e.defaultPrevented || !area || isDocument) return;
-    const t = e.target as HTMLElement | null;
-    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    const el = e.target as HTMLElement | null;
+    if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
     if (document.querySelector('dialog[open], [role="menu"], [role="listbox"]')) return;
     go('/');
   }
 
-  // Keep the last area on screen until the next one has loaded, so the desk is never blank.
+  // Keep the last area on screen until the next one and its words have loaded, so the desk is never blank.
   type AreaModule = Awaited<ReturnType<(typeof areas)[Area]>>;
   let shown = $state.raw<{ area: Area; mod: AreaModule } | null>(null);
   let loadFailed = $state(false);
@@ -54,8 +56,9 @@
     if (shown?.area === want) return;
     let live = true;
     loadFailed = false;
-    areas[want]().then(
-      (mod) => live && (shown = { area: want, mod }),
+    // Untracked: the words arriving must not start the load again.
+    Promise.all([areas[want](), untrack(loadAreaWords)]).then(
+      ([mod]) => live && (shown = { area: want, mod }),
       () => live && (loadFailed = true),
     );
     return () => {
@@ -79,7 +82,7 @@
     if (perf && dbName?.startsWith('perf-')) await (await perf()).seedPerf(dbName);
     await boot(dbName);
   })();
-  void registerOffline(() => toast('Tocktivity now works without a connection.'));
+  void registerOffline(() => toast(t('app.offlineReady')));
 
   $effect(() => {
     const theme = app.settings?.theme ?? 'system';
@@ -98,11 +101,11 @@
     const running = app.active.filter(isRunning);
     if (running.length === 1) {
       const e = running[0]!;
-      document.title = `${hm(elapsedMs(e.segments, clock.now))} · ${clientOf(e.clientId)?.name ?? 'Timer'} — Tocktivity`;
+      document.title = `${hm(elapsedMs(e.segments, clock.now))} · ${clientOf(e.clientId)?.name ?? t('app.timer')} — Tocktivity`;
     } else if (running.length > 1) {
-      document.title = `${running.length} running — Tocktivity`;
+      document.title = `${t('app.running', { count: running.length })} — Tocktivity`;
     } else {
-      document.title = app.active.length ? `${app.active.length} paused — Tocktivity` : 'Tocktivity';
+      document.title = app.active.length ? `${t('app.paused', { count: app.active.length })} — Tocktivity` : 'Tocktivity';
     }
   });
 </script>
@@ -111,13 +114,10 @@
 
 {#if app.status === 'failed'}
   <main class="fatal">
-    <h1>Tocktivity could not open its data</h1>
-    <p>
-      The browser refused to open the database on this device. Your records have not been deleted. This usually means private
-      browsing, a full disk, or another tab running a newer version. Close other Tocktivity tabs and reload.
-    </p>
+    <h1>{t('app.openFailed')}</h1>
+    <p>{t('app.openFailedText')}</p>
     <p class="muted">{app.failure}</p>
-    <button class="btn primary" onclick={() => location.reload()}>Reload</button>
+    <button class="btn primary" onclick={() => location.reload()}>{t('app.reload')}</button>
   </main>
 {:else if app.status === 'ready'}
   <Shell {area} {layer} activeCount={app.active.length} updateReady={pwa.updateReady && !app.mustReload} backupDue={!!backupDue(clock.now)} onupdate={applyUpdate}>
@@ -125,8 +125,8 @@
       <!-- Only what stops the work is shown as a bar: everything else is a mark on its own control. -->
       {#if app.mustReload}
         <div class="bar" role="alert">
-          <span>This tab is out of date: your data was restored or the app was updated in another tab.</span>
-          <button class="btn" onclick={() => location.reload()}>Reload</button>
+          <span>{t('app.outOfDate')}</span>
+          <button class="btn" onclick={() => location.reload()}>{t('app.reload')}</button>
         </div>
       {/if}
       {#if app.error}
@@ -139,10 +139,10 @@
                 const retry = app.error?.retry;
                 app.error = null;
                 retry?.();
-              }}>Try again</button
+              }}>{t('app.tryAgain')}</button
             >
           {/if}
-          <button class="btn quiet" onclick={() => (app.error = null)}>Dismiss</button>
+          <button class="btn quiet" onclick={() => (app.error = null)}>{t('app.dismiss')}</button>
         </div>
       {/if}
     {/snippet}
@@ -155,8 +155,8 @@
       {#if loadFailed}
         <div class="page">
           <div class="banner failed" data-tone="alarm" role="alert">
-            <span>This screen could not load, probably because the app was updated. Anything you typed elsewhere is safe.</span>
-            <button class="btn" onclick={() => location.reload()}>Reload</button>
+            <span>{t('app.screenFailed')}</span>
+            <button class="btn" onclick={() => location.reload()}>{t('app.reload')}</button>
           </div>
         </div>
       {:else if shown}

@@ -1,5 +1,6 @@
 // The only module the UI imports, lazily: `const { downloadInvoicePdf } = await import('$lib/pdf')`.
 // It holds no PDF code; pdfmake and the fonts load inside the module worker on first use.
+import { t } from 'whisper-i18n/svelte';
 import type { InvoiceDocument } from '$lib/domain/types';
 import { download } from '$lib/ui/download';
 import type { PdfRequest, PdfResponse } from './protocol';
@@ -38,13 +39,13 @@ function getWorker(): Worker {
     pending.delete(msg.id);
     clearTimeout(p.timer);
     if (msg.ok) p.resolve(msg.bytes);
-    else p.reject(new Error(`The PDF could not be created: ${msg.error}`));
+    else p.reject(new Error(msg.font ? t('pdf.font') : t('pdf.failed', { detail: msg.error }), { cause: msg.error }));
   };
   w.onerror = (e) => {
     e.preventDefault();
-    discardWorker('The PDF generator stopped unexpectedly. Please try again.');
+    discardWorker(t('pdf.stopped'));
   };
-  w.onmessageerror = () => discardWorker('The PDF generator sent back an unreadable result. Please try again.');
+  w.onmessageerror = () => discardWorker(t('pdf.unreadable'));
   worker = w;
   return w;
 }
@@ -56,12 +57,12 @@ export function makeInvoicePdf(doc: InvoiceDocument): Promise<Blob> {
     try {
       w = getWorker();
     } catch {
-      reject(new Error('The PDF generator could not be started in this browser.'));
+      reject(new Error(t('pdf.noStart')));
       return;
     }
     const id = ++seq;
     const timer = setTimeout(
-      () => discardWorker('Creating the PDF took longer than 30 seconds and was stopped. Please try again.'),
+      () => discardWorker(t('pdf.timeout')),
       TIMEOUT_MS,
     );
     pending.set(id, { resolve, reject, timer });
@@ -72,7 +73,7 @@ export function makeInvoicePdf(doc: InvoiceDocument): Promise<Blob> {
     } catch {
       pending.delete(id);
       clearTimeout(timer);
-      reject(new Error('The invoice could not be handed to the PDF generator.'));
+      reject(new Error(t('pdf.noHandover')));
     }
   }).then((bytes) => new Blob([bytes as BlobPart], { type: 'application/pdf' }));
 }

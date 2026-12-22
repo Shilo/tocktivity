@@ -5,11 +5,13 @@
     A project without a rate uses its client's. Archived records stay out of the way until asked for.
   */
   import { tick } from 'svelte';
+  import { t } from 'whisper-i18n/svelte';
   import ClientPanel, { patchClient, perHour, rateChanged, rateHint } from '../components/ClientPanel.svelte';
   import ProjectPanel from '../components/ProjectPanel.svelte';
   import InlineEdit from '../components/InlineEdit.svelte';
   import Menu from '../components/Menu.svelte';
   import Icon from '../components/Icon.svelte';
+  import { compareNames } from '$lib/i18n';
   import { app, describe, newId, nextColor, refresh, repo } from '$lib/state/app.svelte';
   import { announce, toast } from '$lib/ui/toasts.svelte';
   import { currencyDigits, decimalString, parseMoneyInput } from '$lib/domain/money';
@@ -21,7 +23,7 @@
 
   const digits = $derived(currencyDigits(app.settings?.currency ?? 'USD'));
 
-  const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+  const byName = (a: { name: string }, b: { name: string }) => compareNames(a.name, b.name);
   const active = $derived(app.clients.filter((c) => !c.archived).sort(byName));
   const archived = $derived(app.clients.filter((c) => c.archived).sort(byName));
   const projectsOf = $derived.by(() => {
@@ -56,7 +58,7 @@
     if (rate === c.rate) return null;
     const res = await patchClient(c, { rate });
     if (!res.ok) return describe(res.error);
-    if (fresh === c.id) announce(`${c.name}: ${rate === null ? 'no rate' : perHour(rate)}.`);
+    if (fresh === c.id) announce(rate === null ? t('client.rateNone', { name: c.name }) : t('client.rateNow', { name: c.name, rate: perHour(rate) }));
     else rateChanged(res.value, c.rate);
     fresh = null;
     return null;
@@ -96,7 +98,7 @@
       }
       await refresh();
       closeClientAdder(false);
-      announce(`Added ${res.value.name}.`);
+      announce(t('common.added', { name: res.value.name }));
       if (!thenRate) return;
       fresh = res.value.id;
       await tick();
@@ -158,7 +160,7 @@
         return;
       }
       await refresh();
-      announce(`Added ${res.value.name}.`);
+      announce(t('common.added', { name: res.value.name }));
       if (addingFor !== clientId) return;
       if (keepOpen) {
         // Keep whatever was typed for the next project while this one was being saved.
@@ -180,11 +182,11 @@
       const res = await repo().saveProject({ id: newId(), clientId: next.clientId, name: next.name }, null);
       if (!res.ok) {
         // Its field has moved on, so the reason is said where it will be seen, with the name it is about.
-        toast(`${next.name}: ${describe(res.error)}`);
+        toast(t('place.problem', { place: next.name, problem: describe(res.error) }));
         return;
       }
       await refresh();
-      announce(`Added ${res.value.name}.`);
+      announce(t('common.added', { name: res.value.name }));
     } finally {
       saving = false;
       void addWaiting();
@@ -193,15 +195,15 @@
 </script>
 
 <div class="page">
-  <h1 class="vh">Clients</h1>
+  <h1 class="vh">{t('nav.clients')}</h1>
 
   <div class="toolrow">
-    <button bind:this={addClientButton} type="button" class="btn" aria-label="New client" onclick={openClientAdder}><Icon name="plus" size={16} />Client</button>
+    <button bind:this={addClientButton} type="button" class="btn" aria-label={t('clients.add')} onclick={openClientAdder}><Icon name="plus" size={16} />{t('clients.addButton')}</button>
     <span class="grow"></span>
     {#if archivedCount}
-      <Menu label="More">
+      <Menu label={t('common.more')}>
         <button type="button" role="menuitemcheckbox" class="menu-item" aria-checked={showArchived} onclick={() => (showArchived = !showArchived)}>
-          Show archived <span class="count">{archivedCount}</span>
+          {t('clients.showArchived')} <span class="count">{archivedCount}</span>
         </button>
       </Menu>
     {/if}
@@ -220,8 +222,8 @@
               type="text"
               maxlength="120"
               autocomplete="off"
-              aria-label="Client name"
-              placeholder="Client name"
+              aria-label={t('clients.namePlaceholder')}
+              placeholder={t('clients.namePlaceholder')}
               aria-invalid={clientProblem ? 'true' : undefined}
               onkeydown={(e) => {
                 if (e.key === 'Enter') {
@@ -244,14 +246,14 @@
       {#each active as c (c.id)}{@render row(c)}{/each}
     </ul>
   {:else if app.clients.length}
-    <p class="none">All clients are archived.</p>
+    <p class="none">{t('clients.allArchived')}</p>
   {:else}
-    <p class="none">No clients yet.</p>
+    <p class="none">{t('clients.none')}</p>
   {/if}
 
   {#if showArchived && archived.length}
     <section class="archived" aria-labelledby="archived-h">
-      <h2 id="archived-h">Archived</h2>
+      <h2 id="archived-h">{t('common.archived')}</h2>
       <ul class="ledger">
         {#each archived as c (c.id)}{@render row(c)}{/each}
       </ul>
@@ -263,7 +265,7 @@
   {@const projects = visibleProjects(c)}
   <li class="client" class:is-archived={c.archived}>
     <div class="crow">
-      <button type="button" class="cname" onclick={() => (editingClient = c.id)} aria-label="{c.name}, {c.archived ? 'archived, ' : ''}edit client">
+      <button type="button" class="cname" onclick={() => (editingClient = c.id)} aria-label={t(c.archived ? 'clients.editArchived' : 'clients.edit', { name: c.name })}>
         <span class="float" data-c={c.color}></span>
         <span class="name">{c.name}</span>
       </button>
@@ -271,8 +273,8 @@
         <InlineEdit
           bind:this={rateEdits[c.id]}
           value={c.rate === null ? '' : decimalString(c.rate, digits)}
-          label="Hourly rate for {c.name}"
-          empty="Set rate"
+          label={t('clients.rateFor', { name: c.name })}
+          empty={t('clients.setRate')}
           align="end"
           inputmode="decimal"
           maxlength={16}
@@ -285,17 +287,17 @@
       </span>
     </div>
     {#if projects.length || !c.archived}
-      <ul class="projects" aria-label="Projects for {c.name}">
+      <ul class="projects" aria-label={t('clients.projects', { name: c.name })}>
         {#each projects as p (p.id)}
           <li>
             <button
               type="button"
               class="rowlink prow"
               onclick={() => (editingProject = p.id)}
-              aria-label="{p.name}, {p.rate === null ? 'client rate' : perHour(p.rate)}{p.archived ? ', archived' : ''}, edit project"
+              aria-label={t(p.archived ? 'clients.editProjectArchived' : 'clients.editProject', { name: p.name, rate: p.rate === null ? t('clients.clientRate') : perHour(p.rate) })}
             >
               <span class="name">{p.name}</span>
-              {#if p.archived && !c.archived}<span class="tag">Archived</span>{/if}
+              {#if p.archived && !c.archived}<span class="tag">{t('common.archived')}</span>{/if}
               {#if p.rate !== null}<span class="prate num">{perHour(p.rate)}</span>{/if}
             </button>
           </li>
@@ -310,8 +312,8 @@
                 type="text"
                 maxlength="120"
                 autocomplete="off"
-                aria-label="New project for {c.name}"
-                placeholder="Project name"
+                aria-label={t('clients.newProjectFor', { name: c.name })}
+                placeholder={t('clients.projectName')}
                 aria-invalid={projectProblem ? 'true' : undefined}
                 onkeydown={(e) => {
                   if (e.key === 'Enter') {
@@ -326,8 +328,8 @@
               />
               {#if projectProblem}<p class="error-text" role="alert">{projectProblem}</p>{/if}
             {:else}
-              <button type="button" class="btn quiet add" data-add-for={c.id} aria-label="Add a project to {c.name}" onclick={() => openProjectAdder(c.id)}>
-                <Icon name="plus" size={14} />Project
+              <button type="button" class="btn quiet add" data-add-for={c.id} aria-label={t('clients.addProjectTo', { name: c.name })} onclick={() => openProjectAdder(c.id)}>
+                <Icon name="plus" size={14} />{t('clients.addProjectButton')}
               </button>
             {/if}
           </li>

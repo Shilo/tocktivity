@@ -5,10 +5,14 @@
     Every control saves as you go, so the page can be left at any moment without losing anything.
   */
   import { onDestroy, untrack } from 'svelte';
+  import { formatNumber, getChoice, getLocales, localeName, t } from 'whisper-i18n/svelte';
+  import type { WhisperKey } from 'whisper-i18n';
   import Icon from '../components/Icon.svelte';
   import Dialog from '../components/Dialog.svelte';
   import RestoreDialog from '../components/RestoreDialog.svelte';
-  import { app, describe, refresh, repo, run } from '$lib/state/app.svelte';
+  import { chooseLanguage } from '$lib/i18n';
+  import { app, describe, formatLocale, refresh, repo, run } from '$lib/state/app.svelte';
+  import { issueText } from '$lib/ui/issues';
   import { toast } from '$lib/ui/toasts.svelte';
   import { backupSaving, downloadBackup } from '$lib/state/backup.svelte';
   import { currencyDigits, decimalString, isCurrencyCode, parseMoneyInput } from '$lib/domain/money';
@@ -22,7 +26,7 @@
     'CZK', 'JPY', 'CNY', 'INR', 'SGD', 'HKD', 'ZAR', 'BRL', 'MXN', 'ILS',
   ];
 
-  const locale = $derived(app.settings?.locale);
+  const locale = $derived(formatLocale());
 
   // ------------------------------------------------------------ fields that save as you go
 
@@ -113,12 +117,12 @@
       }
       case 'next': {
         const next = d.next.trim();
-        if (!/^\d+$/.test(next) || Number(next) < 1) return { problem: 'Enter a whole number, 1 or more.' };
+        if (!/^\d+$/.test(next) || Number(next) < 1) return { problem: t('settings.badNext') };
         return Number(next) === s.nextSequence ? null : 'sequence';
       }
       case 'due': {
         const due = d.due.trim();
-        if (!/^\d+$/.test(due) || Number(due) > 3650) return { problem: 'Enter a number of days, from 0 to 3650.' };
+        if (!/^\d+$/.test(due) || Number(due) > 3650) return { problem: t('settings.badDue') };
         return Number(due) === s.dueDays ? null : { dueDays: Number(due) };
       }
       case 'tax': {
@@ -126,8 +130,8 @@
         if (d.taxOn) {
           const label = d.taxLabel.trim();
           const bps = parseMoneyInput(d.taxRate, 2);
-          if (!label) return { problem: 'Name the tax, for example VAT.' };
-          if (bps === null || bps > 10000) return { problem: 'Enter a rate from 0 to 100.' };
+          if (!label) return { problem: t('settings.taxNameMissing') };
+          if (bps === null || bps > 10000) return { problem: t('settings.badTaxRate') };
           tax = { label, bps };
         }
         const same = tax === null ? s.defaultTax === null : s.defaultTax?.label === tax.label && s.defaultTax.bps === tax.bps;
@@ -142,7 +146,7 @@
     const s = app.settings;
     if (!s) return;
     if (app.mustReload) {
-      errors[key] = 'This tab is out of date, so this was not saved. Reload, then change it again.';
+      errors[key] = t('settings.outOfDate');
       return;
     }
     const patch = patchFor(key, s);
@@ -166,7 +170,7 @@
     delete errors[key];
     await refresh();
     savedKey = key;
-    announce = 'Saved';
+    announce = t('settings.saved');
     clearTimeout(savedTimer);
     savedTimer = setTimeout(() => {
       savedKey = null;
@@ -203,7 +207,7 @@
   function setTax(on: boolean): void {
     d.taxOn = on;
     dirty.add('tax');
-    if (on && !d.taxLabel.trim()) d.taxLabel = 'Tax';
+    if (on && !d.taxLabel.trim()) d.taxLabel = t('paper.tax');
     // Turning tax on waits for a rate; it is stored when the rate field is left.
     if (!on || parseMoneyInput(d.taxRate, 2) !== null) void commit('tax');
   }
@@ -232,7 +236,7 @@
     const codes = COMMON_CURRENCIES.includes(current) ? COMMON_CURRENCIES : [current, ...COMMON_CURRENCIES];
     let names: Intl.DisplayNames | null = null;
     try {
-      names = new Intl.DisplayNames(locale ? [locale] : undefined, { type: 'currency' });
+      names = new Intl.DisplayNames([locale], { type: 'currency' });
     } catch {
       names = null;
     }
@@ -246,13 +250,13 @@
     const code = el.value;
     if (!s || code === s.currency || !isCurrencyCode(code)) return;
     if (currencyDigits(code) !== currencyDigits(s.currency)) currencyAsk = { code, el };
-    else void setPref({ currency: code }, 'The currency', el);
+    else void setPref({ currency: code }, t('settings.currencyUnsaved'), el);
   }
   function answerCurrency(change: boolean): void {
     const ask = currencyAsk;
     currencyAsk = null;
     if (!ask || !app.settings) return;
-    if (change) void setPref({ currency: ask.code }, 'The currency', ask.el);
+    if (change) void setPref({ currency: ask.code }, t('settings.currencyUnsaved'), ask.el);
     else ask.el.value = app.settings.currency;
   }
 
@@ -262,6 +266,24 @@
     return formatInvoiceNumber(d.prefix.trim(), n, app.settings?.invoicePadding ?? 4);
   });
 
+  // ------------------------------------------------------------ language
+
+  /** The app's language is this browser's, like its cached words: it is not in the settings a backup carries. */
+  async function pickLanguage(el: HTMLSelectElement): Promise<void> {
+    if (await chooseLanguage(el.value || null)) return;
+    el.value = getChoice() ?? '';
+    toast(t('settings.languageFailed'));
+  }
+
+  const THEMES: [Settings['theme'], WhisperKey][] = [
+    ['system', 'settings.themeSystem'],
+    ['light', 'settings.themeLight'],
+    ['dark', 'settings.themeDark'],
+  ];
+  const WEEK_STARTS: WeekStart[] = [1, 0, 6];
+  /** The name of a day of the week, 0 for Sunday. 7 January 2024 was one. */
+  const dayName = (day: number): string => new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(new Date(2024, 0, 7 + day, 12));
+
   // ------------------------------------------------------------ what a closed disclosure shows
 
   function firstLine(text: string): string {
@@ -270,7 +292,7 @@
   const defaultsSummary = $derived.by(() => {
     const s = app.settings;
     if (!s) return '';
-    const due = s.dueDays === 0 ? 'due on receipt' : `${s.dueDays} days`;
+    const due = s.dueDays === 0 ? t('settings.dueOnReceipt') : t('common.days', { count: s.dueDays });
     return [formatInvoiceNumber(s.invoicePrefix, s.nextSequence, s.invoicePadding), s.currency, s.paper, due, s.defaultTax?.label].filter(Boolean).join(' · ');
   });
 
@@ -284,7 +306,6 @@
 
   function ago(ms: Ms): string {
     const minutes = Math.round((Date.now() - ms) / 60000);
-    if (minutes < 1) return 'just now';
     const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
     if (minutes < 60) return rtf.format(-minutes, 'minute');
     const hours = Math.round(minutes / 60);
@@ -294,12 +315,12 @@
 
   const backup = $derived.by(() => {
     const b = app.backup;
-    if (!b || b.lastBackupAt === null) return { text: 'Not backed up yet', detail: 'Your work is only in this browser.', due: (b?.changeCount ?? 0) > 0 };
+    if (!b || b.lastBackupAt === null) return { text: t('settings.never'), detail: t('settings.neverDetail'), due: (b?.changeCount ?? 0) > 0 };
     const n = b.changesSince;
     const days = (Date.now() - b.lastBackupAt) / 86400e3;
     return {
-      text: `Backed up ${ago(b.lastBackupAt)}`,
-      detail: n > 0 ? `${n.toLocaleString(locale)} ${n === 1 ? 'change' : 'changes'} since` : '',
+      text: Date.now() - b.lastBackupAt < 30_000 ? t('settings.justNow') : t('settings.backedUp', { when: ago(b.lastBackupAt) }),
+      detail: n > 0 ? t('settings.changes', { count: n, n: formatNumber(n) }) : '',
       due: n > 0 && days >= 7,
     };
   });
@@ -311,10 +332,10 @@
     asking = true;
     try {
       const granted = await navigator.storage.persist();
-      await run('The storage answer', (r) => r.setPersisted(granted));
-      if (!granted) toast('The browser did not agree this time. Keep downloading backups.');
+      await run(t('settings.keepUnsaved'), (r) => r.setPersisted(granted));
+      if (!granted) toast(t('settings.keepRefused'));
     } catch {
-      toast('The browser would not answer. Keep downloading backups.');
+      toast(t('settings.keepSilent'));
     } finally {
       asking = false;
     }
@@ -329,19 +350,15 @@
     restoreFileName = file.name;
     reading = true;
     try {
-      let text: string;
-      try {
-        text = await file.text();
-      } catch {
-        restoreIssues = ['The file could not be read.'];
-        return;
-      }
-      const res = await repo().previewRestore(text);
+      const res = await repo().previewRestore(await file.text());
       if (!res.ok) {
-        restoreIssues = res.issues.length ? res.issues : ['This is not a Tocktivity backup.'];
+        restoreIssues = res.issues.length ? res.issues.map(issueText) : [t('issue.fileNotBackup')];
         return;
       }
       pending = { preview: res.preview, data: res.data, exportedAt: res.exportedAt, fileName: file.name };
+    } catch (err) {
+      console.error(err);
+      restoreIssues = [t('settings.fileUnreadable')];
     } finally {
       reading = false;
     }
@@ -349,52 +366,52 @@
 </script>
 
 {#snippet saved(key: Key)}
-  {#if savedKey === key}<span class="saved" aria-hidden="true"><Icon name="check" size={14} />Saved</span>{/if}
+  {#if savedKey === key}<span class="saved" aria-hidden="true"><Icon name="check" size={14} />{t('settings.saved')}</span>{/if}
 {/snippet}
 
 <div class="page">
-  <h1 class="vh">Settings</h1>
+  <h1 class="vh">{t('nav.settings')}</h1>
 <div class="settings">
   {#if app.settings}
     {@const s = app.settings}
 
-    <section class="backup" aria-label="Backup" data-due={backup.due || undefined}>
+    <section class="backup" aria-label={t('settings.backup')} data-due={backup.due || undefined}>
       <p class="backup-line">
         <span class="dot" aria-hidden="true"></span>
         <span><strong>{backup.text}</strong>{#if backup.detail}<span class="muted"> · {backup.detail}</span>{/if}</span>
       </p>
       <div class="backup-actions">
         <button type="button" class="btn" class:primary={backup.due} onclick={downloadBackup} disabled={backupSaving()} aria-busy={backupSaving()}>
-          <Icon name="download" size={16} />Download backup
+          <Icon name="download" size={16} />{t('settings.download')}
         </button>
         <label class="btn quiet file" aria-disabled={app.mustReload || reading}>
-          Restore…
-          <input class="vh" type="file" accept=".json,application/json" aria-label="Restore from a backup file" onchange={pickBackup} disabled={app.mustReload || reading} />
+          {t('settings.restore')}
+          <input class="vh" type="file" accept=".json,application/json" aria-label={t('settings.restoreFile')} onchange={pickBackup} disabled={app.mustReload || reading} />
         </label>
       </div>
       {#if app.backup?.persisted !== true && canAsk}
         <p class="hint">
-          This browser may clear it if space runs low.
-          <button type="button" class="link" onclick={askToKeep} disabled={asking}>Ask to keep it</button>
+          {t('settings.mayClear')}
+          <button type="button" class="link" onclick={askToKeep} disabled={asking}>{t('settings.askKeep')}</button>
         </p>
       {/if}
       {#if restoreIssues.length}
         <div class="banner issues" data-tone="alarm" role="alert">
           <div>
-            <p><strong>{restoreFileName || 'This file'} cannot be restored.</strong> Nothing was changed.</p>
+            <p><strong>{t('settings.cannotRestore', { file: restoreFileName })}</strong> {t('settings.nothingChanged')}</p>
             <ul>
               {#each restoreIssues.slice(0, 8) as issue, i (i)}<li>{issue}</li>{/each}
-              {#if restoreIssues.length > 8}<li>and {restoreIssues.length - 8} more</li>{/if}
+              {#if restoreIssues.length > 8}<li>{t('settings.moreIssues', { count: restoreIssues.length - 8 })}</li>{/if}
             </ul>
           </div>
-          <button type="button" class="btn quiet" onclick={() => (restoreIssues = [])}>Dismiss</button>
+          <button type="button" class="btn quiet" onclick={() => (restoreIssues = [])}>{t('app.dismiss')}</button>
         </div>
       {/if}
     </section>
 
     <section aria-labelledby="set-you">
       <div class="group-head">
-        <h3 id="set-you">On your invoices</h3>
+        <h3 id="set-you">{t('settings.onInvoices')}</h3>
         {@render saved('name')}{@render saved('under')}
       </div>
       <div class="who" class:bad={!!errors.name || !!errors.under}>
@@ -403,8 +420,8 @@
           type="text"
           maxlength="120"
           autocomplete="name"
-          aria-label="Your name"
-          placeholder="Your name"
+          aria-label={t('settings.yourName')}
+          placeholder={t('settings.yourName')}
           bind:value={d.name}
           oninput={() => soon('name')}
           onblur={() => leave('name')}
@@ -413,8 +430,8 @@
           class="who-under"
           rows="3"
           maxlength="600"
-          aria-label="Lines under your name"
-          placeholder={'What you do\nAddress\nEmail or phone'}
+          aria-label={t('settings.under')}
+          placeholder={t('settings.underExample')}
           bind:value={d.under}
           oninput={() => soon('under')}
           onblur={() => leave('under')}
@@ -425,8 +442,8 @@
       <div class="discs">
         <details class="disc">
           <summary>
-            <span class="disc-name">How you get paid</span>
-            <span class="disc-value">{firstLine(s.business.paymentInstructions) || 'Not set'}</span>
+            <span class="disc-name">{t('invoice.pay')}</span>
+            <span class="disc-value">{firstLine(s.business.paymentInstructions) || t('settings.notSet')}</span>
             <Icon name="chevron" size={16} />
           </summary>
           <div class="disc-body">
@@ -434,22 +451,22 @@
               class="textarea"
               rows="3"
               maxlength="1000"
-              aria-label="How you get paid"
+              aria-label={t('invoice.pay')}
               aria-describedby="pay-hint"
-              placeholder={'Bank transfer to …\nPlease quote the invoice number.'}
+              placeholder={t('invoice.payExample')}
               bind:value={d.pay}
               oninput={() => soon('pay')}
               onblur={() => leave('pay')}
             ></textarea>
-            <p class="hint" id="pay-hint">Printed under the total. {@render saved('pay')}</p>
+            <p class="hint" id="pay-hint">{t('settings.payHint')} {@render saved('pay')}</p>
             {#if errors.pay}<p class="error-text" role="alert">{errors.pay}</p>{/if}
           </div>
         </details>
 
         <details class="disc">
           <summary>
-            <span class="disc-name">Tax or VAT number</span>
-            <span class="disc-value">{s.business.taxId || 'Not set'}</span>
+            <span class="disc-name">{t('settings.taxId')}</span>
+            <span class="disc-value">{s.business.taxId || t('settings.notSet')}</span>
             <Icon name="chevron" size={16} />
           </summary>
           <div class="disc-body">
@@ -458,34 +475,34 @@
               type="text"
               maxlength="60"
               autocomplete="off"
-              aria-label="Tax or VAT number"
+              aria-label={t('settings.taxId')}
               aria-describedby="taxid-hint"
               bind:value={d.taxId}
               oninput={() => soon('taxId')}
               onblur={() => leave('taxId')}
             />
-            <p class="hint" id="taxid-hint">Printed at the foot of every page. {@render saved('taxId')}</p>
+            <p class="hint" id="taxid-hint">{t('settings.taxIdHint')} {@render saved('taxId')}</p>
             {#if errors.taxId}<p class="error-text" role="alert">{errors.taxId}</p>{/if}
           </div>
         </details>
 
         <details class="disc" open={!!(errors.prefix || errors.next || errors.due || errors.tax || errors.notes) || undefined}>
           <summary>
-            <span class="disc-name">Invoice defaults</span>
+            <span class="disc-name">{t('settings.defaults')}</span>
             <span class="disc-value">{defaultsSummary}</span>
             <Icon name="chevron" size={16} />
           </summary>
           <div class="disc-body rows">
             <div class="srow">
-              <span class="srow-label" id="i-num-l">Numbers</span>
+              <span class="srow-label" id="i-num-l">{t('settings.numbers')}</span>
               <div class="srow-ctl">
                 <input
                   class="input prefix"
                   type="text"
                   maxlength="20"
                   autocomplete="off"
-                  aria-label="Number prefix"
-                  placeholder="None"
+                  aria-label={t('settings.prefix')}
+                  placeholder={t('common.none')}
                   bind:value={d.prefix}
                   oninput={() => soon('prefix')}
                   onblur={() => leave('prefix')}
@@ -495,7 +512,7 @@
                   type="text"
                   inputmode="numeric"
                   autocomplete="off"
-                  aria-label="Next number"
+                  aria-label={t('settings.nextNumber')}
                   aria-invalid={errors.next ? 'true' : undefined}
                   aria-describedby="i-next-msg"
                   bind:value={d.next}
@@ -505,13 +522,13 @@
               </div>
               <p id="i-next-msg" class="srow-note" class:error-text={!!(errors.next || errors.prefix)} class:hint={!(errors.next || errors.prefix)}>
                 {#if errors.next || errors.prefix}{errors.next ?? errors.prefix}
-                {:else if numberPreview}Next: <span class="num">{numberPreview}</span>{/if}
+                {:else if numberPreview}<span class="num">{t('settings.next', { number: numberPreview })}</span>{/if}
                 {@render saved('prefix')}{@render saved('next')}
               </p>
             </div>
 
             <div class="srow">
-              <label class="srow-label" for="i-due">Due after</label>
+              <label class="srow-label" for="i-due">{t('settings.dueAfter')}</label>
               <div class="srow-ctl">
                 <input
                   id="i-due"
@@ -525,18 +542,18 @@
                   oninput={() => soon('due')}
                   onblur={() => leave('due')}
                 />
-                <span class="unit">days</span>
+                <span class="unit">{t('settings.dueUnit')}</span>
                 {@render saved('due')}
               </div>
               {#if errors.due}<p id="i-due-msg" class="srow-note error-text">{errors.due}</p>{/if}
             </div>
 
             <div class="srow">
-              <span class="srow-label" id="i-tax-l">Tax</span>
+              <span class="srow-label" id="i-tax-l">{t('invoice.tax')}</span>
               <div class="srow-ctl">
                 <div class="seg" role="group" aria-labelledby="i-tax-l">
-                  <button type="button" aria-pressed={!d.taxOn} onclick={() => setTax(false)}>None</button>
-                  <button type="button" aria-pressed={d.taxOn} onclick={() => setTax(true)}>Add tax</button>
+                  <button type="button" aria-pressed={!d.taxOn} onclick={() => setTax(false)}>{t('common.none')}</button>
+                  <button type="button" aria-pressed={d.taxOn} onclick={() => setTax(true)}>{t('invoice.addTax')}</button>
                 </div>
                 {@render saved('tax')}
               </div>
@@ -549,8 +566,8 @@
                     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) leave('tax');
                   }}
                 >
-                  <input class="input" type="text" maxlength="40" autocomplete="off" aria-label="Tax name" placeholder="VAT" bind:value={d.taxLabel} aria-invalid={errors.tax ? 'true' : undefined} />
-                  <input class="input num rate" type="text" inputmode="decimal" autocomplete="off" aria-label="Tax rate in percent" placeholder="20" bind:value={d.taxRate} aria-invalid={errors.tax ? 'true' : undefined} />
+                  <input class="input" type="text" maxlength="40" autocomplete="off" aria-label={t('invoice.taxName')} placeholder={t('invoice.taxExample')} bind:value={d.taxLabel} aria-invalid={errors.tax ? 'true' : undefined} />
+                  <input class="input num rate" type="text" inputmode="decimal" autocomplete="off" aria-label={t('settings.taxRate')} placeholder="20" bind:value={d.taxRate} aria-invalid={errors.tax ? 'true' : undefined} />
                   <span class="unit">%</span>
                 </div>
                 {#if errors.tax}<p class="srow-note error-text" role="alert">{errors.tax}</p>{/if}
@@ -558,12 +575,12 @@
             </div>
 
             <div class="srow stack">
-              <label class="srow-label" for="i-notes">Note {@render saved('notes')}</label>
+              <label class="srow-label" for="i-notes">{t('common.note')} {@render saved('notes')}</label>
               <textarea
                 id="i-notes"
                 class="textarea"
                 rows="2"
-                placeholder="Thank you!"
+                placeholder={t('invoice.noteExample')}
                 bind:value={d.notes}
                 oninput={() => soon('notes')}
                 onblur={() => leave('notes')}
@@ -572,11 +589,11 @@
             </div>
 
             <div class="srow">
-              <span class="srow-label" id="i-paper-l">Paper</span>
+              <span class="srow-label" id="i-paper-l">{t('settings.paper')}</span>
               <div class="srow-ctl">
                 <div class="seg" role="group" aria-labelledby="i-paper-l">
                   {#each ['A4', 'Letter'] as const as size (size)}
-                    <button type="button" aria-pressed={s.paper === size} onclick={() => s.paper !== size && setPref({ paper: size }, 'The paper size')}>{size}</button>
+                    <button type="button" aria-pressed={s.paper === size} onclick={() => s.paper !== size && setPref({ paper: size }, t('common.paperSizeUnsaved'))}>{size}</button>
                   {/each}
                 </div>
               </div>
@@ -584,15 +601,15 @@
 
             <div class="srow">
               {#if invoiceCount === 0}
-                <label class="srow-label" for="i-currency">Currency</label>
+                <label class="srow-label" for="i-currency">{t('settings.currency')}</label>
                 <div class="srow-ctl">
                   <select id="i-currency" class="select currency" value={s.currency} onchange={(e) => pickCurrency(e.currentTarget)}>
                     {#each currencies as c (c.code)}<option value={c.code}>{c.code}{c.name !== c.code ? ` · ${c.name}` : ''}</option>{/each}
                   </select>
                 </div>
               {:else if invoiceCount !== null}
-                <span class="srow-label">Currency</span>
-                <div class="srow-ctl"><span class="fixed"><span class="num">{s.currency}</span> · fixed since your first invoice</span></div>
+                <span class="srow-label">{t('settings.currency')}</span>
+                <div class="srow-ctl"><span class="fixed"><span class="num">{s.currency}</span> · {t('settings.currencyFixed')}</span></div>
               {/if}
             </div>
           </div>
@@ -601,14 +618,24 @@
     </section>
 
     <section aria-labelledby="set-look">
-      <h3 id="set-look" class="vh">This app</h3>
+      <h3 id="set-look" class="vh">{t('settings.app')}</h3>
       <div class="rows">
         <div class="srow">
-          <span class="srow-label" id="p-theme-l">Theme</span>
+          <label class="srow-label" for="p-language">{t('settings.language')}</label>
+          <div class="srow-ctl">
+            <!-- Each language by its own name, so it can be found from any of the others. -->
+            <select id="p-language" class="select language" onchange={(e) => void pickLanguage(e.currentTarget)}>
+              <option value="" selected={!getChoice()}>{t('settings.automatic')}</option>
+              {#each getLocales() as id (id)}<option value={id} lang={id} selected={getChoice() === id}>{localeName(id)}</option>{/each}
+            </select>
+          </div>
+        </div>
+        <div class="srow">
+          <span class="srow-label" id="p-theme-l">{t('settings.theme')}</span>
           <div class="srow-ctl">
             <div class="seg" role="group" aria-labelledby="p-theme-l">
-              {#each [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']] as const as [value, label] (value)}
-                <button type="button" aria-pressed={s.theme === value} onclick={() => s.theme !== value && setPref({ theme: value }, 'The theme')}>{label}</button>
+              {#each THEMES as [value, label] (value)}
+                <button type="button" aria-pressed={s.theme === value} onclick={() => s.theme !== value && setPref({ theme: value }, t('settings.themeUnsaved'))}>{t(label)}</button>
               {/each}
             </div>
           </div>
@@ -617,34 +644,32 @@
       <div class="discs">
         <details class="disc">
           <summary>
-            <span class="disc-name">More</span>
-            <span class="disc-value">Seconds, shortcut, week</span>
+            <span class="disc-name">{t('common.more')}</span>
+            <span class="disc-value">{t('settings.moreSummary')}</span>
             <Icon name="chevron" size={16} />
           </summary>
           <div class="disc-body rows">
             <label class="srow">
-              <span class="srow-label">Seconds on running timers</span>
+              <span class="srow-label">{t('settings.seconds')}</span>
               <span class="srow-ctl">
-                <input class="switch" type="checkbox" role="switch" checked={s.showSeconds} onchange={(e) => setPref({ showSeconds: e.currentTarget.checked }, 'Showing seconds', e.currentTarget)} />
+                <input class="switch" type="checkbox" role="switch" checked={s.showSeconds} onchange={(e) => setPref({ showSeconds: e.currentTarget.checked }, t('settings.secondsUnsaved'), e.currentTarget)} />
               </span>
             </label>
             <label class="srow">
-              <span class="srow-label">Press N to start a timer</span>
+              <span class="srow-label">{t('settings.shortcut')}</span>
               <span class="srow-ctl">
-                <input class="switch" type="checkbox" role="switch" checked={s.shortcuts} onchange={(e) => setPref({ shortcuts: e.currentTarget.checked }, 'The keyboard shortcut', e.currentTarget)} />
+                <input class="switch" type="checkbox" role="switch" checked={s.shortcuts} onchange={(e) => setPref({ shortcuts: e.currentTarget.checked }, t('settings.shortcutUnsaved'), e.currentTarget)} />
               </span>
             </label>
             <div class="srow">
-              <label class="srow-label" for="p-week">Weeks start on</label>
+              <label class="srow-label" for="p-week">{t('settings.weekStart')}</label>
               <div class="srow-ctl">
                 <select
                   id="p-week"
                   class="select week"
-                  onchange={(e) => setPref({ weekStart: Number(e.currentTarget.value) as WeekStart }, 'The first day of the week', e.currentTarget)}
+                  onchange={(e) => setPref({ weekStart: Number(e.currentTarget.value) as WeekStart }, t('settings.weekStartUnsaved'), e.currentTarget)}
                 >
-                  <option value="1" selected={s.weekStart === 1}>Monday</option>
-                  <option value="0" selected={s.weekStart === 0}>Sunday</option>
-                  <option value="6" selected={s.weekStart === 6}>Saturday</option>
+                  {#each WEEK_STARTS as day (day)}<option value={day} selected={s.weekStart === day}>{dayName(day)}</option>{/each}
                 </select>
               </div>
             </div>
@@ -655,23 +680,21 @@
 
     <p class="version">
       Tocktivity <span class="num">{APP_VERSION}</span> ·
-      <a href="https://github.com/Shilo/Shilo/blob/main/TERMS.md" target="_blank" rel="noopener">Terms &amp; privacy</a>
+      <a href="https://github.com/Shilo/Shilo/blob/main/TERMS.md" target="_blank" rel="noopener">{t('settings.terms')}</a>
     </p>
     <p class="vh" aria-live="polite">{announce}</p>
   {/if}
 </div>
 </div>
 
-<Dialog open={!!currencyAsk} label="Change currency" onclose={() => answerCurrency(false)}>
+<Dialog open={!!currencyAsk} label={t('settings.currencyTitle')} onclose={() => answerCurrency(false)}>
   {#if currencyAsk && app.settings}
     <div class="modal-body">
-      <h2>Change to {currencyAsk.code}?</h2>
-      <p>
-        Rates keep their numbers and are rounded to fit {currencyAsk.code}. Nothing is converted, and changing back does not undo the rounding.
-      </p>
+      <h2>{t('settings.currencyAsk', { currency: currencyAsk.code })}</h2>
+      <p>{t('settings.currencyText', { currency: currencyAsk.code })}</p>
       <div class="modal-actions">
-        <button type="button" class="btn quiet" onclick={() => answerCurrency(false)}>Keep {app.settings.currency}</button>
-        <button type="button" class="btn primary" onclick={() => answerCurrency(true)}>Change currency</button>
+        <button type="button" class="btn quiet" onclick={() => answerCurrency(false)}>{t('settings.currencyKeep', { currency: app.settings.currency })}</button>
+        <button type="button" class="btn primary" onclick={() => answerCurrency(true)}>{t('settings.currencyTitle')}</button>
       </div>
     </div>
   {/if}

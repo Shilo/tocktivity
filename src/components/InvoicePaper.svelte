@@ -4,6 +4,7 @@
     so it cannot drift from the PDF, which renders the same object with the same layout
     (`src/lib/pdf/definition.ts`). Always light, whatever the app theme.
   */
+  import { t } from 'whisper-i18n/svelte';
   import type { InvoiceDocument } from '$lib/domain/types';
 
   let { doc }: { doc: InvoiceDocument } = $props();
@@ -15,10 +16,10 @@
 </script>
 
 <div class="sheet" data-paper={doc.paper}>
-  <article class="paper" aria-label="{L.title} {doc.number ?? L.draft}">
+  <article class="paper" lang={doc.locale} aria-label="{L.title} {doc.number ?? L.draft}">
     <header class="top">
       <div class="from">
-        <p class="biz" class:tight={!!second}>{doc.from.name || 'Your name'}</p>
+        <p class="biz" class:tight={!!second}>{doc.from.name || t('paper.yourName')}</p>
         {#if second}<p class="second">{second}</p>{/if}
         {#each doc.from.addressLines as line}<p>{line}</p>{/each}
         {#if doc.from.email}<p class="gap">{doc.from.email}</p>{/if}
@@ -50,7 +51,7 @@
         {#if doc.period}<p class="quiet period">{L.period} {doc.period}</p>{/if}
       </div>
       <div class="due" data-void={doc.status === 'void'}>
-        <p class="cap">{paid || doc.status === 'void' ? L.total : 'Amount due'}</p>
+        <p class="cap">{paid || doc.status === 'void' ? L.total : L.amountDue}</p>
         <p class="sum">{doc.total}</p>
         <p class="quiet">{paid && doc.paidOn ? `${L.paidOn} ${doc.paidOn}` : `${L.dueDate} ${doc.dueDate}`}</p>
       </div>
@@ -74,7 +75,7 @@
             <td class="n">{line.amount}</td>
           </tr>
         {:else}
-          <tr><td colspan="4" class="none">No lines yet.</td></tr>
+          <tr><td colspan="4" class="none">{t('paper.noLines')}</td></tr>
         {/each}
       </tbody>
     </table>

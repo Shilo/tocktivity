@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Content, Node, TDocumentDefinitions } from 'pdfmake/interfaces';
+import { englishInvoice } from '$lib/domain/invoice';
 import type { InvoiceDocument } from '$lib/domain/types';
 import {
-  FALLBACK_FONT,
+  fallbackFonts,
   headerLabels,
   invoiceDefinition,
   lineCells,
-  needsFallbackFont,
   renderInvoice,
   rowId,
   TOTALS_ID,
@@ -22,27 +22,7 @@ function makeDoc(over: Partial<InvoiceDocument> = {}): InvoiceDocument {
     status: 'issued',
     isDraft: false,
     number: 'INV-2026-014',
-    labels: {
-      title: 'Invoice',
-      number: 'Invoice number',
-      issueDate: 'Invoice date',
-      dueDate: 'Due date',
-      period: 'Service period',
-      from: 'From',
-      billTo: 'Bill to',
-      description: 'Description',
-      hours: 'Hours',
-      rate: 'Hourly Rate',
-      amount: 'Amount',
-      subtotal: 'Subtotal',
-      total: 'Total',
-      paymentInstructions: 'Payment instructions',
-      notes: 'Notes',
-      taxId: 'Tax ID',
-      paidOn: 'Paid on',
-      void: 'Void',
-      draft: 'Draft',
-    },
+    labels: englishInvoice('en-IE').labels,
     issueDate: '13 Dec 2026',
     dueDate: '12 Jan 2027',
     period: '1 Nov 2026 – 30 Nov 2026',
@@ -185,15 +165,37 @@ describe('invoiceDefinition', () => {
 
   it('picks the Greek/Cyrillic fallback font only when the document needs it', () => {
     const latin = makeDoc({ billTo: { ...makeDoc().billTo, name: 'Halden & Co · Bérénice Weiß (Wrocław)' } });
-    expect(needsFallbackFont(latin)).toBe(false);
-    expect(fontsUsed(invoiceDefinition(latin).content).has(FALLBACK_FONT)).toBe(false);
+    expect(fallbackFonts(latin).size).toBe(0);
+    expect(fontsUsed(invoiceDefinition(latin).content).size).toBe(0);
 
     const greek = makeDoc({ billTo: { ...makeDoc().billTo, name: 'Halden & Co · Ελένη' } });
-    expect(needsFallbackFont(greek)).toBe(true);
-    expect(fontsUsed(invoiceDefinition(greek).content).has(FALLBACK_FONT)).toBe(true);
+    expect([...fallbackFonts(greek)]).toEqual(['NotoSansGrkCyr']);
+    expect([...fontsUsed(invoiceDefinition(greek).content)]).toEqual(['NotoSansGrkCyr']);
 
     const cyrillic = makeDoc({ notes: ['Спасибо'] });
-    expect(needsFallbackFont(cyrillic)).toBe(true);
+    expect([...fallbackFonts(cyrillic)]).toEqual(['NotoSansGrkCyr']);
+  });
+
+  it.each([
+    ['Japanese by its kana', { notes: ['お支払いありがとうございます'] }, ['NotoSansJP']],
+    ['Japanese by the language of the invoice', { locale: 'ja', notes: ['東京都'] }, ['NotoSansJP']],
+    ['Chinese', { locale: 'zh-Hans', notes: ['感谢您的付款。'] }, ['NotoSansSC']],
+    ['Korean', { notes: ['감사합니다'] }, ['NotoSansKR']],
+    ['currency signs the base font lacks', { total: '₩1,200', subtotal: '₺10' }, ['NotoSansSigns']],
+    ['the full-width yen sign', { locale: 'ja', total: '￥1,200' }, ['NotoSansJP']],
+  ] as [string, Partial<InvoiceDocument>, string[]][])('gives %s a face that has the letters, and asks for no other', (_name, over, faces) => {
+    const doc = makeDoc(over);
+    expect([...fallbackFonts(doc)]).toEqual(faces);
+    expect([...fontsUsed(invoiceDefinition(doc).content)]).toEqual(faces);
+  });
+
+  it('prints every label the document carries, in its language', () => {
+    const labels = Object.fromEntries(Object.entries(makeDoc().labels).map(([k]) => [k, k === 'page' ? 'Seite {page} von {count}' : `<${k}>`])) as unknown as InvoiceDocument['labels'];
+    const text = joinedText(invoiceDefinition(makeDoc({ labels, tax: { label: 'MwSt', amount: '€1.00' } })));
+    for (const k of ['title', 'number', 'issueDate', 'dueDate', 'period', 'billTo', 'description', 'hours', 'rate', 'amount', 'subtotal', 'total', 'amountDue', 'paymentInstructions', 'taxId']) {
+      expect(text).toContain(`<${k}>`);
+    }
+    expect(text).toContain('Seite 1 von 2');
   });
 
   it('lets very long unbroken tokens break anywhere so they cannot widen the table', () => {

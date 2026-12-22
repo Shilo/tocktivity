@@ -53,6 +53,9 @@ export default defineConfig(({ mode }) => ({
         navigateFallback: 'index.html',
         // Brand downloads are also opened directly from the guide.
         navigateFallbackDenylist: [/\/(?:brand|icons)\//, /\/(?:favicon\.svg|og\.png)(?:\?|$)/],
+        // The Japanese, Chinese and Korean faces of the PDF (1 to 3 MB a language) are kept from the first
+        // invoice that needs them, not fetched by everyone up front. Their names carry their content's hash.
+        runtimeCaching: [{ urlPattern: /\/assets\/[^/]+\.woff$/, handler: 'CacheFirst', options: { cacheName: 'pdf-fonts' } }],
         // The icon content revision is already part of its precache entry.
         ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^art$/],
       },
@@ -61,5 +64,5 @@ export default defineConfig(({ mode }) => ({
   resolve: { alias: { $lib: '/src/lib' }, conditions: mode === 'test' ? ['browser'] : undefined },
   build: { target: 'es2022' },
   server: { watch: { ignored: ['**/spikes/**', '**/docs/**', '**/.agent-work/**', '**/tests/**'] } },
-  test: { include: ['src/**/*.test.ts'], environment: 'node', maxWorkers: 8 },
+  test: { include: ['src/**/*.test.ts'], environment: 'node', setupFiles: ['src/test/setup.ts'], maxWorkers: 8 },
 }));

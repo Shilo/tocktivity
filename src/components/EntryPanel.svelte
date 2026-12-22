@@ -8,10 +8,12 @@
   import Dialog from './Dialog.svelte';
   import Dur from './Dur.svelte';
   import Icon from './Icon.svelte';
-  import { app, clientOf, describe, isLongRun, nameOf, newId, projectOf, repo, refresh } from '$lib/state/app.svelte';
+  import { t } from 'whisper-i18n/svelte';
+  import { app, clientOf, describe, formatLocale, isLongRun, nameOf, newId, projectOf, repo, refresh } from '$lib/state/app.svelte';
   import { clock } from '$lib/state/clock.svelte';
   import { toast } from '$lib/ui/toasts.svelte';
   import { hm, timeOfDay } from '$lib/ui/format';
+  import { issueText } from '$lib/ui/issues';
   import { fromLocalInput, toLocalInput } from '$lib/ui/datetime';
   import { elapsedMs, timerState } from '$lib/domain/time';
   import { addDays, manualSpan, parseTimeOfDay, toLocalDate } from '$lib/domain/dates';
@@ -63,7 +65,7 @@
   let rateNote = $state('');
 
   const currency = $derived(app.settings?.currency ?? 'USD');
-  const locale = $derived(app.settings?.locale);
+  const locale = $derived(formatLocale());
   const digits = $derived(currencyDigits(currency));
   const isNew = $derived(target === 'new');
   const phase = $derived(entry ? timerState(entry) : 'stopped');
@@ -85,22 +87,22 @@
 
   $effect(() => {
     // Load fresh from the database each time the panel opens.
-    const t = target;
-    if (t === null) {
+    const opened = target;
+    if (opened === null) {
       // Closed: forget what was shown, so the next opening starts empty instead of drawing the last entry for a moment.
       loadedFor = null;
       ready = false;
       more = false;
       return;
     }
-    if (loadedFor === t) return;
-    loadedFor = t;
+    if (loadedFor === opened) return;
+    loadedFor = opened;
     problem = '';
     confirmDelete = false;
     more = false;
     entry = null;
     invoice = null;
-    if (t === 'new') {
+    if (opened === 'new') {
       const last = app.recents[0];
       clientId = last?.clientId ?? app.clients.find((c) => !c.archived)?.id ?? '';
       projectId = last?.projectId ?? '';
@@ -118,9 +120,9 @@
     }
     ready = false;
     void (async () => {
-      const e = await repo().getEntry(t);
+      const e = await repo().getEntry(opened);
       const inv = e?.invoiceId ? ((await repo().getInvoice(e.invoiceId)) ?? null) : null;
-      if (loadedFor !== t) return; // Closed, or opened on something else, while this was being read.
+      if (loadedFor !== opened) return; // Closed, or opened on something else, while this was being read.
       if (!e) {
         onclose();
         return;
@@ -154,7 +156,7 @@
       const project = projectOf(e.projectId);
       const today = project?.rate ?? clientOf(e.clientId)?.rate ?? null;
       const moved = (e.rateSource === 'client' || e.rateSource === 'project') && e.rate !== null && today !== null && today !== e.rate;
-      rateNote = moved ? `The ${project?.rate != null ? 'project' : 'client'}’s rate is now ${decimalString(today, d)}.` : '';
+      rateNote = moved ? t(project?.rate != null ? 'entry.projectRateNow' : 'entry.clientRateNow', { rate: decimalString(today, d) }) : '';
       shown = {
         rate: e.rateSource === 'manual' || moved,
         billable: !e.billable,
@@ -184,15 +186,14 @@
     const rows = forms();
     for (let i = 0; i < rows.length; i++) {
       const f = rows[i]!;
-      const name = full ? `Stretch ${i + 1}: the` : 'The';
       const start = f.start === toLocalInput(f.start0) ? f.start0 : fromLocalInput(f.start);
-      if (start === null) return `${name} start is not a real time on that day.`;
+      if (start === null) return full ? t('entry.badStretchStart', { n: i + 1 }) : t('entry.badStart');
       let end: number | null;
       if (f.end0 === null && f.end === '') end = null;
       else if (f.end0 !== null && f.end === toLocalInput(f.end0)) end = f.end0;
       else {
         end = fromLocalInput(f.end);
-        if (end === null) return `${name} end is not a real time on that day.`;
+        if (end === null) return full ? t('entry.badStretchEnd', { n: i + 1 }) : t('entry.badEnd');
       }
       out.push({ start, end });
     }
@@ -216,7 +217,7 @@
   const rateSummary = $derived.by(() => {
     if (shown.rate) return '';
     const text = rateText.trim() || (isNew && inherited !== null ? decimalString(inherited, digits) : '');
-    return text ? `${text} ${currency}/h` : 'No rate';
+    return text ? t('common.perHour', { amount: `${text} ${currency}` }) : t('common.noRate');
   });
   const canAddStretch = $derived(!isNew && !full && !active);
   const hasMore = $derived(!shown.rate || !shown.billable || canAddStretch || (phase === 'running' && !shown.stopAt));
@@ -226,7 +227,7 @@
     const first = e.segments[0]!;
     const last = e.segments[e.segments.length - 1]!;
     const end = last.end ?? e.stoppedAt ?? first.start;
-    const stretches = e.segments.length > 1 ? ` · ${e.segments.length} stretches` : '';
+    const stretches = e.segments.length > 1 ? ` · ${t('entry.stretchCount', { count: e.segments.length })}` : '';
     return `${dayFmt.format(first.start)}, ${timeOfDay(first.start, locale)} – ${timeOfDay(end, locale)}${stretches}`;
   }
 
@@ -234,7 +235,7 @@
     if (saving) return;
     problem = '';
     if (!clientId) {
-      problem = 'Choose a client.';
+      problem = t('entry.chooseClient');
       return;
     }
     let rate: number | null | undefined;
@@ -243,7 +244,7 @@
       else {
         const parsed = parseMoneyInput(rateText, digits);
         if (parsed === null) {
-          problem = 'The hourly rate is not a valid amount.';
+          problem = t('entry.badRate');
           more = true;
           return;
         }
@@ -254,7 +255,7 @@
     try {
       if (isNew) {
         if (!span || !span.ok) {
-          problem = span && !span.ok ? span.issue : 'Enter a date, a start and an end.';
+          problem = span && !span.ok ? issueText(span.issue) : t('entry.whenMissing');
           return;
         }
         const res = await repo().createManualEntry({
@@ -271,7 +272,7 @@
           problem = describe(res.error);
           return;
         }
-        toast(`Added ${nameOf({ clientId, projectId: projectId || null })} · ${hm(span.end - span.start)}`);
+        toast(t('entry.added', { name: nameOf({ clientId, projectId: projectId || null }), time: hm(span.end - span.start) }));
       } else if (entry) {
         const patch: EntryPatch = {};
         if (description.trim() !== entry.description) patch.description = description.trim();
@@ -304,16 +305,16 @@
     if (!entry) return;
     const at = fromLocalInput(stopAt);
     if (at === null) {
-      problem = 'That is not a real time on that day.';
+      problem = t('entry.badTime');
       return;
     }
     const open = entry.segments[entry.segments.length - 1]!;
     if (open.end === null && at < open.start) {
-      problem = 'That is before this stretch started.';
+      problem = t('entry.beforeStretch');
       return;
     }
     if (at > Date.now()) {
-      problem = 'That time has not happened yet.';
+      problem = t('entry.notYet');
       return;
     }
     const res = await repo().stopTimer(entry.id, entry.rev, at);
@@ -322,7 +323,7 @@
       return;
     }
     await refresh();
-    toast(`Stopped ${nameOf(entry)} · ${hm(elapsedMs(entry.segments, at))}`);
+    toast(t('timer.stopped', { name: nameOf(entry), time: hm(elapsedMs(entry.segments, at)) }));
     onclose();
   }
 
@@ -334,7 +335,7 @@
       return;
     }
     await refresh();
-    toast(active ? 'Timer discarded.' : 'Entry deleted.');
+    toast(t(active ? 'entry.discarded' : 'entry.deleted'));
     onclose();
   }
 
@@ -350,19 +351,19 @@
 
 {#snippet rateRow()}
   <div class="srow">
-    <label class="srow-label" for="ep-rate">Rate</label>
+    <label class="srow-label" for="ep-rate">{t('entry.rate')}</label>
     <div class="srow-ctl">
       <input
         id="ep-rate"
         class="input num rate"
         type="text"
         inputmode="decimal"
-        aria-label="Hourly rate ({currency})"
+        aria-label={t('entry.rateIn', { currency })}
         aria-describedby={rateNote ? 'ep-rate-note' : undefined}
         bind:value={rateText}
-        placeholder={isNew && inherited !== null ? decimalString(inherited, digits) : 'No rate'}
+        placeholder={isNew && inherited !== null ? decimalString(inherited, digits) : t('common.noRate')}
       />
-      <span class="unit" aria-hidden="true">{currency}/h</span>
+      <span class="unit" aria-hidden="true">{t('common.perHour', { amount: currency })}</span>
     </div>
     {#if rateNote}<p id="ep-rate-note" class="srow-note hint">{rateNote}</p>{/if}
   </div>
@@ -370,22 +371,22 @@
 
 {#snippet billableRow()}
   <label class="srow">
-    <span class="srow-label">Billable</span>
+    <span class="srow-label">{t('entry.billable')}</span>
     <span class="srow-ctl"><input class="switch" type="checkbox" role="switch" bind:checked={billable} /></span>
   </label>
 {/snippet}
 
 {#snippet stopAtRow()}
   <div class="srow">
-    <label class="srow-label" for="ep-stopat">Stop at</label>
+    <label class="srow-label" for="ep-stopat">{t('entry.stopAt')}</label>
     <div class="srow-ctl stop">
       <input id="ep-stopat" class="input at" type="datetime-local" bind:value={stopAt} />
-      <button type="button" class="btn" onclick={stopAtTime}>Stop</button>
+      <button type="button" class="btn" onclick={stopAtTime}>{t('entry.stop')}</button>
     </div>
   </div>
 {/snippet}
 
-<Dialog open={target !== null} kind="panel" label={isNew ? 'Add time' : 'Edit time'} {onclose}>
+<Dialog open={target !== null} kind="panel" label={t(isNew ? 'entry.add' : 'entry.edit')} {onclose}>
   <form
     class="panel-body"
     onsubmit={(e) => {
@@ -394,8 +395,8 @@
     }}
   >
     <header class="panel-head">
-      <h2>{isNew ? 'Add time' : active ? 'Edit timer' : locked ? 'Invoiced time' : 'Edit time'}</h2>
-      <button type="button" class="btn quiet icon" onclick={onclose} aria-label="Close"><Icon name="x" /></button>
+      <h2>{t(isNew ? 'entry.add' : active ? 'entry.editTimer' : locked ? 'entry.invoiced' : 'entry.edit')}</h2>
+      <button type="button" class="btn quiet icon" onclick={onclose} aria-label={t('common.close')}><Icon name="x" /></button>
     </header>
 
     <div class="panel-main form-grid">
@@ -405,12 +406,12 @@
         {@const c = clientOf(entry.clientId)}
         {@const p = projectOf(entry.projectId)}
         <p class="banner">
-          <span>On {invoice?.number ? `invoice ${invoice.number}` : 'a draft invoice'}, so it can’t be changed.</span>
-          {#if invoice}<a href="#/invoices/{invoice.id}" onclick={onclose}>Open invoice</a>{/if}
+          <span>{invoice?.number ? t('entry.onInvoice', { number: invoice.number }) : t('entry.onDraft')}</span>
+          {#if invoice}<a href="#/invoices/{invoice.id}" onclick={onclose}>{t('entry.openInvoice')}</a>{/if}
         </p>
         <div class="read">
           <p class="who">
-            <span class="float" data-c={c?.color ?? 7}></span><b>{c?.name ?? 'Unknown client'}</b>{#if p}<span class="proj">{p.name}</span>{/if}
+            <span class="float" data-c={c?.color ?? 7}></span><b>{c?.name ?? t('timer.unknownClient')}</b>{#if p}<span class="proj">{p.name}</span>{/if}
             <span class="len"><Dur seconds={Math.floor(elapsedMs(entry.segments, Date.now()) / 1000)} /></span>
           </p>
           {#if entry.description}<p>{entry.description}</p>{/if}
@@ -419,12 +420,12 @@
       {:else}
         <div class="who">
           <span class="float" data-c={clientOf(clientId)?.color ?? 7}></span>
-          <select class="select bare client" aria-label="Client" title="Client" bind:value={clientId} onchange={onClientChange} required>
+          <select class="select bare client" aria-label={t('common.client')} title={t('common.client')} bind:value={clientId} onchange={onClientChange} required>
             {#each clients as c (c.id)}<option value={c.id}>{c.name}</option>{/each}
           </select>
           {#if projects.length}
-            <select class="select bare project" aria-label="Project" title="Project" bind:value={projectId}>
-              <option value="">No project</option>
+            <select class="select bare project" aria-label={t('common.project')} title={t('common.project')} bind:value={projectId}>
+              <option value="">{t('common.noProject')}</option>
               {#each projects as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
             </select>
           {/if}
@@ -433,49 +434,49 @@
           {/if}
         </div>
 
-        <input class="input" type="text" maxlength="200" aria-label="Note" placeholder="Note" bind:value={description} />
+        <input class="input" type="text" maxlength="200" aria-label={t('common.note')} placeholder={t('common.note')} bind:value={description} />
 
         {#if isNew || (entry && !full)}
           <div class="when-block">
             <div class="when">
-              <input class="input" type="date" aria-label="Date" title="Date" bind:value={date} required />
+              <input class="input" type="date" aria-label={t('entry.date')} title={t('entry.date')} bind:value={date} required />
               <span class="times">
-                <input class="input" type="time" aria-label="Start" title="Start" bind:value={startTime} required />
+                <input class="input" type="time" aria-label={t('entry.start')} title={t('entry.start')} bind:value={startTime} required />
                 <span class="faint" aria-hidden="true">–</span>
                 {#if openEnded}
-                  <span class="now">now</span>
+                  <span class="now">{t('entry.now')}</span>
                 {:else}
-                  <input class="input" type="time" aria-label="End" title="End" bind:value={endTime} required />
+                  <input class="input" type="time" aria-label={t('entry.end')} title={t('entry.end')} bind:value={endTime} required />
                 {/if}
               </span>
             </div>
             <!-- Kept: it is what stops an accidental 23-hour entry. -->
-            {#if nextDay}<p class="hint">Ends the next day.</p>{/if}
-            {#if span && !span.ok}<p class="error-text">{span.issue}</p>{/if}
+            {#if nextDay}<p class="hint">{t('entry.nextDay')}</p>{/if}
+            {#if span && !span.ok}<p class="error-text">{issueText(span.issue)}</p>{/if}
           </div>
         {:else if entry}
           <fieldset class="stretches">
-            <legend class={segs.length > 1 ? 'label' : 'vh'}>{segs.length > 1 ? 'Stretches' : 'When'}</legend>
+            <legend class={segs.length > 1 ? 'label' : 'vh'}>{t(segs.length > 1 ? 'entry.stretches' : 'entry.when')}</legend>
             {#each segs as s, i (i)}
               <div class="stretch">
                 <!-- Side by side when both fit; otherwise the end sits under its start. -->
                 <span class="pair">
-                  <input class="input" type="datetime-local" bind:value={s.start} aria-label="Stretch {i + 1} start" title="Start" required />
+                  <input class="input" type="datetime-local" bind:value={s.start} aria-label={t('entry.stretchStart', { n: i + 1 })} title={t('entry.start')} required />
                   {#if s.end0 === null && s.end === ''}
-                    <span class="now">to now</span>
+                    <span class="now">{t('entry.toNow')}</span>
                   {:else}
-                    <input class="input" type="datetime-local" bind:value={s.end} aria-label="Stretch {i + 1} end" title="End" required />
+                    <input class="input" type="datetime-local" bind:value={s.end} aria-label={t('entry.stretchEnd', { n: i + 1 })} title={t('entry.end')} required />
                   {/if}
                 </span>
                 {#if !active && segs.length > 1}
-                  <button type="button" class="btn quiet icon" aria-label="Remove stretch {i + 1}" title="Remove" onclick={() => (segs = segs.filter((_, j) => j !== i))}>
+                  <button type="button" class="btn quiet icon" aria-label={t('entry.removeStretch', { n: i + 1 })} title={t('common.remove')} onclick={() => (segs = segs.filter((_, j) => j !== i))}>
                     <Icon name="x" size={16} />
                   </button>
                 {/if}
               </div>
             {/each}
             {#if !active}
-              <button type="button" class="btn quiet add" onclick={addStretch}><Icon name="plus" size={14} />Add a stretch</button>
+              <button type="button" class="btn quiet add" onclick={addStretch}><Icon name="plus" size={14} />{t('entry.addStretch')}</button>
             {/if}
           </fieldset>
         {/if}
@@ -492,7 +493,7 @@
           <div class="discs">
             <details class="disc" bind:open={more}>
               <summary>
-                <span class="disc-name">More</span>
+                <span class="disc-name">{t('common.more')}</span>
                 <span class="disc-value num">{rateSummary}</span>
                 <Icon name="chevron" size={16} />
               </summary>
@@ -502,7 +503,7 @@
                 {#if phase === 'running' && !shown.stopAt}{@render stopAtRow()}{/if}
                 {#if canAddStretch}
                   <div class="srow">
-                    <button type="button" class="btn quiet add" onclick={addStretch}><Icon name="plus" size={14} />Add a stretch</button>
+                    <button type="button" class="btn quiet add" onclick={addStretch}><Icon name="plus" size={14} />{t('entry.addStretch')}</button>
                   </div>
                 {/if}
               </div>
@@ -517,19 +518,19 @@
     <footer class="panel-foot">
       {#if entry && !locked}
         {#if confirmDelete}
-          <span class="muted confirm">{active ? 'Discard this timer and its time?' : 'Delete this entry?'}</span>
-          <button type="button" class="btn danger" onclick={remove}>{active ? 'Discard' : 'Delete'}</button>
-          <button type="button" class="btn quiet" onclick={() => (confirmDelete = false)}>Keep</button>
+          <span class="muted confirm">{t(active ? 'entry.discardAsk' : 'entry.deleteAsk')}</span>
+          <button type="button" class="btn danger" onclick={remove}>{t(active ? 'entry.discard' : 'common.delete')}</button>
+          <button type="button" class="btn quiet" onclick={() => (confirmDelete = false)}>{t('common.keep')}</button>
         {:else}
-          <button type="button" class="btn quiet danger" onclick={() => (confirmDelete = true)}>{active ? 'Discard timer' : 'Delete'}</button>
+          <button type="button" class="btn quiet danger" onclick={() => (confirmDelete = true)}>{t(active ? 'entry.discardTimer' : 'common.delete')}</button>
         {/if}
       {/if}
       <span class="spacer"></span>
       {#if locked}
-        <button type="button" class="btn primary" onclick={onclose}>Close</button>
+        <button type="button" class="btn primary" onclick={onclose}>{t('common.close')}</button>
       {:else}
-        <button type="button" class="btn quiet" onclick={onclose}>Cancel</button>
-        <button type="submit" class="btn primary" disabled={saving || !ready} aria-busy={saving}>{isNew ? 'Add time' : 'Save'}</button>
+        <button type="button" class="btn quiet" onclick={onclose}>{t('common.cancel')}</button>
+        <button type="submit" class="btn primary" disabled={saving || !ready} aria-busy={saving}>{t(isNew ? 'entry.add' : 'entry.save')}</button>
       {/if}
     </footer>
   </form>

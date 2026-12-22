@@ -8,7 +8,8 @@
   import InvoiceView from '../components/invoice/InvoiceView.svelte';
   import Dur from '../components/Dur.svelte';
   import Menu from '../components/Menu.svelte';
-  import { app, clientOf, projectOf, readFailed, repo, run } from '$lib/state/app.svelte';
+  import { t } from 'whisper-i18n/svelte';
+  import { app, clientOf, formatLocale, projectOf, readFailed, repo, run } from '$lib/state/app.svelte';
   import { route } from '$lib/ui/router.svelte';
   import { clock } from '$lib/state/clock.svelte';
   import { toast } from '$lib/ui/toasts.svelte';
@@ -17,6 +18,7 @@
   import { buildTimeLines, displayStatus } from '$lib/domain/invoice';
   import { currencyDigits, formatMoney } from '$lib/domain/money';
   import { resolveRate } from '$lib/domain/rates';
+  import type { WhisperKey } from 'whisper-i18n';
   import type { Id, Invoice, TimeEntry } from '$lib/domain/types';
 
   const sub = $derived(route.parts[1] ?? '');
@@ -33,7 +35,14 @@
   let invoices = $state.raw<Invoice[]>([]);
   let waiting = $state.raw<Waiting[]>([]);
   let loaded = $state(false);
-  let filter = $state<'all' | 'open' | 'paid' | 'void'>('all');
+  type Filter = 'all' | 'open' | 'paid' | 'void';
+  let filter = $state<Filter>('all');
+  const FILTERS: [Filter, WhisperKey][] = [
+    ['all', 'invoices.filterAll'],
+    ['open', 'invoices.filterUnpaid'],
+    ['paid', 'invoices.filterPaid'],
+    ['void', 'invoices.filterVoid'],
+  ];
 
   const today = $derived(toLocalDate(clock.now));
   const settings = $derived(app.settings);
@@ -47,7 +56,7 @@
       if (rate === null) return null;
       rated.push(e.rate === null ? { ...e, rate } : e);
     }
-    return buildTimeLines(rated, 'task', (id) => projectOf(id)?.name).reduce((sum, l) => sum + l.amount, 0);
+    return buildTimeLines(rated, 'task', (id) => projectOf(id)?.name, '').reduce((sum, l) => sum + l.amount, 0);
   }
 
   let seq = 0;
@@ -86,32 +95,33 @@
 
   const liveMoney = (m: number): string => {
     const currency = settings?.currency ?? 'USD';
-    return formatMoney(m, currency, currencyDigits(currency), settings?.locale ?? 'en-US');
+    return formatMoney(m, currency, currencyDigits(currency), formatLocale());
   };
   function money(i: Invoice): string {
     const currency = i.snapshot?.currency ?? settings?.currency ?? 'USD';
     const digits = i.snapshot?.currencyDigits ?? currencyDigits(currency);
-    return formatMoney(i.totals.total, currency, digits, i.snapshot?.locale ?? settings?.locale ?? 'en-US');
+    return formatMoney(i.totals.total, currency, digits, formatLocale());
   }
   /** A date in a list: the year is printed only when it is not this one. */
   function showDate(d: string): string {
     const opts: Intl.DateTimeFormatOptions = d.slice(0, 4) === today.slice(0, 4) ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' };
-    return new Intl.DateTimeFormat(settings?.locale, opts).format(new Date(`${d}T12:00:00`));
+    return new Intl.DateTimeFormat(formatLocale(), opts).format(new Date(`${d}T12:00:00`));
   }
   function word(i: Invoice): string {
     const s = displayStatus(i, today);
     if (s === 'draft') return '';
-    if (s === 'paid') return i.paidOn ? `Paid ${showDate(i.paidOn)}` : 'Paid';
-    if (s === 'void') return 'Void';
-    return s === 'overdue' ? `Overdue · ${showDate(i.dueDate)}` : `Due ${showDate(i.dueDate)}`;
+    if (s === 'paid') return i.paidOn ? t('invoices.paidOn', { date: showDate(i.paidOn) }) : t('invoices.paid');
+    if (s === 'void') return t('invoices.void');
+    return t(s === 'overdue' ? 'invoices.overdueSince' : 'invoices.due', { date: showDate(i.dueDate) });
   }
 
   async function markPaid(i: Invoice, on: string): Promise<void> {
-    const paid = await run(`Marking ${i.number} as paid`, (r) => r.markPaid(i.id, i.rev, on));
+    const number = i.number ?? '';
+    const paid = await run(t('invoices.paidUnsaved', { number }), (r) => r.markPaid(i.id, i.rev, on));
     if (!paid) return;
-    toast(`${i.number} paid.`, { actionLabel: 'Undo', action: () => void run(`Marking ${i.number} as unpaid`, (r) => r.unmarkPaid(paid.id, paid.rev)) });
+    toast(t('invoices.markedPaid', { number }), { actionLabel: t('app.undo'), action: () => void markUnpaid(paid) });
   }
-  const markUnpaid = (i: Invoice): Promise<unknown> => run(`Marking ${i.number} as unpaid`, (r) => r.unmarkPaid(i.id, i.rev));
+  const markUnpaid = (i: Invoice): Promise<unknown> => run(t('invoices.unpaidUnsaved', { number: i.number ?? '' }), (r) => r.unmarkPaid(i.id, i.rev));
 </script>
 
 {#if mode === 'new'}
@@ -121,32 +131,32 @@
     {#key draftOf.id}<InvoiceBuilder draft={draftOf} />{/key}
   {:else if loaded}
     <div class="page">
-      <h1 class="vh">Draft not found</h1>
-      <p class="none muted">This draft is gone: it was issued or deleted. <a href="#/invoices">Invoices</a></p>
+      <h1 class="vh">{t('invoices.draftMissing')}</h1>
+      <p class="none muted">{t('invoices.draftGone')} <a href="#/invoices">{t('nav.invoices')}</a></p>
     </div>
   {/if}
 {:else if mode === 'view'}
   {#key sub}<InvoiceView id={sub} />{/key}
 {:else}
   <div class="page">
-    <h1 class="vh">Invoices</h1>
+    <h1 class="vh">{t('nav.invoices')}</h1>
 
     {#if loaded}
       {#if waiting.length}
         <section aria-labelledby="inv-ready">
-          <h2 id="inv-ready">Ready to invoice</h2>
+          <h2 id="inv-ready">{t('invoices.ready')}</h2>
           <ul class="ledger">
             {#each waiting as w (w.clientId)}
               {@const c = clientOf(w.clientId)}
               <li>
                 <a class="rowlink ready" href="#/invoices/new/{w.clientId}">
-                  <span class="who"><span class="float" data-c={c?.color ?? 7}></span><b>{c?.name ?? 'Unknown client'}</b></span>
+                  <span class="who"><span class="float" data-c={c?.color ?? 7}></span><b>{c?.name ?? t('timer.unknownClient')}</b></span>
                   <span class="facts">
-                    <span class="count">{w.count} {w.count === 1 ? 'entry' : 'entries'}<span class="vh">{' not yet invoiced, '}</span></span>
+                    <span class="count"><span aria-hidden="true">{t('common.entries', { count: w.count })}</span><span class="vh">{`${t('invoices.notInvoiced', { count: w.count })}, `}</span></span>
                     <span class="len"><Dur seconds={w.seconds} exact={false} /></span>
-                    <span class="num amt">{#if w.amount !== null}{liveMoney(w.amount)}{:else}<span class="tag">No rate yet</span>{/if}</span>
+                    <span class="num amt">{#if w.amount !== null}{liveMoney(w.amount)}{:else}<span class="tag">{t('invoices.noRateYet')}</span>{/if}</span>
                   </span>
-                  <span class="btn go">Invoice</span>
+                  <span class="btn go">{t('invoices.invoice')}</span>
                 </a>
               </li>
             {/each}
@@ -157,10 +167,10 @@
       {#if invoices.length}
         <section aria-labelledby="inv-all">
           <div class="list-head">
-            <h2 id="inv-all" class="vh">All invoices</h2>
-            <div class="seg" role="group" aria-label="Show">
-              {#each [['all', 'All'], ['open', 'Unpaid'], ['paid', 'Paid'], ['void', 'Void']] as [value, label] (value)}
-                <button type="button" aria-pressed={filter === value} onclick={() => (filter = value as typeof filter)}>{label}</button>
+            <h2 id="inv-all" class="vh">{t('invoices.all')}</h2>
+            <div class="seg" role="group" aria-label={t('common.show')}>
+              {#each FILTERS as [value, label] (value)}
+                <button type="button" aria-pressed={filter === value} onclick={() => (filter = value)}>{t(label)}</button>
               {/each}
             </div>
           </div>
@@ -171,19 +181,19 @@
                 {@const c = clientOf(i.clientId)}
                 <li class="inv-row">
                   <a class="rowlink inv" href="#/invoices/{i.id}" data-void={s === 'void'}>
-                    <span class="num no">{i.number ?? 'Draft'}</span>
-                    <span class="who"><span class="float" data-c={c?.color ?? 7}></span><b>{i.snapshot?.client.name ?? c?.name ?? 'Unknown client'}</b></span>
+                    <span class="num no">{i.number ?? t('invoices.draft')}</span>
+                    <span class="who"><span class="float" data-c={c?.color ?? 7}></span><b>{i.snapshot?.client.name ?? c?.name ?? t('timer.unknownClient')}</b></span>
                     <span class="status" data-s={s}>{word(i)}</span>
                     <span class="num total">{money(i)}</span>
                   </a>
                   {#if i.status === 'issued' || i.status === 'paid'}
                     <span class="row-menu">
-                      <Menu label="Payment for {i.number}">
+                      <Menu label={t('invoices.payment', { number: i.number ?? '' })}>
                         {#if i.status === 'issued'}
-                          <button type="button" role="menuitem" class="menu-item" onclick={() => markPaid(i, today)}>Paid today</button>
-                          <button type="button" role="menuitem" class="menu-item" onclick={() => markPaid(i, addDays(today, -1))}>Paid yesterday</button>
+                          <button type="button" role="menuitem" class="menu-item" onclick={() => markPaid(i, today)}>{t('invoices.paidToday')}</button>
+                          <button type="button" role="menuitem" class="menu-item" onclick={() => markPaid(i, addDays(today, -1))}>{t('invoices.paidYesterday')}</button>
                         {:else}
-                          <button type="button" role="menuitem" class="menu-item" onclick={() => markUnpaid(i)}>Mark unpaid</button>
+                          <button type="button" role="menuitem" class="menu-item" onclick={() => markUnpaid(i)}>{t('invoices.markUnpaid')}</button>
                         {/if}
                       </Menu>
                     </span>
@@ -192,11 +202,11 @@
               {/each}
             </ul>
           {:else}
-            <p class="muted none">None.</p>
+            <p class="muted none">{t('invoices.none')}</p>
           {/if}
         </section>
       {:else if !waiting.length}
-        <p class="muted none">No invoices yet. Finished time shows up here, ready to invoice.</p>
+        <p class="muted none">{t('invoices.empty')}</p>
       {/if}
     {/if}
   </div>

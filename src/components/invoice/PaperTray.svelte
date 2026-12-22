@@ -6,13 +6,14 @@
     Controls that reshape the page and nothing else (paper size, grouping) go in the foot, under the sheet.
   */
   import type { Snippet } from 'svelte';
+  import { t } from 'whisper-i18n/svelte';
   import InvoicePaper from '../InvoicePaper.svelte';
   import type { InvoiceDocument } from '$lib/domain/types';
 
-  let { doc, label = 'Invoice preview', foot }: { doc: InvoiceDocument | null; label?: string; foot?: Snippet } = $props();
+  let { doc, label, foot }: { doc: InvoiceDocument | null; label?: string; foot?: Snippet } = $props();
 </script>
 
-<div class="tray" data-paper={doc?.paper ?? 'A4'} role="group" aria-label={label}>
+<div class="tray" data-paper={doc?.paper ?? 'A4'} role="group" aria-label={label ?? t('invoice.preview')}>
   <div class="fit">
     {#if doc}<InvoicePaper {doc} />{/if}
   </div>

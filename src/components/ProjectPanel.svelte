@@ -6,6 +6,7 @@
   import { onDestroy } from 'svelte';
   import Dialog from './Dialog.svelte';
   import Icon from './Icon.svelte';
+  import { t } from 'whisper-i18n/svelte';
   import { perHour, rateHint } from './ClientPanel.svelte';
   import { app, clientOf, describe, refresh, repo } from '$lib/state/app.svelte';
   import { announce, toast } from '$lib/ui/toasts.svelte';
@@ -35,16 +36,16 @@
   const clientRate = $derived(client?.rate ?? null);
 
   $effect(() => {
-    const t = target;
-    if (t === null) {
+    const opened = target;
+    if (opened === null) {
       loadedFor = null;
       return;
     }
-    if (loadedFor === t) return;
-    loadedFor = t;
+    if (loadedFor === opened) return;
+    loadedFor = opened;
     problem = nameError = rateError = '';
     confirmDelete = false;
-    const p = app.projects.find((x) => x.id === t);
+    const p = app.projects.find((x) => x.id === opened);
     if (!p) {
       onclose();
       return;
@@ -77,7 +78,7 @@
     problem = nameError = rateError = '';
     const fields: { name?: string; rate?: Minor | null } = {};
     const n = name.trim();
-    if (!n) nameError = 'A project needs a name.';
+    if (!n) nameError = t('issue.projectName');
     else if (n !== p.name) fields.name = n;
     let rate: Minor | null = null;
     if (rateText.trim()) {
@@ -103,9 +104,11 @@
 
   /** Said once, when it is true: the rate applies to time from now on. */
   function rateChanged(after: Project, before: Minor | null): void {
-    const owner = clientOf(after.clientId)?.name ?? 'the client';
-    toast(`${after.name}: ${after.rate === null ? `${owner}’s rate` : perHour(after.rate)} for new time.`, {
-      actionLabel: 'Undo',
+    const { name } = after;
+    const owner = clientOf(after.clientId)?.name ?? t('timer.unknownClient');
+    const text = after.rate === null ? t('project.clientRateNewTime', { name, client: owner }) : t('client.rateNewTime', { name, rate: perHour(after.rate) });
+    toast(text, {
+      actionLabel: t('app.undo'),
       action: () => {
         void (async () => {
           const now = app.projects.find((x) => x.id === after.id);
@@ -121,9 +124,9 @@
   async function close(): Promise<void> {
     const ok = await commit();
     if (base) {
-      if (!ok && problem) toast(`${base.name} did not save. ${problem}`);
-      else if (nameError) toast(`A project needs a name, so it is still ${base.name}.`);
-      else if (rateError) toast(`“${rateText.trim()}” is not an amount, so ${base.name}’s rate was not changed.`);
+      if (!ok && problem) toast(`${t('common.unsaved', { name: base.name })} ${problem}`);
+      else if (nameError) toast(t('project.nameKept', { name: base.name }));
+      else if (rateError) toast(t('client.rateKept', { text: rateText.trim(), name: base.name }));
     }
     onclose();
   }
@@ -159,12 +162,12 @@
       const done = res.value;
       base = done;
       if (!archived) {
-        announce(`Restored ${done.name}.`);
+        announce(t('common.restored', { name: done.name }));
         return;
       }
       onclose();
-      toast(`Archived ${done.name}. Its time is kept.`, {
-        actionLabel: 'Undo',
+      toast(t('project.archived', { name: done.name }), {
+        actionLabel: t('app.undo'),
         action: () => {
           void (async () => {
             const back = await repo().setArchived('project', done.id, done.rev, false);
@@ -192,7 +195,7 @@
         return;
       }
       await refresh();
-      toast(`Deleted ${p.name}.`);
+      toast(t('common.deleted', { name: p.name }));
       onclose();
     } finally {
       busy = false;
@@ -200,7 +203,7 @@
   }
 </script>
 
-<Dialog open={target !== null} kind="panel" label={base?.name || 'Project'} onclose={() => void close()}>
+<Dialog open={target !== null} kind="panel" label={base?.name || t('common.project')} onclose={() => void close()}>
   <form
     class="panel-body"
     novalidate
@@ -216,22 +219,22 @@
           type="text"
           maxlength="120"
           autocomplete="off"
-          aria-label="Name"
+          aria-label={t('common.name')}
           bind:value={name}
           onblur={() => void commit()}
           aria-invalid={nameError ? 'true' : undefined}
           aria-describedby={nameError ? 'pp-name-error' : undefined}
         />
-        {#if client}<p class="for"><span class="float" data-c={client.color}></span>{client.name}{#if base?.archived}<span class="tag">Archived</span>{/if}</p>{/if}
+        {#if client}<p class="for"><span class="float" data-c={client.color}></span>{client.name}{#if base?.archived}<span class="tag">{t('common.archived')}</span>{/if}</p>{/if}
       </div>
-      <button type="button" class="btn quiet icon" onclick={() => void close()} aria-label="Close"><Icon name="x" /></button>
+      <button type="button" class="btn quiet icon" onclick={() => void close()} aria-label={t('common.close')}><Icon name="x" /></button>
     </header>
 
     <div class="panel-main stack">
       {#if nameError}<p id="pp-name-error" class="error-text">{nameError}</p>{/if}
 
       <div class="srow">
-        <label class="srow-label" for="pp-rate">Hourly rate</label>
+        <label class="srow-label" for="pp-rate">{t('common.rate')}</label>
         <div class="srow-ctl">
           <input
             id="pp-rate"
@@ -239,7 +242,7 @@
             type="text"
             inputmode="decimal"
             autocomplete="off"
-            placeholder={clientRate !== null ? decimalString(clientRate, digits) : 'None'}
+            placeholder={clientRate !== null ? decimalString(clientRate, digits) : t('common.none')}
             bind:value={rateText}
             onblur={() => void commit()}
             aria-invalid={rateError ? 'true' : undefined}
@@ -248,7 +251,7 @@
           <span class="unit">{currency}</span>
         </div>
         <!-- Only when the field is empty does the client's rate apply; say so for a screen reader, which cannot see the placeholder's grey. -->
-        <span id="pp-rate-from" class="vh">{rateText.trim() ? '' : `Empty uses ${client?.name ?? 'the client'}’s rate.`}</span>
+        <span id="pp-rate-from" class="vh">{rateText.trim() ? '' : t('project.emptyRate', { client: client?.name ?? t('timer.unknownClient') })}</span>
         {#if rateError}<p id="pp-rate-error" class="srow-note error-text">{rateError}</p>{/if}
       </div>
 
@@ -258,18 +261,18 @@
     <footer class="panel-foot">
       {#if base}
         {#if confirmDelete}
-          <span class="muted confirm">Delete {base.name}?</span>
-          <button type="button" class="btn danger" onclick={remove} disabled={busy}>Delete</button>
-          <button type="button" class="btn quiet" onclick={() => (confirmDelete = false)}>Keep</button>
+          <span class="muted confirm">{t('client.deleteAsk', { name: base.name })}</span>
+          <button type="button" class="btn danger" onclick={remove} disabled={busy}>{t('common.delete')}</button>
+          <button type="button" class="btn quiet" onclick={() => (confirmDelete = false)}>{t('common.keep')}</button>
         {:else}
           <button type="button" class="btn quiet" onclick={() => setArchived(!base!.archived)} disabled={busy}>
-            {#if base.archived}<Icon name="undo" size={16} />Restore{:else}<Icon name="archive" size={16} />Archive{/if}
+            {#if base.archived}<Icon name="undo" size={16} />{t('common.restore')}{:else}<Icon name="archive" size={16} />{t('common.archive')}{/if}
           </button>
-          <button type="button" class="btn quiet danger" onclick={() => (confirmDelete = true)}><Icon name="trash" size={16} />Delete</button>
+          <button type="button" class="btn quiet danger" onclick={() => (confirmDelete = true)}><Icon name="trash" size={16} />{t('common.delete')}</button>
         {/if}
       {/if}
       <span class="spacer"></span>
-      {#if !confirmDelete}<button type="button" class="btn" onclick={() => void close()}>Done</button>{/if}
+      {#if !confirmDelete}<button type="button" class="btn" onclick={() => void close()}>{t('common.done')}</button>{/if}
     </footer>
   </form>
 </Dialog>

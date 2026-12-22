@@ -14,6 +14,7 @@
     the foot. Nothing else is here until it is asked for.
   */
   import { untrack } from 'svelte';
+  import { t } from 'whisper-i18n/svelte';
   import StartField from './StartField.svelte';
   import TimerRow, { type TimerView } from './TimerRow.svelte';
   import Icon from './Icon.svelte';
@@ -79,7 +80,7 @@
     onnotedone,
   }: Props = $props();
 
-  const bulk = $derived(bulkLabels(timers.length, timers.filter((t) => t.running).length));
+  const bulk = $derived(bulkLabels(timers.length, timers.filter((x) => x.running).length));
   const firstRun = $derived(!clients.some((c) => !c.archived));
 
   // ---------- Sizing the timers to the room ----------
@@ -99,7 +100,7 @@
   });
 
   const rem = typeof document === 'undefined' ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  const noted = $derived(timers.filter((t) => t.description || t.longRun).length);
+  const noted = $derived(timers.filter((x) => x.description || x.longRun).length);
   const want = $derived(fitTimers(timers.length, box.w, box.h, rem, beside, noted));
   let fit = $state.raw<Fit>(fitTimers(1, 0, 0, rem));
   /** Beside an area in a pane of ordinary width: client over project, the note left to the timer's editor. */
@@ -133,7 +134,7 @@
 </script>
 
 <div class="board-in" data-beside={beside || undefined}>
-  <h1 class="vh">Timers</h1>
+  <h1 class="vh">{t('nav.timers')}</h1>
 
   <div class="top">
     <div class="col">
@@ -152,28 +153,28 @@
           data-compact={compact || undefined}
           bind:this={list}
           style:--digits="{fit.digits}px"
-          aria-label="Active timers"
+          aria-label={t('timer.list')}
           onpointerleave={leave}
         >
-          {#each timers as t (t.id)}
+          {#each timers as timer (timer.id)}
             <TimerRow
-              timer={t}
+              {timer}
               {showSeconds}
-              editNote={noteFor === t.id}
-              onpause={() => onpause(t.id)}
-              onresume={() => onresume(t.id)}
-              onstop={() => onstop(t.id)}
-              onnote={(text) => onnote(t.id, text)}
-              onopen={() => onopen(t.id)}
+              editNote={noteFor === timer.id}
+              onpause={() => onpause(timer.id)}
+              onresume={() => onresume(timer.id)}
+              onstop={() => onstop(timer.id)}
+              onnote={(text) => onnote(timer.id, text)}
+              onopen={() => onopen(timer.id)}
               {onnotedone}
             />
           {/each}
         </ul>
       {:else if firstRun}
-        <p class="idle">Press Enter to start your first timer.</p>
+        <p class="idle">{t('start.first')}</p>
       {:else if chips.length}
         <!-- With nothing running, the jobs you were last on are one click away. Once a timer runs they step aside. -->
-        <ul class="again" aria-label="Start again">
+        <ul class="again" aria-label={t('start.again')}>
           {#each chips as c (c.clientId + '/' + (c.projectId ?? ''))}
             <li>
               <button
@@ -182,7 +183,7 @@
                 disabled={starting}
                 onclick={() =>
                   onstart({ kind: 'pair', key: '', clientId: c.clientId, projectId: c.projectId, client: c.client, project: c.project, color: c.color, recent: true })}
-                aria-label="Start a timer for {c.client}{c.project ? `, ${c.project}` : ''}"
+                aria-label={t('start.againFor', { name: c.project ? `${c.client}, ${c.project}` : c.client })}
               >
                 <span class="float" data-c={c.color}></span>
                 <span class="redo-text"><span class="redo-client">{c.client}</span>{#if c.project}<span class="redo-proj">{c.project}</span>{/if}</span>
@@ -199,12 +200,12 @@
     <div class="foot">
       <div class="col">
         {#if timers.length || todayMs > 0}
-          <a href="#/history" class="today">Today <span class="dur">{hm(todayMs)}</span></a>
+          <a href="#/history" class="today">{t('timer.today')} <span class="dur">{hm(todayMs)}</span></a>
         {:else}<span></span>{/if}
         <div class="bulk">
           {#if backupDue}
-            <button type="button" class="btn quiet backup" onclick={onbackup} disabled={backupSaving} title="A backup is due. Download one now.">
-              <span class="backup-dot" aria-hidden="true"></span>Back up
+            <button type="button" class="btn quiet backup" onclick={onbackup} disabled={backupSaving} title={t('timer.backUpDue')}>
+              <span class="backup-dot" aria-hidden="true"></span>{t('timer.backUp')}
             </button>
           {/if}
           {#if bulk.resume}

@@ -7,7 +7,9 @@
   import Icon from '../components/Icon.svelte';
   import Dur from '../components/Dur.svelte';
   import Menu from '../components/Menu.svelte';
-  import { app, clientOf, projectOf, readFailed, repo } from '$lib/state/app.svelte';
+  import { t } from 'whisper-i18n/svelte';
+  import type { WhisperKey } from 'whisper-i18n';
+  import { app, clientOf, formatLocale, projectOf, readFailed, repo } from '$lib/state/app.svelte';
   import { clock } from '$lib/state/clock.svelte';
   import { layout } from '$lib/ui/layout.svelte';
   import { timeOfDay } from '$lib/ui/format';
@@ -175,13 +177,12 @@
   const count = $derived(rows.length - (fold ? settled.live.length : 0));
 
   function liveLabel(l: Live): string {
-    const timers = l.count === 1 ? '1 timer' : `${l.count} timers`;
-    if (l.running === l.count) return `${timers} running`;
-    if (l.running === 0) return `${timers} paused`;
-    return `${l.running} running, ${l.count - l.running} paused`;
+    if (l.running === l.count) return t('history.timersRunning', { count: l.count });
+    if (l.running === 0) return t('history.timersPaused', { count: l.count });
+    return t('history.timersMixed', { running: l.running, paused: l.count - l.running });
   }
 
-  const locale = $derived(app.settings?.locale);
+  const locale = $derived(formatLocale());
   const dayFmt = $derived(new Intl.DateTimeFormat(locale, { weekday: 'long', month: 'short', day: 'numeric' }));
   const shortDay = $derived(new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric' }));
   const monthFmt = $derived(new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }));
@@ -190,9 +191,9 @@
   function heading(key: LocalDate): string {
     const ms = localDayStart(key) + 12 * 3600e3;
     if (groupBy === 'month') return monthFmt.format(ms);
-    if (groupBy === 'week') return `Week of ${dateFmt.format(ms)}`;
-    if (key === today) return `Today, ${dateFmt.format(ms)}`;
-    if (key === addDays(today, -1)) return `Yesterday, ${dateFmt.format(ms)}`;
+    if (groupBy === 'week') return t('history.weekOf', { date: dateFmt.format(ms) });
+    if (key === today) return t('history.today', { date: dateFmt.format(ms) });
+    if (key === addDays(today, -1)) return t('history.yesterday', { date: dateFmt.format(ms) });
     return dayFmt.format(ms);
   }
 
@@ -201,12 +202,14 @@
     const last = e.segments[e.segments.length - 1]!;
     const start = timeOfDay(first.start, locale);
     const prefix = groupBy === 'day' ? '' : `${shortDay.format(first.start)} · `;
-    if (e.stoppedAt === null) return `${prefix}${start} – ${last.end === null ? 'now' : 'paused'}`;
-    const end = last.end ?? e.stoppedAt;
-    const endDay = toLocalDate(end);
+    if (e.stoppedAt === null) return prefix + t(last.end === null ? 'history.spanNow' : 'history.spanPaused', { start });
+    const at = last.end ?? e.stoppedAt;
+    const end = timeOfDay(at, locale);
+    const endDay = toLocalDate(at);
     const startDay = toLocalDate(first.start);
-    const plus = endDay === startDay ? '' : endDay === addDays(startDay, 1) ? ' (next day)' : ` (${dateFmt.format(end)})`;
-    return `${prefix}${start} – ${timeOfDay(end, locale)}${plus}`;
+    if (endDay === startDay) return prefix + t('history.span', { start, end });
+    if (endDay === addDays(startDay, 1)) return prefix + t('history.spanNextDay', { start, end });
+    return prefix + t('history.spanOtherDay', { start, end, date: dateFmt.format(at) });
   }
 
   function exportCsv(): void {
@@ -221,17 +224,17 @@
     download(csvFileName(now), csv, 'text/csv;charset=utf-8');
   }
 
-  const statuses: [Billing, string][] = [
-    ['all', 'Everything'],
-    ['uninvoiced', 'Not invoiced'],
-    ['invoiced', 'Invoiced'],
+  const statuses: [Billing, WhisperKey][] = [
+    ['all', 'history.everything'],
+    ['uninvoiced', 'history.notInvoiced'],
+    ['invoiced', 'history.invoiced'],
   ];
-  const totalBy: [Period, string][] = [
-    ['day', 'Day'],
-    ['week', 'Week'],
-    ['month', 'Month'],
+  const totalBy: [Period, WhisperKey][] = [
+    ['day', 'history.day'],
+    ['week', 'history.week'],
+    ['month', 'history.month'],
   ];
-  const billingLabel = $derived(statuses.find(([value]) => value === billing)?.[1] ?? '');
+  const billingLabel = $derived(t(statuses.find(([value]) => value === billing)![1]));
   /** Something other than the period is narrowing the list. */
   const narrowed = $derived(!!clientId || !!projectId || billing !== 'all' || !!text.trim());
 
@@ -244,51 +247,51 @@
 </script>
 
 <div class="page">
-  <h1 class="vh">History</h1>
+  <h1 class="vh">{t('nav.history')}</h1>
 
   <div class="toolrow">
-    <form class="filters" role="search" aria-label="Filter history" onsubmit={(e) => e.preventDefault()}>
-      <select class="select bare" aria-label="Period" title="Period" bind:value={preset}>
-        <option value="week">This week</option>
-        <option value="last-week">Last week</option>
-        <option value="month">This month</option>
-        <option value="last-month">Last month</option>
-        <option value="all">All time</option>
-        <option value="custom">Custom dates</option>
+    <form class="filters" role="search" aria-label={t('history.filter')} onsubmit={(e) => e.preventDefault()}>
+      <select class="select bare" aria-label={t('history.period')} title={t('history.period')} bind:value={preset}>
+        <option value="week">{t('history.thisWeek')}</option>
+        <option value="last-week">{t('history.lastWeek')}</option>
+        <option value="month">{t('common.thisMonth')}</option>
+        <option value="last-month">{t('common.lastMonth')}</option>
+        <option value="all">{t('history.allTime')}</option>
+        <option value="custom">{t('common.customDates')}</option>
       </select>
       <span class="break" aria-hidden="true"></span>
       {#if preset === 'custom'}
-        <input class="input date" type="date" aria-label="From" title="From" bind:value={from} max={to || undefined} data-on={from ? '' : undefined} />
-        <input class="input date" type="date" aria-label="To" title="To" bind:value={to} min={from || undefined} data-on={to ? '' : undefined} />
+        <input class="input date" type="date" aria-label={t('common.from')} title={t('common.from')} bind:value={from} max={to || undefined} data-on={from ? '' : undefined} />
+        <input class="input date" type="date" aria-label={t('common.to')} title={t('common.to')} bind:value={to} min={from || undefined} data-on={to ? '' : undefined} />
       {/if}
       <!-- In a narrow pane the client menu is its icon until a client is chosen; then it shows the name like any set filter. -->
       <span class="pick" data-set={clientId ? '' : undefined}>
         <Icon name="clients" size={18} />
-        <select class="select bare" aria-label="Client" title="Client" bind:value={clientId} onchange={() => (projectId = '')} data-on={clientId ? '' : undefined}>
-          <option value="">All clients</option>
+        <select class="select bare" aria-label={t('common.client')} title={t('common.client')} bind:value={clientId} onchange={() => (projectId = '')} data-on={clientId ? '' : undefined}>
+          <option value="">{t('history.allClients')}</option>
           {#each app.clients as c (c.id)}<option value={c.id}>{c.name}</option>{/each}
         </select>
       </span>
       {#if clientId && projects.length}
-        <select class="select bare" aria-label="Project" title="Project" bind:value={projectId} data-on={projectId ? '' : undefined}>
-          <option value="">All projects</option>
+        <select class="select bare" aria-label={t('common.project')} title={t('common.project')} bind:value={projectId} data-on={projectId ? '' : undefined}>
+          <option value="">{t('history.allProjects')}</option>
           {#each projects as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
         </select>
       {/if}
       <!-- A filter that is narrowing the list is never hidden: the status is chosen in the menu, its effect shows here. -->
       {#if billing !== 'all'}
-        <button type="button" class="chip" aria-label="Clear filter: {billingLabel}" title="Clear this filter" onclick={() => (billing = 'all')}>
+        <button type="button" class="chip" aria-label={t('history.clearFilter', { name: billingLabel })} title={t('history.clearThis')} onclick={() => (billing = 'all')}>
           {billingLabel}<Icon name="x" size={14} />
         </button>
       {/if}
       <span class="search" data-on={text.trim() ? '' : undefined}>
         <Icon name="search" size={16} />
-        <input type="search" aria-label="Search notes" title="Search notes" placeholder="Search notes" autocomplete="off" bind:this={searchField} bind:value={text} />
+        <input type="search" aria-label={t('history.search')} title={t('history.search')} placeholder={t('history.search')} autocomplete="off" bind:this={searchField} bind:value={text} />
         {#if text}
           <button
             type="button"
             class="clear"
-            aria-label="Clear search"
+            aria-label={t('history.clearSearch')}
             onclick={() => {
               text = '';
               searchField?.focus();
@@ -299,25 +302,25 @@
     </form>
 
     <div class="acts">
-      <button type="button" class="btn add" title="Add time" onclick={() => (editing = 'new')} disabled={!app.clients.length}>
-        <Icon name="plus" size={16} /><span class="add-text">Add time</span>
+      <button type="button" class="btn add" title={t('entry.add')} onclick={() => (editing = 'new')} disabled={!app.clients.length}>
+        <Icon name="plus" size={16} /><span class="add-text">{t('entry.add')}</span>
       </button>
-      <Menu label="More">
-        <div role="group" aria-label="Show">
-          <div class="menu-label" aria-hidden="true">Show</div>
+      <Menu label={t('common.more')}>
+        <div role="group" aria-label={t('common.show')}>
+          <div class="menu-label" aria-hidden="true">{t('common.show')}</div>
           {#each statuses as [value, label] (value)}
-            <button type="button" role="menuitemradio" class="menu-item" aria-checked={billing === value} onclick={() => (billing = value)}>{label}</button>
+            <button type="button" role="menuitemradio" class="menu-item" aria-checked={billing === value} onclick={() => (billing = value)}>{t(label)}</button>
           {/each}
         </div>
         <div class="menu-sep" role="separator"></div>
-        <div role="group" aria-label="Total by">
-          <div class="menu-label" aria-hidden="true">Total by</div>
+        <div role="group" aria-label={t('history.totalBy')}>
+          <div class="menu-label" aria-hidden="true">{t('history.totalBy')}</div>
           {#each totalBy as [value, label] (value)}
-            <button type="button" role="menuitemradio" class="menu-item" aria-checked={groupBy === value} onclick={() => (groupBy = value)}>{label}</button>
+            <button type="button" role="menuitemradio" class="menu-item" aria-checked={groupBy === value} onclick={() => (groupBy = value)}>{t(label)}</button>
           {/each}
         </div>
         <div class="menu-sep" role="separator"></div>
-        <button type="button" role="menuitem" class="menu-item" onclick={exportCsv} disabled={!rows.length || pending}><Icon name="download" size={16} />Export CSV</button>
+        <button type="button" role="menuitem" class="menu-item" onclick={exportCsv} disabled={!rows.length || pending}><Icon name="download" size={16} />{t('history.export')}</button>
       </Menu>
     </div>
   </div>
@@ -327,9 +330,14 @@
     {#if loaded && rows.length}
       <p class="sum">
         <Dur seconds={totals.all} />
-        {#if count > 0}<span class="sep" aria-hidden="true">·</span> {count} {count === 1 ? 'entry' : 'entries'}{/if}
+        {#if count > 0}<span class="sep" aria-hidden="true">·</span> {t('common.entries', { count })}{/if}
         <!-- With no figure of its own, "not invoiced" speaks for the whole total. -->
-        {#if totals.open > 0}<span class="sep" aria-hidden="true">·</span> {#if totals.open !== totals.all}<Dur seconds={totals.open} />{/if} not invoiced{/if}
+        {#if totals.open > 0}
+          <!-- The raw message, cut at its placeholder: the duration is a component, not a string. -->
+          {@const [before, after] = t('history.openTime').split('{time}')}
+          <span class="sep" aria-hidden="true">·</span>
+          {#if totals.open !== totals.all}{before}<Dur seconds={totals.open} />{after}{:else}{t('history.allOpen')}{/if}
+        {/if}
       </p>
 
       {#each groups as g (g.key)}
@@ -354,14 +362,14 @@
                 <button type="button" class="rowlink entry" onclick={() => (editing = e.id)}>
                   <span class="when num">{when(e)}</span>
                   <span class="what">
-                    <span class="who"><span class="float" data-c={c?.color ?? 7}></span><b>{c?.name ?? 'Unknown client'}</b>{#if p}<span class="proj">{p.name}</span>{/if}</span>
+                    <span class="who"><span class="float" data-c={c?.color ?? 7}></span><b>{c?.name ?? t('timer.unknownClient')}</b>{#if p}<span class="proj">{p.name}</span>{/if}</span>
                     {#if e.description}<span class="desc">{e.description}</span>{/if}
                   </span>
                   <span class="tags">
-                    {#if phase === 'running'}<span>Running</span>
-                    {:else if phase === 'paused'}<span>Paused</span>
-                    {:else if inv}<span>{inv.number ?? 'On a draft'}</span>
-                    {:else if !e.billable}<span>Not billable</span>{/if}
+                    {#if phase === 'running'}<span>{t('timer.running')}</span>
+                    {:else if phase === 'paused'}<span>{t('timer.paused')}</span>
+                    {:else if inv}<span>{inv.number ?? t('history.onDraft')}</span>
+                    {:else if !e.billable}<span>{t('common.notBillable')}</span>{/if}
                   </span>
                   <span class="len"><Dur seconds={liveSeconds(e, clock.now)} live={phase !== 'stopped'} /></span>
                 </button>
@@ -373,20 +381,20 @@
 
       {#if rows.length > limit}
         <p class="more">
-          {limit} of {rows.length} <span class="sep" aria-hidden="true">·</span> <button type="button" class="link" onclick={() => (limit += 300)}>Show more</button>
+          {t('history.shownOf', { shown: limit, total: rows.length })} <span class="sep" aria-hidden="true">·</span> <button type="button" class="link" onclick={() => (limit += 300)}>{t('history.showMore')}</button>
         </p>
       {/if}
     {:else if loaded}
       <div class="empty">
         {#if narrowed}
-          <p>Nothing matches.</p>
-          <button type="button" class="btn" onclick={clearFilters}>Clear filters</button>
+          <p>{t('history.noMatch')}</p>
+          <button type="button" class="btn" onclick={clearFilters}>{t('history.clearFilters')}</button>
         {:else if preset !== 'all' && app.clients.length}
-          <p>No time in this period.</p>
-          <button type="button" class="btn" onclick={() => (preset = 'all')}>Show all time</button>
+          <p>{t('history.nonePeriod')}</p>
+          <button type="button" class="btn" onclick={() => (preset = 'all')}>{t('history.showAll')}</button>
         {:else}
-          <p>No time yet.</p>
-          {#if !layout.boardVisible}<a class="btn" href="#/">Start a timer</a>{/if}
+          <p>{t('history.none')}</p>
+          {#if !layout.boardVisible}<a class="btn" href="#/">{t('start.title')}</a>{/if}
         {/if}
       </div>
     {/if}

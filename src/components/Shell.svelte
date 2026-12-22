@@ -11,6 +11,8 @@
     can be dragged. Closing the area gives the window back to the timers. The window itself never scrolls.
   */
   import type { Snippet } from 'svelte';
+  import { t } from 'whisper-i18n/svelte';
+  import type { WhisperKey } from 'whisper-i18n';
   import Icon, { type IconName } from './Icon.svelte';
   import { go } from '$lib/ui/router.svelte';
   import { clampSplit, rail, restSplit, setRail, setSplit, split, SPLIT_MIN_REM, SPLIT_REST_REM } from '$lib/ui/split.svelte';
@@ -31,12 +33,18 @@
   }
   let { area, layer, activeCount = 0, updateReady = false, backupDue = false, onupdate, alerts, board, desk }: Props = $props();
 
-  const items: { id: Area; href: string; label: string; icon: IconName }[] = [
-    { id: 'history', href: '#/history', label: 'History', icon: 'history' },
-    { id: 'invoices', href: '#/invoices', label: 'Invoices', icon: 'invoice' },
-    { id: 'clients', href: '#/clients', label: 'Clients', icon: 'clients' },
+  const items: { id: Area; href: string; icon: IconName }[] = [
+    { id: 'history', href: '#/history', icon: 'history' },
+    { id: 'invoices', href: '#/invoices', icon: 'invoice' },
+    { id: 'clients', href: '#/clients', icon: 'clients' },
   ];
-  const names: Record<Area, string> = { history: 'History', invoices: 'Invoices', clients: 'Clients', settings: 'Settings' };
+  const names: Record<Area, WhisperKey> = { history: 'nav.history', invoices: 'nav.invoices', clients: 'nav.clients', settings: 'nav.settings' };
+  const closes: Record<Area, WhisperKey> = {
+    history: 'nav.closeHistory',
+    invoices: 'nav.closeInvoices',
+    clients: 'nav.closeClients',
+    settings: 'nav.closeSettings',
+  };
 
   /**
    * The icon of the area that is open closes it: the same control opens and puts away. From inside an area
@@ -73,9 +81,9 @@
 
   function measure(): void {
     const r = rem();
-    const t = total();
-    if (!t) return;
-    range = { min: SPLIT_MIN_REM * r, max: Math.max(SPLIT_MIN_REM * r, t - SPLIT_REST_REM * r), now: current() };
+    const all = total();
+    if (!all) return;
+    range = { min: SPLIT_MIN_REM * r, max: Math.max(SPLIT_MIN_REM * r, all - SPLIT_REST_REM * r), now: current() };
   }
   $effect(() => {
     if (layer !== 'side' || !main) return;
@@ -159,57 +167,57 @@
     onclick={(e) => {
       e.preventDefault();
       document.getElementById('main')?.focus();
-    }}>Skip to content</a
+    }}>{t('nav.skip')}</a
   >
 
   <div class="alerts">{@render alerts?.()}</div>
 
-  <nav class="rail" aria-label="Main">
-    <button type="button" class="brand" aria-expanded={rail.open} aria-label={rail.open ? 'Hide the names' : 'Show the names'} onclick={() => setRail(!rail.open)}>
+  <nav class="rail" aria-label={t('nav.main')}>
+    <button type="button" class="brand" aria-expanded={rail.open} aria-label={t(rail.open ? 'nav.hideNames' : 'nav.showNames')} onclick={() => setRail(!rail.open)}>
       {#if rail.open}
         <img class="mark" src={`${import.meta.env.BASE_URL}brand/inline.svg`} width="126" height="30" alt="" />
       {:else}
         <img class="mark" src={`${import.meta.env.BASE_URL}favicon.svg`} width="26" height="26" alt="" />
       {/if}
-      <span class="lbl" aria-hidden="true">Show names</span>
+      <span class="lbl" aria-hidden="true">{t('nav.names')}</span>
     </button>
-    <a class="item" href="#/" aria-current={area ? undefined : 'page'} aria-label="Timers{activeCount && layer === 'full' ? `, ${activeCount} active` : ''}">
+    <a class="item" href="#/" aria-current={area ? undefined : 'page'} aria-label={activeCount && layer === 'full' ? t('nav.timersActive', { count: activeCount }) : t('nav.timers')}>
       <span class="ico">
         <Icon name="timers" size={20} />
         {#if activeCount > 0 && layer === 'full'}<span class="count" aria-hidden="true">{activeCount}</span>{/if}
       </span>
-      <span class="lbl" aria-hidden="true">Timers</span>
+      <span class="lbl" aria-hidden="true">{t('nav.timers')}</span>
     </a>
     {#each items as it (it.id)}
-      <a class="item" href={it.href} aria-current={area === it.id ? 'page' : undefined} aria-label={it.label} onclick={(e) => toggle(e, it.id)}>
+      <a class="item" href={it.href} aria-current={area === it.id ? 'page' : undefined} aria-label={t(names[it.id])} onclick={(e) => toggle(e, it.id)}>
         <span class="ico"><Icon name={it.icon} size={20} /></span>
-        <span class="lbl" aria-hidden="true">{it.label}</span>
+        <span class="lbl" aria-hidden="true">{t(names[it.id])}</span>
       </a>
     {/each}
 
     <span class="grow"></span>
 
     {#if updateReady}
-      <button type="button" class="item update" onclick={onupdate} aria-label="Update. A new version is ready; your timers keep running while it reloads.">
+      <button type="button" class="item update" onclick={onupdate} aria-label={t('nav.updateReady')}>
         <span class="ico"><Icon name="download" size={20} /><span class="dot accent" aria-hidden="true"></span></span>
-        <span class="lbl" aria-hidden="true">Update</span>
+        <span class="lbl" aria-hidden="true">{t('nav.update')}</span>
       </button>
     {/if}
     <a
       class="item"
       href="#/settings"
       aria-current={area === 'settings' ? 'page' : undefined}
-      aria-label={backupDue ? 'Settings. A backup is due.' : 'Settings'}
+      aria-label={t(backupDue ? 'nav.settingsDue' : 'nav.settings')}
       onclick={(e) => toggle(e, 'settings')}
     >
       <!-- With the timers on screen the reminder is the control at their foot; the dot is for when they are covered. -->
       <span class="ico"><Icon name="gear" size={20} />{#if backupDue && layer === 'full'}<span class="dot" aria-hidden="true"></span>{/if}</span>
-      <span class="lbl" aria-hidden="true">Settings</span>
+      <span class="lbl" aria-hidden="true">{t('nav.settings')}</span>
     </a>
   </nav>
 
   <main id="main" tabindex="-1" bind:this={main}>
-    <section class="pane board" id="timers" aria-label="Timers" hidden={layer === 'full'} bind:this={boardEl}>
+    <section class="pane board" id="timers" aria-label={t('nav.timers')} hidden={layer === 'full'} bind:this={boardEl}>
       {@render board()}
     </section>
     {#if layer === 'side'}
@@ -219,12 +227,12 @@
         role="separator"
         tabindex="0"
         aria-orientation="vertical"
-        aria-label="Width of the timers"
+        aria-label={t('nav.divider')}
         aria-controls="timers"
         aria-valuemin={percent(range.min)}
         aria-valuemax={percent(range.max)}
         aria-valuenow={percent(range.now)}
-        title="Drag to resize"
+        title={t('nav.dividerDrag')}
         onpointerdown={down}
         onpointermove={drag}
         onpointerup={up}
@@ -234,8 +242,8 @@
       ><span class="grip" aria-hidden="true"></span></div>
     {/if}
     {#if layer !== 'none' && desk && area}
-      <section class="pane desk" aria-label={names[area]}>
-        <a class="close" href="#/" aria-label="Close {names[area]}" title="Close (Esc)"><Icon name="x" size={18} /></a>
+      <section class="pane desk" aria-label={t(names[area])}>
+        <a class="close" href="#/" aria-label={t(closes[area])} title={t('nav.closeKey')}><Icon name="x" size={18} /></a>
         <div class="desk-in">
           {@render desk()}
         </div>

@@ -6,4 +6,4 @@ export interface PdfRequest {
   doc: InvoiceDocument;
 }
 
-export type PdfResponse = { id: number; ok: true; bytes: Uint8Array } | { id: number; ok: false; error: string };
+export type PdfResponse = { id: number; ok: true; bytes: Uint8Array } | { id: number; ok: false; error: string; font: boolean };

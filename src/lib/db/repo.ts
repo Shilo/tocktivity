@@ -18,6 +18,7 @@ import {
   copyDiscount,
   copyLine,
   copyTax,
+  englishInvoice,
   formatInvoiceNumber,
   MAX_SEQUENCE,
   sameIdSet,
@@ -55,7 +56,10 @@ import type {
   Err,
   Grouping,
   Id,
+  IneligibleReason,
   Invoice,
+  InvoiceLanguage,
+  Issue,
   Line,
   ManualEntryInput,
   Minor,
@@ -75,7 +79,6 @@ import type {
   VoidMode,
   DateRange,
 } from '../domain/types';
-import { buildPreview, parseBackup, validateBackupData } from './backup';
 import { ALL_STORES, newGeneration, openDatabase, type DB, type MetaKey, type StoreName, type TocktivityDB } from './schema';
 
 // ---------------------------------------------------------------------------
@@ -97,6 +100,11 @@ export interface RepoOptions {
   channel?: ChannelLike | null;
   /** For default settings on first open. Default navigator.language. */
   language?: string;
+  /**
+   * The language new invoice lines and issued invoices are written in, asked for at each write. It may throw when
+   * its words are not there: the write then fails and nothing is stored. Default English, in the settings' locale.
+   */
+  invoiceLanguage?: () => InvoiceLanguage;
   /** Written into backups. */
   appVersion?: string;
   /** Another tab opened a newer schema: this connection is closed; reload the page. */
@@ -125,7 +133,10 @@ interface ChannelMessage {
 
 const ok = <T>(value: T): Result<T> => ({ ok: true, value });
 const fail = (error: Err): { ok: false; error: Err } => ({ ok: false, error });
-const invalid = (...issues: string[]) => fail({ code: 'invalid', issues });
+const invalid = (...issues: Issue[]) => fail({ code: 'invalid', issues });
+/** A request no screen makes: only a fault in the app leads here. The detail is for whoever reads the report. */
+const faulty = (detail: string): Issue => ({ code: 'internal', vars: { detail } });
+const fault = (detail: string) => invalid(faulty(detail));
 const notFound = () => fail({ code: 'not-found' });
 const stale = (current: unknown) => fail({ code: 'stale', current });
 const locked = (invoiceId: Id) => fail({ code: 'locked', invoiceId });
@@ -351,7 +362,7 @@ export async function openRepo(opts: RepoOptions = {}) {
       abort(tx);
       if (isStorageError(e)) return fail({ code: 'storage', cause: e });
       // Integer arithmetic that would leave the safe range is an input problem, never a thrown error.
-      if (e instanceof RangeError) return invalid('An amount or number is too large to store.');
+      if (e instanceof RangeError) return invalid({ code: 'tooLarge' });
       throw e;
     }
     for (const fn of commitHooks) fn();
@@ -363,11 +374,11 @@ export async function openRepo(opts: RepoOptions = {}) {
 
   async function getClientProject(w: W, clientId: Id, projectId: Id | null): Promise<Result<{ client: Client; project: Project | null }>> {
     const client = isId(clientId) ? await w.tx.objectStore('clients').get(clientId) : undefined;
-    if (!client) return invalid('The client does not exist.');
+    if (!client) return invalid({ code: 'clientGone' });
     if (projectId === null) return ok({ client, project: null });
     const project = isId(projectId) ? await w.tx.objectStore('projects').get(projectId) : undefined;
-    if (!project) return invalid('The project does not exist.');
-    if (project.clientId !== client.id) return invalid('The project belongs to another client.');
+    if (!project) return invalid({ code: 'projectGone' });
+    if (project.clientId !== client.id) return invalid({ code: 'projectElsewhere' });
     return ok({ client, project });
   }
 
@@ -379,11 +390,11 @@ export async function openRepo(opts: RepoOptions = {}) {
 
   function startTimer(input: StartTimerInput): R<TimeEntry> {
     return write(['entries', 'clients', 'projects'], async (w) => {
-      if (!isId(input?.id)) return invalid('An entry needs an id.');
+      if (!isId(input?.id)) return fault('an entry needs an id');
       const existing = await w.tx.objectStore('entries').get(input.id);
       if (existing) return ok(existing);
       const at = normalizeAt(input.at, w.now);
-      if (at === null) return invalid('Invalid start time.');
+      if (at === null) return fault('invalid start time');
       const cp = await getClientProject(w, input.clientId, input.projectId ?? null);
       if (!cp.ok) return cp;
       const { rate, rateSource } = resolveRate(cp.value.project, cp.value.client);
@@ -421,7 +432,7 @@ export async function openRepo(opts: RepoOptions = {}) {
       const e = isId(id) ? await w.tx.objectStore('entries').get(id) : undefined;
       if (!e) return notFound();
       if (e.invoiceId !== undefined) return locked(e.invoiceId);
-      if (!isInt(rev)) return invalid('A timer command needs the revision it was based on.');
+      if (!isInt(rev)) return fault('a timer command needs the revision it was based on');
       if (e.rev !== rev) return stale(e);
       const t = transition(e, w.now);
       if ('ok' in t) return t;
@@ -442,7 +453,7 @@ export async function openRepo(opts: RepoOptions = {}) {
 
   function atOrInvalid(at: unknown, now: Ms, fn: (at: number) => Transition): Transition | Result<never> {
     const a = normalizeAt(at, now);
-    return a === null ? invalid('Invalid time.') : fn(a);
+    return a === null ? fault('invalid time') : fn(a);
   }
 
   const pauseTimer = (id: Id, rev: Rev, at: Ms) =>
@@ -460,9 +471,9 @@ export async function openRepo(opts: RepoOptions = {}) {
   function reopenTimer(id: Id, rev: Rev, wasRunning: boolean): R<TimeEntry> {
     return timerCommand(id, rev, (e, now) => {
       const u = e.stopUndo;
-      if (e.stoppedAt === null || !u || u.rev !== e.rev) return invalid('Only a stop made just now can be undone.');
-      if (now - u.at > UNDO_WINDOW_MS) return invalid('This stop is too old to undo. Edit the entry instead.');
-      if (wasRunning !== u.wasRunning) return invalid('The stop being undone does not match this timer.');
+      if (e.stoppedAt === null || !u || u.rev !== e.rev) return invalid({ code: 'undoOnlyStop' });
+      if (now - u.at > UNDO_WINDOW_MS) return invalid({ code: 'undoTooOld' });
+      if (wasRunning !== u.wasRunning) return fault('the stop being undone does not match this timer');
       return reopenShape(e, u.wasRunning);
     });
   }
@@ -473,7 +484,7 @@ export async function openRepo(opts: RepoOptions = {}) {
       if (!e) return notFound();
       if (e.invoiceId !== undefined) return locked(e.invoiceId);
       if (e.rev !== rev) return stale(e);
-      if (e.stoppedAt !== null) return invalid('Only an active timer can be discarded.');
+      if (e.stoppedAt !== null) return invalid({ code: 'discardStopped' });
       await w.del('entries', id);
       return ok(undefined);
     });
@@ -483,7 +494,7 @@ export async function openRepo(opts: RepoOptions = {}) {
 
   function createManualEntry(input: ManualEntryInput): R<TimeEntry> {
     return write(['entries', 'clients', 'projects'], async (w) => {
-      if (!isId(input?.id)) return invalid('An entry needs an id.');
+      if (!isId(input?.id)) return fault('an entry needs an id');
       const existing = await w.tx.objectStore('entries').get(input.id);
       if (existing) return ok(existing);
       const cp = await getClientProject(w, input.clientId, input.projectId ?? null);
@@ -497,8 +508,8 @@ export async function openRepo(opts: RepoOptions = {}) {
       else if (input.rate === null || isValidRate(input.rate)) {
         rate = input.rate;
         rateSource = 'manual';
-      } else return invalid('The rate must be zero or more.');
-      if (input.billable !== undefined && typeof input.billable !== 'boolean') return invalid('Invalid billable flag.');
+      } else return invalid({ code: 'rate' });
+      if (input.billable !== undefined && typeof input.billable !== 'boolean') return fault('invalid billable flag');
       const rec = entryRecord({
         id: input.id,
         rev: 1,
@@ -525,15 +536,15 @@ export async function openRepo(opts: RepoOptions = {}) {
       if (e.invoiceId !== undefined) return locked(e.invoiceId);
       if (e.rev !== rev) return stale(e);
       const p = patch ?? {};
-      const issues: string[] = [];
+      const issues: Issue[] = [];
       let description = e.description;
       if (p.description !== undefined) {
-        if (typeof p.description !== 'string') issues.push('Invalid description.');
+        if (typeof p.description !== 'string') issues.push(faulty('invalid description'));
         else description = p.description.trim();
       }
       let billable = e.billable;
       if (p.billable !== undefined) {
-        if (typeof p.billable !== 'boolean') issues.push('Invalid billable flag.');
+        if (typeof p.billable !== 'boolean') issues.push(faulty('invalid billable flag'));
         else billable = p.billable;
       }
       // Client and project
@@ -548,7 +559,7 @@ export async function openRepo(opts: RepoOptions = {}) {
         ({ rate, rateSource } = reresolveRate({ rate, rateSource }, cp.value.project, cp.value.client));
       }
       if (p.rate !== undefined) {
-        if (p.rate !== null && !isValidRate(p.rate)) issues.push('The rate must be zero or more.');
+        if (p.rate !== null && !isValidRate(p.rate)) issues.push({ code: 'rate' });
         else {
           rate = p.rate;
           rateSource = 'manual';
@@ -558,7 +569,7 @@ export async function openRepo(opts: RepoOptions = {}) {
       let segments = e.segments;
       let stoppedAt = e.stoppedAt;
       if (p.segments !== undefined) {
-        if (!Array.isArray(p.segments)) issues.push('Invalid time spans.');
+        if (!Array.isArray(p.segments)) issues.push(faulty('invalid time spans'));
         else {
           // Array.from turns holes into undefined, which validation then reports.
           const segs = Array.from(p.segments, (s) => (s && typeof s === 'object' ? ({ start: s.start, end: s.end ?? null } as Segment) : (s as unknown as Segment)));
@@ -570,7 +581,7 @@ export async function openRepo(opts: RepoOptions = {}) {
               const wasRunning = timerState(e) === 'running';
               const isRunning = segs[segs.length - 1]!.end === null;
               if (wasRunning !== isRunning)
-                issues.push(wasRunning ? 'A running timer must keep its open span.' : 'A paused timer cannot get an open span.');
+                issues.push({ code: wasRunning ? 'spanKeepOpen' : 'spanNoOpen' });
             } else {
               stoppedAt = lastEnd(segs);
             }
@@ -612,14 +623,14 @@ export async function openRepo(opts: RepoOptions = {}) {
 
   function saveClient(input: ClientInput, rev: Rev | null): R<Client> {
     return write(['clients'], async (w) => {
-      if (!isId(input?.id)) return invalid('A client needs an id.');
+      if (!isId(input?.id)) return fault('a client needs an id');
       const existing = await w.tx.objectStore('clients').get(input.id);
-      const issues: string[] = [];
+      const issues: Issue[] = [];
       const name = text(input.name).trim();
-      if (!name) issues.push('A client needs a name.');
+      if (!name) issues.push({ code: 'clientName' });
       if (input.rate !== undefined && input.rate !== null && !isValidRate(input.rate))
-        issues.push('The rate must be zero or more.');
-      if (input.color !== undefined && !(isInt(input.color) && input.color >= 0)) issues.push('Invalid colour.');
+        issues.push({ code: 'rate' });
+      if (input.color !== undefined && !(isInt(input.color) && input.color >= 0)) issues.push(faulty('invalid colour'));
       if (issues.length) return invalid(...issues);
       if (rev === null) {
         if (existing) return ok(existing); // repeated create
@@ -663,18 +674,18 @@ export async function openRepo(opts: RepoOptions = {}) {
 
   function saveProject(input: ProjectInput, rev: Rev | null): R<Project> {
     return write(['projects', 'clients'], async (w) => {
-      if (!isId(input?.id)) return invalid('A project needs an id.');
+      if (!isId(input?.id)) return fault('a project needs an id');
       const existing = await w.tx.objectStore('projects').get(input.id);
-      const issues: string[] = [];
+      const issues: Issue[] = [];
       const name = text(input.name).trim();
-      if (!name) issues.push('A project needs a name.');
+      if (!name) issues.push({ code: 'projectName' });
       if (input.rate !== undefined && input.rate !== null && !isValidRate(input.rate))
-        issues.push('The rate must be zero or more.');
+        issues.push({ code: 'rate' });
       if (issues.length) return invalid(...issues);
       if (rev === null) {
         if (existing) return ok(existing);
         const client = isId(input.clientId) ? await w.tx.objectStore('clients').get(input.clientId) : undefined;
-        if (!client) return invalid('The client does not exist.');
+        if (!client) return invalid({ code: 'clientGone' });
         const rec: Project = {
           id: input.id,
           rev: 1,
@@ -691,7 +702,7 @@ export async function openRepo(opts: RepoOptions = {}) {
       if (!existing) return notFound();
       if (existing.rev !== rev) return stale(existing);
       if (input.clientId !== undefined && input.clientId !== existing.clientId)
-        return invalid('A project stays with its client.');
+        return fault('a project stays with its client');
       const rec: Project = {
         id: existing.id,
         rev: existing.rev + 1,
@@ -715,7 +726,7 @@ export async function openRepo(opts: RepoOptions = {}) {
       const rec = isId(id) ? await w.tx.objectStore(store).get(id) : undefined;
       if (!rec) return notFound();
       if (rec.rev !== rev) return stale(rec);
-      if (typeof archived !== 'boolean') return invalid('Invalid archived flag.');
+      if (typeof archived !== 'boolean') return fault('invalid archived flag');
       const next = { ...rec, archived, rev: rec.rev + 1, updatedAt: w.now };
       await w.put(store, next as never);
       return ok(next);
@@ -733,7 +744,7 @@ export async function openRepo(opts: RepoOptions = {}) {
         .count(IDBKeyRange.bound([id, -Infinity], [id, Infinity]));
       const invoiceCount = await w.tx.objectStore('invoices').index('clientId').count(id);
       if (entryCount > 0 || invoiceCount > 0)
-        return invalid('This client has time entries or invoices. Archive it instead.');
+        return invalid({ code: 'clientInUse' });
       const projectIds = await w.tx.objectStore('projects').index('clientId').getAllKeys(id);
       for (const pid of projectIds) await w.del('projects', pid);
       await w.del('clients', id);
@@ -750,7 +761,7 @@ export async function openRepo(opts: RepoOptions = {}) {
         .objectStore('entries')
         .index('clientId_startedAt')
         .getAll(IDBKeyRange.bound([p.clientId, -Infinity], [p.clientId, Infinity]));
-      if (entries.some((e) => e.projectId === id)) return invalid('This project has time entries. Archive it instead.');
+      if (entries.some((e) => e.projectId === id)) return invalid({ code: 'projectInUse' });
       await w.del('projects', id);
       return ok(undefined);
     });
@@ -762,19 +773,19 @@ export async function openRepo(opts: RepoOptions = {}) {
     return write(['clients', 'projects', 'entries', 'invoices'], async (w) => {
       const cur = await w.settings();
       const p = (patch ?? {}) as SettingsPatch & Record<string, unknown>;
-      const issues: string[] = [];
+      const issues: Issue[] = [];
       const next: Settings = {
         ...cur,
         business: { ...cur.business },
         defaultTax: copyTax(cur.defaultTax),
       };
       if (p.business !== undefined) {
-        if (!p.business || typeof p.business !== 'object') issues.push('Invalid business details.');
+        if (!p.business || typeof p.business !== 'object') issues.push(faulty('invalid business details'));
         else
           for (const k of ['name', 'contactName', 'email', 'address', 'paymentInstructions', 'taxId'] as const) {
             const v = p.business[k];
             if (v === undefined) continue;
-            if (typeof v !== 'string') issues.push(`Invalid business ${k}.`);
+            if (typeof v !== 'string') issues.push(faulty(`invalid business ${k}`));
             else next.business[k] = v.trim();
           }
       }
@@ -784,55 +795,55 @@ export async function openRepo(opts: RepoOptions = {}) {
           if (!canon) throw new Error();
           next.locale = canon;
         } catch {
-          issues.push('Unknown locale.');
+          issues.push(faulty('unknown locale'));
         }
       }
       if (p.paper !== undefined) {
-        if (p.paper !== 'A4' && p.paper !== 'Letter') issues.push('Paper must be A4 or Letter.');
+        if (p.paper !== 'A4' && p.paper !== 'Letter') issues.push(faulty('paper must be A4 or Letter'));
         else next.paper = p.paper;
       }
       if (p.invoicePrefix !== undefined) {
-        if (typeof p.invoicePrefix !== 'string' || p.invoicePrefix.length > 20) issues.push('Invalid invoice prefix.');
+        if (typeof p.invoicePrefix !== 'string' || p.invoicePrefix.length > 20) issues.push({ code: 'prefix' });
         else next.invoicePrefix = p.invoicePrefix.trim();
       }
       if (p.invoicePadding !== undefined) {
-        if (!isInt(p.invoicePadding) || p.invoicePadding < 0 || p.invoicePadding > 12) issues.push('Invalid number padding.');
+        if (!isInt(p.invoicePadding) || p.invoicePadding < 0 || p.invoicePadding > 12) issues.push(faulty('invalid number padding'));
         else next.invoicePadding = p.invoicePadding;
       }
       if (p.dueDays !== undefined) {
-        if (!isInt(p.dueDays) || p.dueDays < 0 || p.dueDays > 3650) issues.push('Invalid payment terms.');
+        if (!isInt(p.dueDays) || p.dueDays < 0 || p.dueDays > 3650) issues.push({ code: 'terms' });
         else next.dueDays = p.dueDays;
       }
       if (p.defaultTax !== undefined) {
-        if (p.defaultTax !== null && !validTax(p.defaultTax)) issues.push('Invalid default tax.');
+        if (p.defaultTax !== null && !validTax(p.defaultTax)) issues.push({ code: 'tax' });
         else next.defaultTax = copyTax(p.defaultTax);
       }
       if (p.defaultNotes !== undefined) {
-        if (typeof p.defaultNotes !== 'string') issues.push('Invalid default notes.');
+        if (typeof p.defaultNotes !== 'string') issues.push(faulty('invalid default notes'));
         else next.defaultNotes = p.defaultNotes.trim();
       }
       if (p.weekStart !== undefined) {
-        if (p.weekStart !== 0 && p.weekStart !== 1 && p.weekStart !== 6) issues.push('Invalid week start.');
+        if (p.weekStart !== 0 && p.weekStart !== 1 && p.weekStart !== 6) issues.push(faulty('invalid week start'));
         else next.weekStart = p.weekStart;
       }
       if (p.theme !== undefined) {
-        if (p.theme !== 'system' && p.theme !== 'light' && p.theme !== 'dark') issues.push('Invalid theme.');
+        if (p.theme !== 'system' && p.theme !== 'light' && p.theme !== 'dark') issues.push(faulty('invalid theme'));
         else next.theme = p.theme;
       }
       if (p.showSeconds !== undefined) {
-        if (typeof p.showSeconds !== 'boolean') issues.push('Invalid seconds setting.');
+        if (typeof p.showSeconds !== 'boolean') issues.push(faulty('invalid seconds setting'));
         else next.showSeconds = p.showSeconds;
       }
       if (p.shortcuts !== undefined) {
-        if (typeof p.shortcuts !== 'boolean') issues.push('Invalid shortcuts setting.');
+        if (typeof p.shortcuts !== 'boolean') issues.push(faulty('invalid shortcuts setting'));
         else next.shortcuts = p.shortcuts;
       }
       let rescale: { from: number; to: number } | null = null;
       if (p.currency !== undefined && p.currency !== cur.currency) {
-        if (!isCurrencyCode(p.currency)) issues.push('Unknown currency.');
+        if (!isCurrencyCode(p.currency)) issues.push({ code: 'currency' });
         else {
           const invoices = await w.tx.objectStore('invoices').count();
-          if (invoices > 0) issues.push('The currency cannot change once an invoice exists.');
+          if (invoices > 0) issues.push({ code: 'currencyLocked' });
           else {
             next.currency = p.currency;
             const from = currencyDigits(cur.currency);
@@ -856,15 +867,15 @@ export async function openRepo(opts: RepoOptions = {}) {
         const clients = (await w.tx.objectStore('clients').getAll()).filter((c) => c.rate !== null);
         const projects = (await w.tx.objectStore('projects').getAll()).filter((p) => p.rate !== null);
         const entries = (await w.tx.objectStore('entries').getAll()).filter((e) => e.rate !== null);
-        const tooLarge = [
-          ...clients.filter((c) => rs(c.rate!) === null).map((c) => `the rate of client ${c.name}`),
-          ...projects.filter((p) => rs(p.rate!) === null).map((p) => `the rate of project ${p.name}`),
+        const currency = next.currency;
+        const tooLarge: Issue[] = [
+          ...clients.filter((c) => rs(c.rate!) === null).map((c): Issue => ({ code: 'clientRateTooLarge', vars: { currency, name: c.name } })),
+          ...projects.filter((p) => rs(p.rate!) === null).map((p): Issue => ({ code: 'projectRateTooLarge', vars: { currency, name: p.name } })),
           ...entries
             .filter((e) => rs(e.rate!) === null)
-            .map((e) => `the rate of the entry of ${toLocalDate(e.startedAt)}${e.description ? ` (${e.description})` : ''}`),
+            .map((e): Issue => ({ code: 'entryRateTooLarge', vars: { currency, date: toLocalDate(e.startedAt) } })),
         ];
-        if (tooLarge.length)
-          return invalid(`In ${p.currency} ${tooLarge.join(', ')} would be too large. Lower ${tooLarge.length === 1 ? 'it' : 'them'} first.`);
+        if (tooLarge.length) return invalid(...tooLarge);
         for (const c of clients) await w.put('clients', { ...c, rate: rs(c.rate!), rev: c.rev + 1, updatedAt: w.now });
         for (const pr of projects) await w.put('projects', { ...pr, rate: rs(pr.rate!), rev: pr.rev + 1, updatedAt: w.now });
         for (const e of entries) await w.put('entries', entryRecord({ ...e, rate: rs(e.rate!), rev: e.rev + 1, updatedAt: w.now }));
@@ -876,10 +887,10 @@ export async function openRepo(opts: RepoOptions = {}) {
 
   function setNextSequence(n: number): R<Settings> {
     return write([], async (w) => {
-      if (!isInt(n) || n < 1) return invalid('The next number must be a whole number of at least 1.');
-      if (n > MAX_SEQUENCE) return invalid(`The next number can be at most ${MAX_SEQUENCE}.`);
+      if (!isInt(n) || n < 1) return invalid({ code: 'nextNumberWhole' });
+      if (n > MAX_SEQUENCE) return invalid({ code: 'nextNumberMax', vars: { max: MAX_SEQUENCE } });
       const highest = (await w.meta<number>('highestSequence')) ?? 0;
-      if (n <= highest) return invalid(`The next number must be above ${highest}, the highest already used.`);
+      if (n <= highest) return invalid({ code: 'nextNumberUsed', vars: { highest } });
       const s = await w.settings();
       const next = { ...s, nextSequence: n };
       await w.setMeta('settings', next);
@@ -888,6 +899,10 @@ export async function openRepo(opts: RepoOptions = {}) {
   }
 
   // Invoices ---------------------------------------------------------------------------------
+
+  function writtenIn(settings: Settings): InvoiceLanguage {
+    return opts.invoiceLanguage?.() ?? englishInvoice(settings.locale);
+  }
 
   async function projectNames(w: W, clientId: Id): Promise<(id: Id) => string | undefined> {
     const projects = await w.tx.objectStore('projects').index('clientId').getAll(clientId);
@@ -910,26 +925,22 @@ export async function openRepo(opts: RepoOptions = {}) {
     ids: readonly Id[],
     fallbackRate: Minor | undefined,
   ): Promise<Result<TimeEntry[]>> {
-    if (fallbackRate !== undefined && !isValidRate(fallbackRate)) return invalid('The fallback rate must be zero or more.');
+    if (fallbackRate !== undefined && !isValidRate(fallbackRate)) return fault('the fallback rate must be zero or more');
     const unique = [...new Set(ids)];
     const store = w.tx.objectStore('entries');
     const found: TimeEntry[] = [];
     const offenders: Id[] = [];
-    const reasons = new Set<string>();
+    const reasons: Partial<Record<IneligibleReason, number>> = {};
     for (const id of unique) {
       const e = isId(id) ? await store.get(id) : undefined;
-      const reason = e ? ineligibleReason(e, client.id) : 'does not exist';
+      const reason = e ? ineligibleReason(e, client.id) : 'gone';
       if (reason || !e) {
         offenders.push(String(id));
-        reasons.add(reason ?? 'does not exist');
+        const why = reason ?? 'gone';
+        reasons[why] = (reasons[why] ?? 0) + 1;
       } else found.push(e);
     }
-    if (offenders.length)
-      return fail({
-        code: 'ineligible',
-        entryIds: offenders,
-        reason: `${offenders.length === 1 ? 'An entry' : `${offenders.length} entries`}: ${[...reasons].join('; ')}.`,
-      });
+    if (offenders.length) return fail({ code: 'ineligible', entryIds: offenders, reasons });
     const projects = new Map<Id, Project | undefined>();
     const out: TimeEntry[] = [];
     const unrated: Id[] = [];
@@ -946,8 +957,7 @@ export async function openRepo(opts: RepoOptions = {}) {
       }
       out.push(entryRecord({ ...e, rate: r.rate, rateSource: r.rateSource, invoiceId, rev: e.rev + 1, updatedAt: w.now }));
     }
-    if (unrated.length)
-      return invalid(`${unrated.length} ${unrated.length === 1 ? 'entry has' : 'entries have'} no hourly rate. Enter one.`);
+    if (unrated.length) return invalid({ code: 'unrated', vars: { count: unrated.length } });
     for (const e of out) await w.put('entries', e);
     return ok(out);
   }
@@ -971,7 +981,7 @@ export async function openRepo(opts: RepoOptions = {}) {
   async function loadDraft(w: W, id: Id, rev: Rev): Promise<Result<Invoice>> {
     const r = await loadForEdit(w, id, rev);
     if (!r.ok) return r;
-    if (r.value.status !== 'draft') return invalid('Only a draft can be changed.');
+    if (r.value.status !== 'draft') return invalid({ code: 'draftOnly' });
     return r;
   }
 
@@ -1025,17 +1035,17 @@ export async function openRepo(opts: RepoOptions = {}) {
 
   function createDraft(input: CreateDraftInput): R<Invoice> {
     return write(['invoices', 'entries', 'clients', 'projects'], async (w) => {
-      if (!isId(input?.id)) return invalid('An invoice needs an id.');
+      if (!isId(input?.id)) return fault('an invoice needs an id');
       const existing = await w.tx.objectStore('invoices').get(input.id);
-      if (existing) return existing.clientId === input.clientId ? ok(existing) : invalid('That invoice id is in use.');
-      if (!GROUPINGS.includes(input.grouping)) return invalid('Unknown grouping.');
-      if (!Array.isArray(input.entryIds)) return invalid('Invalid entry list.');
+      if (existing) return existing.clientId === input.clientId ? ok(existing) : fault('that invoice id is in use');
+      if (!GROUPINGS.includes(input.grouping)) return fault('unknown grouping');
+      if (!Array.isArray(input.entryIds)) return fault('invalid entry list');
       const client = isId(input.clientId) ? await w.tx.objectStore('clients').get(input.clientId) : undefined;
-      if (!client) return invalid('The client does not exist.');
+      if (!client) return invalid({ code: 'clientGone' });
       const claimed = await claim(w, input.id, client, input.entryIds, input.fallbackRate);
       if (!claimed.ok) return claimed;
       const settings = await w.settings();
-      const lines = buildTimeLines(claimed.value, input.grouping, await projectNames(w, client.id));
+      const lines = buildTimeLines(claimed.value, input.grouping, await projectNames(w, client.id), writtenIn(settings).fallbackDescription);
       const issueDate = toLocalDate(w.now);
       const draft: Invoice = {
         id: input.id,
@@ -1067,21 +1077,21 @@ export async function openRepo(opts: RepoOptions = {}) {
       const r = await loadDraft(w, id, rev);
       if (!r.ok) return r;
       const inv = r.value;
-      if (!Array.isArray(add) || !Array.isArray(remove)) return invalid('Invalid entry lists.');
+      if (!Array.isArray(add) || !Array.isArray(remove)) return fault('invalid entry lists');
       const current = await claimedBy(w, id);
       const currentIds = new Set(current.map((e) => e.id));
       const removeSet = new Set(remove);
       const notOnDraft = [...removeSet].filter((x) => !currentIds.has(x));
-      if (notOnDraft.length) return invalid(`${notOnDraft.length} of the entries to remove are not on this draft.`);
+      if (notOnDraft.length) return invalid({ code: 'notOnDraft', vars: { count: notOnDraft.length } });
       const toAdd = [...new Set(add)].filter((x) => !currentIds.has(x) && !removeSet.has(x));
       const client = await w.tx.objectStore('clients').get(inv.clientId);
-      if (!client) return invalid('The client does not exist.');
+      if (!client) return invalid({ code: 'clientGone' });
       const claimed = await claim(w, id, client, toAdd, fallbackRate);
       if (!claimed.ok) return claimed;
       const released = current.filter((e) => removeSet.has(e.id));
       await release(w, released);
       const members = [...current.filter((e) => !removeSet.has(e.id)), ...claimed.value];
-      const fresh = buildTimeLines(members, inv.grouping, await projectNames(w, inv.clientId));
+      const fresh = buildTimeLines(members, inv.grouping, await projectNames(w, inv.clientId), writtenIn(await w.settings()).fallbackDescription);
       const lines: Line[] = [...carryEdits(fresh, inv.lines), ...inv.lines.filter((l) => l.kind === 'charge')];
       const rec = finishInvoice({ ...inv, lines }, w, members);
       if (!rec.ok) return rec;
@@ -1096,30 +1106,30 @@ export async function openRepo(opts: RepoOptions = {}) {
       if (!r.ok) return r;
       const inv = r.value;
       const p = patch ?? {};
-      const issues: string[] = [];
+      const issues: Issue[] = [];
       const next: Invoice = { ...inv };
       if (p.issueDate !== undefined) {
-        if (!isLocalDate(p.issueDate)) issues.push('Invalid invoice date.');
+        if (!isLocalDate(p.issueDate)) issues.push({ code: 'invoiceDate' });
         else next.issueDate = p.issueDate;
       }
       if (p.dueDate !== undefined) {
-        if (!isLocalDate(p.dueDate)) issues.push('Invalid due date.');
+        if (!isLocalDate(p.dueDate)) issues.push({ code: 'dueDate' });
         else next.dueDate = p.dueDate;
       }
-      if (next.dueDate < next.issueDate) issues.push('The due date is before the invoice date.');
+      if (next.dueDate < next.issueDate) issues.push({ code: 'dueBeforeIssue' });
       if (p.tax !== undefined) {
-        if (p.tax !== null && !validTax(p.tax)) issues.push('Invalid tax.');
+        if (p.tax !== null && !validTax(p.tax)) issues.push({ code: 'tax' });
         else next.tax = p.tax === null ? null : { label: p.tax.label.trim(), bps: p.tax.bps };
       }
       if (p.discount !== undefined) {
-        if (p.discount !== null && !validDiscount(p.discount)) issues.push('Invalid discount.');
+        if (p.discount !== null && !validDiscount(p.discount)) issues.push({ code: 'discount' });
         else next.discount = copyDiscount(p.discount);
       }
       if (p.notes !== undefined) {
-        if (typeof p.notes !== 'string') issues.push('Invalid notes.');
+        if (typeof p.notes !== 'string') issues.push(faulty('invalid notes'));
         else next.notes = p.notes.trim();
       }
-      if (p.grouping !== undefined && !GROUPINGS.includes(p.grouping)) issues.push('Unknown grouping.');
+      if (p.grouping !== undefined && !GROUPINGS.includes(p.grouping)) issues.push(faulty('unknown grouping'));
       if (issues.length) return invalid(...issues);
 
       let timeLines: Line[] = inv.lines.filter((l) => l.kind === 'time');
@@ -1128,11 +1138,11 @@ export async function openRepo(opts: RepoOptions = {}) {
       if (regroup || p.lineEdits !== undefined) {
         const members = await claimedBy(w, id);
         const grouping = p.grouping ?? inv.grouping;
-        const fresh = buildTimeLines(members, grouping, await projectNames(w, inv.clientId));
+        const fresh = buildTimeLines(members, grouping, await projectNames(w, inv.clientId), writtenIn(await w.settings()).fallbackDescription);
         next.grouping = grouping;
         if (regroup) timeLines = fresh; // regrouping drops every edit (the UI warns first)
         if (p.lineEdits !== undefined) {
-          if (!Array.isArray(p.lineEdits)) return invalid('Invalid line edits.');
+          if (!Array.isArray(p.lineEdits)) return fault('invalid line edits');
           const generated = new Map(fresh.map((l) => [l.key, l.description]));
           const applied = applyLineEdits(timeLines, p.lineEdits, generated);
           if (applied.issues.length) return invalid(...applied.issues);
@@ -1140,7 +1150,7 @@ export async function openRepo(opts: RepoOptions = {}) {
         }
       }
       if (p.charges !== undefined) {
-        if (!Array.isArray(p.charges)) return invalid('Invalid charges.');
+        if (!Array.isArray(p.charges)) return fault('invalid charges');
         const built = buildChargeLines(p.charges, newId);
         if (built.issues.length) return invalid(...built.issues);
         charges = built.lines satisfies ChargeLine[];
@@ -1179,33 +1189,33 @@ export async function openRepo(opts: RepoOptions = {}) {
       if (inv.status !== 'draft') return ok(inv); // idempotent
       if (inv.rev !== rev) return stale(inv);
       const settings = await w.settings();
-      const issues: string[] = [];
-      if (!settings.business.name.trim()) issues.push('Add your name before issuing. It is printed at the top of the invoice.');
-      if (inv.lines.length === 0) issues.push('An invoice needs at least one line.');
-      if (!isLocalDate(inv.issueDate) || !isLocalDate(inv.dueDate)) issues.push('Invalid dates.');
+      const issues: Issue[] = [];
+      if (!settings.business.name.trim()) issues.push({ code: 'businessName' });
+      if (inv.lines.length === 0) issues.push({ code: 'noLines' });
+      if (!isLocalDate(inv.issueDate) || !isLocalDate(inv.dueDate)) issues.push({ code: 'invoiceDate' });
       const client = await w.tx.objectStore('clients').get(inv.clientId);
-      if (!client) issues.push('The client does not exist.');
+      if (!client) issues.push({ code: 'clientGone' });
       if (issues.length || !client) return invalid(...issues);
       // Re-check the claims: the entries the lines list are exactly the ones claimed by this draft.
       const members = await claimedBy(w, id);
       const lineIds = timeLineEntryIds(inv.lines);
       if (!sameIdSet(lineIds, members.map((e) => e.id)))
-        return invalid('The draft and its entries disagree. Reopen the draft and check its entries.');
+        return invalid({ code: 'draftMismatch' });
       for (const e of members)
         if (e.clientId !== inv.clientId || e.stoppedAt === null || !e.billable || e.rate === null)
-          return invalid('An entry on this draft is no longer billable.');
+          return invalid({ code: 'draftNotBillable' });
       // Recompute every amount from the integers on the lines.
       const lines = inv.lines.map((l) => (l.kind === 'time' ? { ...l, amount: amountFor(l.hundredths, l.rate) } : l));
       const highest = (await w.meta<number>('highestSequence')) ?? 0;
       const sequence = nextInvoiceSequence(settings.nextSequence, highest);
       if (sequence > MAX_SEQUENCE)
-        return invalid(`Invoice numbers are used up (the highest is ${MAX_SEQUENCE}). Change the prefix and the next number in Settings.`);
+        return invalid({ code: 'numbersUsedUp', vars: { max: MAX_SEQUENCE } });
       const number = formatInvoiceNumber(settings.invoicePrefix, sequence, settings.invoicePadding);
       // Both the live index and the registry, which keeps numbers issued before a restore.
       const registry = await issuedNumbers(w);
       const clash = await w.tx.objectStore('invoices').index('number').getKey(number);
       if (clash !== undefined || registry.includes(number))
-        return invalid(`The number ${number} has already been issued. Change the prefix or the next number in Settings.`);
+        return invalid({ code: 'numberTaken', vars: { number } });
       const issued = finishInvoice(
         {
           ...inv,
@@ -1213,7 +1223,7 @@ export async function openRepo(opts: RepoOptions = {}) {
           status: 'issued',
           number,
           sequence,
-          snapshot: buildSnapshot(settings, clientParty(client), lineIds),
+          snapshot: buildSnapshot(settings, clientParty(client), lineIds, writtenIn(settings)),
         },
         w,
         members,
@@ -1231,8 +1241,8 @@ export async function openRepo(opts: RepoOptions = {}) {
     return write(['invoices'], async (w) => {
       const r = await loadForEdit(w, id, rev);
       if (!r.ok) return r;
-      if (r.value.status !== 'issued') return invalid('Only an issued invoice can be marked paid.');
-      if (!isLocalDate(on)) return invalid('Invalid payment date.');
+      if (r.value.status !== 'issued') return invalid({ code: 'payIssuedOnly' });
+      if (!isLocalDate(on)) return invalid({ code: 'payDate' });
       const rec = invoiceRecord({ ...r.value, status: 'paid', paidOn: on, rev: r.value.rev + 1, updatedAt: w.now });
       await w.put('invoices', rec);
       return ok(rec);
@@ -1243,7 +1253,7 @@ export async function openRepo(opts: RepoOptions = {}) {
     return write(['invoices'], async (w) => {
       const r = await loadForEdit(w, id, rev);
       if (!r.ok) return r;
-      if (r.value.status !== 'paid') return invalid('The invoice is not marked paid.');
+      if (r.value.status !== 'paid') return invalid({ code: 'notPaid' });
       const { paidOn: _p, ...rest } = r.value;
       const rec = invoiceRecord({ ...rest, status: 'issued', rev: r.value.rev + 1, updatedAt: w.now });
       await w.put('invoices', rec);
@@ -1256,8 +1266,8 @@ export async function openRepo(opts: RepoOptions = {}) {
       const r = await loadForEdit(w, id, rev);
       if (!r.ok) return r;
       const inv = r.value;
-      if (inv.status === 'paid') return invalid('Mark the invoice unpaid before voiding it.');
-      if (inv.status !== 'issued') return invalid('Only an issued invoice can be voided.');
+      if (inv.status === 'paid') return invalid({ code: 'voidPaid' });
+      if (inv.status !== 'issued') return invalid({ code: 'voidIssuedOnly' });
       const members = await claimedBy(w, id);
       let draft: Invoice | undefined;
       if (mode === 'release' || mode === 'write-off') {
@@ -1265,7 +1275,7 @@ export async function openRepo(opts: RepoOptions = {}) {
       } else if (mode && typeof mode === 'object' && isId(mode.replacementDraftId)) {
         const draftId = mode.replacementDraftId;
         if (draftId === id || (await w.tx.objectStore('invoices').get(draftId)))
-          return invalid('That draft id is in use.');
+          return fault('that draft id is in use');
         for (const e of members)
           await w.put('entries', entryRecord({ ...e, invoiceId: draftId, rev: e.rev + 1, updatedAt: w.now }));
         const settings = await w.settings();
@@ -1296,7 +1306,7 @@ export async function openRepo(opts: RepoOptions = {}) {
         if (!built.ok) return built;
         draft = built.value;
         await w.put('invoices', draft);
-      } else return invalid('Choose what happens to the entries.');
+      } else return fault('choose what happens to the entries');
       const voided = invoiceRecord({
         ...inv,
         status: 'void',
@@ -1477,10 +1487,10 @@ export async function openRepo(opts: RepoOptions = {}) {
     return write(
       [],
       async (w) => {
-        if (!isInt(changeCountAtExport) || changeCountAtExport < 0) return invalid('Invalid change count.');
+        if (!isInt(changeCountAtExport) || changeCountAtExport < 0) return fault('invalid change count');
         if (exportGeneration !== (await w.meta<string>('generation')))
-          return invalid('That backup was made before a restore. Download a new one.');
-        if (changeCountAtExport > w.changeCount) return invalid('Invalid change count.');
+          return invalid({ code: 'backupOutdated' });
+        if (changeCountAtExport > w.changeCount) return fault('invalid change count');
         const prevCount = (await w.meta<number>('changesAtBackup')) ?? 0;
         const prevAt = await w.meta<Ms | null>('lastBackupAt');
         if (changeCountAtExport >= prevCount) {
@@ -1510,10 +1520,15 @@ export async function openRepo(opts: RepoOptions = {}) {
     );
   }
 
+  /** Reading a backup is code that only a restore needs, so it stays out of the first load. */
+  let reader: typeof import('./backup') | undefined;
+
   /** Validates a backup file's text without writing, and describes what a restore would do. */
   async function previewRestore(
     json: string,
-  ): Promise<{ ok: true; preview: BackupPreview; data: BackupData; exportedAt: Ms } | { ok: false; issues: string[] }> {
+  ): Promise<{ ok: true; preview: BackupPreview; data: BackupData; exportedAt: Ms } | { ok: false; issues: Issue[] }> {
+    reader ??= await import('./backup');
+    const { buildPreview, parseBackup } = reader;
     const parsed = parseBackup(json);
     if (!parsed.ok) return parsed;
     const tx = db.transaction(['invoices', 'clients', 'meta'], 'readonly');
@@ -1541,16 +1556,19 @@ export async function openRepo(opts: RepoOptions = {}) {
    * issued here + 1) and every invoice number ever issued reserved, rotates the generation and resets
    * the backup bookkeeping.
    */
-  function restoreBackup(
+  async function restoreBackup(
     data: BackupData,
     exportedAt: Ms,
     expectGeneration: string,
     expectChangeCount: number,
   ): R<{ generation: string }> {
+    // The preview has loaded it, so nothing is waited for here and the restore keeps its place in the queue.
+    reader ??= await import('./backup');
+    const { validateBackupData } = reader;
     return write(ALL_STORES, async (w) => {
       if (expectGeneration !== generation) return fail({ code: 'generation' });
       if (w.changeCount !== expectChangeCount)
-        return stale({ changeCount: w.changeCount, message: 'Your data changed since the preview. Check the preview again.' });
+        return stale({ changeCount: w.changeCount });
       const v = validateBackupData(data);
       if (!v.ok) return invalid(...v.issues);
       const fresh = v.data;

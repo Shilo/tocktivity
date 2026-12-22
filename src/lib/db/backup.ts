@@ -2,7 +2,7 @@
 // Every record is rebuilt field by field, so nothing from the file is stored as-is.
 
 import { isLocalDate } from '../domain/dates';
-import { buildInvoiceRecord, MAX_SEQUENCE, nextInvoiceSequence, sameIdSet } from '../domain/invoice';
+import { buildInvoiceRecord, copyLabels, MAX_SEQUENCE, nextInvoiceSequence, sameIdSet } from '../domain/invoice';
 import { amountFor, checkedTotals, currencyDigits, isCurrencyCode, isMoney } from '../domain/money';
 import { isValidRate } from '../domain/rates';
 import { buildEntryRecord, lastEnd, validateSegments } from '../domain/time';
@@ -17,6 +17,8 @@ import type {
   Invoice,
   InvoiceSnapshot,
   InvoiceStatus,
+  Issue,
+  IssuePlace,
   Line,
   Party,
   Project,
@@ -26,9 +28,10 @@ import type {
   Tax,
   TimeEntry,
 } from '../domain/types';
+import { BACKUP_FORMAT, BACKUP_VERSION } from './backup-file';
 
-export const BACKUP_FORMAT = 'tocktivity-backup';
-export const BACKUP_VERSION = 1;
+export * from './backup-file';
+
 const MAX_ISSUES = 50;
 
 type Obj = Record<string, unknown>;
@@ -44,43 +47,49 @@ function isIdArray(v: unknown): v is string[] {
 }
 
 class Issues {
-  list: string[] = [];
-  add(msg: string): void {
-    if (this.list.length < MAX_ISSUES) this.list.push(msg);
-    else if (this.list.length === MAX_ISSUES) this.list.push('…and more problems.');
+  list: Issue[] = [];
+  add(issue: Issue): void {
+    if (this.list.length < MAX_ISSUES) this.list.push(issue);
+    else if (this.list.length === MAX_ISSUES) this.list.push({ code: 'fileMore' });
+  }
+  /** Fields that are missing or hold something they cannot, by the names they have in the file. */
+  field(at: IssuePlace | undefined, fields: string): void {
+    this.add({ code: 'fileField', vars: { fields }, at });
   }
   get count(): number {
     return this.list.length;
   }
 }
 
-function base(o: Obj, where: string, issues: Issues): boolean {
+function base(o: Obj, where: IssuePlace, issues: Issues): boolean {
   let good = true;
-  if (!isId(o.id)) (issues.add(`${where}: missing id.`), (good = false));
-  if (!isInt(o.rev) || o.rev < 0) (issues.add(`${where}: invalid rev.`), (good = false));
-  if (!isInt(o.createdAt) || !isInt(o.updatedAt)) (issues.add(`${where}: invalid timestamps.`), (good = false));
+  if (!isId(o.id)) (issues.field(where, 'id'), (good = false));
+  if (!isInt(o.rev) || o.rev < 0) (issues.field(where, 'rev'), (good = false));
+  if (!isInt(o.createdAt) || !isInt(o.updatedAt)) (issues.field(where, 'createdAt, updatedAt'), (good = false));
   return good;
 }
 
-function party(o: unknown, where: string, issues: Issues): Party | null {
+/** `name` is the field of `where` that holds the party, or '' when it is the record itself. */
+function party(o: unknown, where: IssuePlace, name: string, issues: Issues): Party | null {
+  const path = name && `${name}.`;
   if (!isObj(o)) {
-    issues.add(`${where}: missing details.`);
+    issues.field(where, name);
     return null;
   }
   const keys = ['name', 'contactName', 'email', 'address'] as const;
   for (const k of keys)
     if (!isStr(o[k])) {
-      issues.add(`${where}: invalid ${k}.`);
+      issues.field(where, path + k);
       return null;
     }
   return { name: o.name as string, contactName: o.contactName as string, email: o.email as string, address: o.address as string };
 }
 
-function business(o: unknown, where: string, issues: Issues): BusinessParty | null {
-  const p = party(o, where, issues);
+function business(o: unknown, where: IssuePlace, issues: Issues): BusinessParty | null {
+  const p = party(o, where, 'business', issues);
   if (!p || !isObj(o)) return null;
   if (!isStr(o.paymentInstructions) || !isStr(o.taxId)) {
-    issues.add(`${where}: invalid payment instructions or tax id.`);
+    issues.field(where, 'business.paymentInstructions, business.taxId');
     return null;
   }
   return { ...p, paymentInstructions: o.paymentInstructions, taxId: o.taxId };
@@ -106,13 +115,13 @@ const rateOk = (v: unknown): v is number | null => v === null || isValidRate(v);
 // Records
 
 function client(o: unknown, i: number, issues: Issues): Client | null {
-  const where = `Client ${i + 1}`;
+  const where: IssuePlace = { kind: 'client', id: i + 1 };
   if (!isObj(o) || !base(o, where, issues)) return null;
-  const p = party(o, where, issues);
+  const p = party(o, where, '', issues);
   if (!p) return null;
-  if (!isStr(o.name) || !o.name.trim()) return (issues.add(`${where}: missing name.`), null);
+  if (!isStr(o.name) || !o.name.trim()) return (issues.field(where, 'name'), null);
   if (!isStr(o.notes) || !rateOk(o.rate) || !isInt(o.color) || typeof o.archived !== 'boolean')
-    return (issues.add(`${where}: invalid notes, rate, colour or archived flag.`), null);
+    return (issues.field(where, 'notes, rate, color, archived'), null);
   return {
     id: o.id as string,
     rev: o.rev as number,
@@ -127,10 +136,10 @@ function client(o: unknown, i: number, issues: Issues): Client | null {
 }
 
 function project(o: unknown, i: number, issues: Issues): Project | null {
-  const where = `Project ${i + 1}`;
+  const where: IssuePlace = { kind: 'project', id: i + 1 };
   if (!isObj(o) || !base(o, where, issues)) return null;
   if (!isId(o.clientId) || !isStr(o.name) || !o.name.trim() || !rateOk(o.rate) || typeof o.archived !== 'boolean')
-    return (issues.add(`${where}: invalid client, name, rate or archived flag.`), null);
+    return (issues.field(where, 'clientId, name, rate, archived'), null);
   return {
     id: o.id as string,
     rev: o.rev as number,
@@ -146,30 +155,30 @@ function project(o: unknown, i: number, issues: Issues): Project | null {
 const RATE_SOURCES: readonly RateSource[] = ['project', 'client', 'manual', 'none'];
 
 function entry(o: unknown, i: number, issues: Issues): TimeEntry | null {
-  const where = `Entry ${i + 1}`;
+  const where: IssuePlace = { kind: 'entry', id: i + 1 };
   if (!isObj(o) || !base(o, where, issues)) return null;
   if (!isId(o.clientId) || !(o.projectId === null || isId(o.projectId)) || !isStr(o.description))
-    return (issues.add(`${where}: invalid client, project or description.`), null);
+    return (issues.field(where, 'clientId, projectId, description'), null);
   if (typeof o.billable !== 'boolean' || !rateOk(o.rate) || !RATE_SOURCES.includes(o.rateSource as RateSource))
-    return (issues.add(`${where}: invalid billable flag or rate.`), null);
-  if (!(o.stoppedAt === null || isInt(o.stoppedAt))) return (issues.add(`${where}: invalid stop time.`), null);
-  if (o.invoiceId !== undefined && !isId(o.invoiceId)) return (issues.add(`${where}: invalid invoice link.`), null);
-  if (!Array.isArray(o.segments)) return (issues.add(`${where}: missing time spans.`), null);
+    return (issues.field(where, 'billable, rate, rateSource'), null);
+  if (!(o.stoppedAt === null || isInt(o.stoppedAt))) return (issues.field(where, 'stoppedAt'), null);
+  if (o.invoiceId !== undefined && !isId(o.invoiceId)) return (issues.field(where, 'invoiceId'), null);
+  if (!Array.isArray(o.segments)) return (issues.field(where, 'segments'), null);
   const segments: Segment[] = [];
   for (let k = 0; k < o.segments.length; k++) {
     const s: unknown = o.segments[k];
     if (!(k in o.segments) || !isObj(s) || !isInt(s.start) || !(s.end === null || isInt(s.end)))
-      return (issues.add(`${where}: invalid time span.`), null);
+      return (issues.field(where, 'segments'), null);
     segments.push({ start: s.start, end: s.end });
   }
   const u = o.stopUndo;
   if (u !== undefined && !(isObj(u) && isInt(u.rev) && isInt(u.at) && typeof u.wasRunning === 'boolean'))
-    return (issues.add(`${where}: invalid undo marker.`), null);
+    return (issues.field(where, 'stopUndo'), null);
   const active = o.stoppedAt === null;
   const segIssues = validateSegments(segments, { active, now: Number.MAX_SAFE_INTEGER });
-  if (segIssues.length) return (issues.add(`${where}: ${segIssues[0]}`), null);
+  if (segIssues.length) return (issues.add({ ...segIssues[0]!, at: where }), null);
   const le = lastEnd(segments);
-  if (!active && le !== null && (o.stoppedAt as number) < le) return (issues.add(`${where}: stops before its last span ends.`), null);
+  if (!active && le !== null && (o.stoppedAt as number) < le) return (issues.add({ code: 'fileStopsEarly', at: where }), null);
   const rec: Omit<TimeEntry, 'startedAt' | 'open'> = {
     id: o.id as string,
     rev: o.rev as number,
@@ -189,18 +198,18 @@ function entry(o: unknown, i: number, issues: Issues): TimeEntry | null {
   return buildEntryRecord(rec); // startedAt and open are recomputed, never trusted
 }
 
-function line(o: unknown, where: string, issues: Issues): Line | null {
-  if (!isObj(o) || !isStr(o.key) || !isStr(o.description)) return (issues.add(`${where}: invalid line.`), null);
+function line(o: unknown, where: IssuePlace, issues: Issues): Line | null {
+  if (!isObj(o) || !isStr(o.key) || !isStr(o.description)) return (issues.field(where, 'key, description'), null);
   if (o.kind === 'charge') {
-    if (!isMoney(o.amount)) return (issues.add(`${where}: invalid charge amount.`), null);
+    if (!isMoney(o.amount)) return (issues.field(where, 'amount'), null);
     return { kind: 'charge', key: o.key, description: o.description, amount: o.amount };
   }
-  if (o.kind !== 'time') return (issues.add(`${where}: unknown line kind.`), null);
-  if (!isIdArray(o.entryIds) || o.entryIds.length === 0) return (issues.add(`${where}: invalid entry list.`), null);
+  if (o.kind !== 'time') return (issues.field(where, 'kind'), null);
+  if (!isIdArray(o.entryIds) || o.entryIds.length === 0) return (issues.field(where, 'entryIds'), null);
   const { trackedHundredths: t, hundredths: h, rate, amount, edited } = o;
   if (!isInt(t) || t < 0 || !isInt(h) || h < 0 || !isValidRate(rate) || !isInt(amount) || typeof edited !== 'boolean')
-    return (issues.add(`${where}: invalid hours, rate or amount.`), null);
-  if (amount !== amountFor(h, rate)) return (issues.add(`${where}: the amount is not hours × rate.`), null);
+    return (issues.field(where, 'trackedHundredths, hundredths, rate, amount, edited'), null);
+  if (amount !== amountFor(h, rate)) return (issues.add({ code: 'fileAmount', at: where }), null);
   return {
     kind: 'time',
     key: o.key,
@@ -217,16 +226,19 @@ function line(o: unknown, where: string, issues: Issues): Line | null {
 const STATUSES: readonly InvoiceStatus[] = ['draft', 'issued', 'paid', 'void'];
 const GROUPINGS: readonly Grouping[] = ['task', 'project', 'entry'];
 
-function snapshot(o: unknown, where: string, issues: Issues): InvoiceSnapshot | null {
-  if (!isObj(o)) return (issues.add(`${where}: missing snapshot.`), null);
-  const b = business(o.business, `${where} (business)`, issues);
-  const c = party(o.client, `${where} (client)`, issues);
+function snapshot(o: unknown, where: IssuePlace, issues: Issues): InvoiceSnapshot | null {
+  if (!isObj(o)) return (issues.field(where, 'snapshot'), null);
+  const b = business(o.business, where, issues);
+  const c = party(o.client, where, 'client', issues);
   if (!b || !c) return null;
   if (!isCurrencyCode(o.currency) || o.currencyDigits !== currencyDigits(o.currency))
-    return (issues.add(`${where}: invalid currency.`), null);
+    return (issues.field(where, 'currency, currencyDigits'), null);
   if (!isStr(o.locale) || (o.paper !== 'A4' && o.paper !== 'Letter') || !isInt(o.template))
-    return (issues.add(`${where}: invalid locale, paper or template.`), null);
-  if (!isIdArray(o.entryIds)) return (issues.add(`${where}: invalid entry list.`), null);
+    return (issues.field(where, 'locale, paper, template'), null);
+  if (!isIdArray(o.entryIds)) return (issues.field(where, 'entryIds'), null);
+  // Optional: an invoice issued before the app had languages carries no words of its own.
+  const labels = o.labels === undefined ? undefined : isObj(o.labels) ? copyLabels(o.labels) : null;
+  if (labels === null) return (issues.field(where, 'labels'), null);
   return {
     business: b,
     // (entryIds are compared with the lines by the caller)
@@ -236,33 +248,34 @@ function snapshot(o: unknown, where: string, issues: Issues): InvoiceSnapshot | 
     locale: o.locale,
     paper: o.paper,
     template: o.template,
+    ...(labels && { labels }),
     entryIds: [...(o.entryIds as string[])],
   };
 }
 
 function invoice(o: unknown, i: number, issues: Issues): Invoice | null {
-  let where = `Invoice ${i + 1}`;
+  let where: IssuePlace = { kind: 'invoice', id: i + 1 };
   if (!isObj(o) || !base(o, where, issues)) return null;
-  if (isStr(o.number)) where = `Invoice ${o.number}`;
+  if (isStr(o.number)) where = { kind: 'invoice', id: o.number };
   if (!isId(o.clientId) || !STATUSES.includes(o.status as InvoiceStatus) || !GROUPINGS.includes(o.grouping as Grouping))
-    return (issues.add(`${where}: invalid client, status or grouping.`), null);
+    return (issues.field(where, 'clientId, status, grouping'), null);
   const status = o.status as InvoiceStatus;
-  if (!isLocalDate(o.issueDate) || !isLocalDate(o.dueDate)) return (issues.add(`${where}: invalid dates.`), null);
+  if (!isLocalDate(o.issueDate) || !isLocalDate(o.dueDate)) return (issues.field(where, 'issueDate, dueDate'), null);
   if (!(o.periodFrom === null || isLocalDate(o.periodFrom)) || !(o.periodTo === null || isLocalDate(o.periodTo)))
-    return (issues.add(`${where}: invalid service period.`), null);
-  if (!isStr(o.notes)) return (issues.add(`${where}: invalid notes.`), null);
+    return (issues.field(where, 'periodFrom, periodTo'), null);
+  if (!isStr(o.notes)) return (issues.field(where, 'notes'), null);
   const d = discount(o.discount);
   const t = tax(o.tax);
-  if (d === undefined || t === undefined) return (issues.add(`${where}: invalid discount or tax.`), null);
-  if (!Array.isArray(o.lines)) return (issues.add(`${where}: missing lines.`), null);
+  if (d === undefined || t === undefined) return (issues.field(where, 'discount, tax'), null);
+  if (!Array.isArray(o.lines)) return (issues.field(where, 'lines'), null);
   const lines: Line[] = [];
   for (let k = 0; k < o.lines.length; k++) {
-    const l = line(o.lines[k], `${where} line ${k + 1}`, issues);
+    const l = line(o.lines[k], { ...where, line: k + 1 }, issues);
     if (!l) return null;
     lines.push(l);
   }
   const checked = checkedTotals(lines, d, t);
-  if (!checked.ok) return (issues.add(`${where}: ${checked.issue}`), null);
+  if (!checked.ok) return (issues.add({ ...checked.issue, at: where }), null);
   const totals = checked.totals;
   const ft = o.totals;
   if (
@@ -272,7 +285,7 @@ function invoice(o: unknown, i: number, issues: Issues): Invoice | null {
     ft.tax !== totals.tax ||
     ft.total !== totals.total
   )
-    return (issues.add(`${where}: the totals do not add up.`), null);
+    return (issues.add({ code: 'fileTotals', at: where }), null);
   const rec: Invoice = {
     id: o.id as string,
     rev: o.rev as number,
@@ -293,40 +306,41 @@ function invoice(o: unknown, i: number, issues: Issues): Invoice | null {
   };
   if (status === 'draft') {
     if (o.number !== undefined || o.sequence !== undefined || o.snapshot !== undefined)
-      return (issues.add(`${where}: a draft cannot have a number or snapshot.`), null);
+      return (issues.add({ code: 'fileDraftNumber', at: where }), null);
   } else {
     if (!isStr(o.number) || !o.number || !isInt(o.sequence) || o.sequence < 1 || o.sequence > MAX_SEQUENCE)
-      return (issues.add(`${where}: missing or invalid number.`), null);
+      return (issues.field(where, 'number, sequence'), null);
     const s = snapshot(o.snapshot, where, issues);
     if (!s) return null;
     const lineIds = lines.flatMap((l) => (l.kind === 'time' ? l.entryIds : []));
-    if (!sameIdSet(s.entryIds, lineIds)) return (issues.add(`${where}: the snapshot's entries differ from its lines.`), null);
+    if (!sameIdSet(s.entryIds, lineIds)) return (issues.add({ code: 'fileSnapshotEntries', at: where }), null);
     rec.number = o.number;
     rec.sequence = o.sequence;
     rec.snapshot = s;
   }
   if (status === 'paid') {
-    if (!isLocalDate(o.paidOn)) return (issues.add(`${where}: missing payment date.`), null);
+    if (!isLocalDate(o.paidOn)) return (issues.field(where, 'paidOn'), null);
     rec.paidOn = o.paidOn;
-  } else if (o.paidOn !== undefined) return (issues.add(`${where}: only a paid invoice has a payment date.`), null);
+  } else if (o.paidOn !== undefined) return (issues.add({ code: 'filePaidOn', at: where }), null);
   if (o.voidedAt !== undefined) {
-    if (status !== 'void' || !isInt(o.voidedAt)) return (issues.add(`${where}: invalid void time.`), null);
+    if (status !== 'void' || !isInt(o.voidedAt)) return (issues.field(where, 'voidedAt'), null);
     rec.voidedAt = o.voidedAt;
   }
   if (o.replacedBy !== undefined) {
-    if (!isId(o.replacedBy)) return (issues.add(`${where}: invalid replacement link.`), null);
+    if (!isId(o.replacedBy)) return (issues.field(where, 'replacedBy'), null);
     rec.replacedBy = o.replacedBy;
   }
   if (o.replaces !== undefined) {
-    if (!isId(o.replaces)) return (issues.add(`${where}: invalid replacement link.`), null);
+    if (!isId(o.replaces)) return (issues.field(where, 'replaces'), null);
     rec.replaces = o.replaces;
   }
   return buildInvoiceRecord(rec);
 }
 
 function settings(o: unknown, issues: Issues): Settings | null {
-  if (!isObj(o)) return (issues.add('Settings: missing.'), null);
-  const b = business(o.business, 'Settings (business)', issues);
+  const where: IssuePlace = { kind: 'settings' };
+  if (!isObj(o)) return (issues.add({ code: 'fileRow', at: where }), null);
+  const b = business(o.business, where, issues);
   if (!b) return null;
   const dt = tax(o.defaultTax);
   const ok =
@@ -348,7 +362,7 @@ function settings(o: unknown, issues: Issues): Settings | null {
     (o.theme === 'system' || o.theme === 'light' || o.theme === 'dark') &&
     typeof o.showSeconds === 'boolean' &&
     typeof o.shortcuts === 'boolean';
-  if (!ok) return (issues.add('Settings: invalid values.'), null);
+  if (!ok) return (issues.add({ code: 'fileRow', at: where }), null);
   return {
     business: b,
     currency: o.currency as string,
@@ -374,32 +388,32 @@ function settings(o: unknown, issues: Issues): Settings | null {
 function list<T>(
   v: unknown,
   name: string,
-  row: string,
+  row: 'client' | 'project' | 'entry' | 'invoice',
   issues: Issues,
   f: (o: unknown, i: number, issues: Issues) => T | null,
 ): T[] {
   if (!Array.isArray(v)) {
-    issues.add(`Missing ${name}.`);
+    issues.field(undefined, name);
     return [];
   }
   const out: T[] = [];
   for (let i = 0; i < v.length; i++) {
     if (!(i in v)) {
-      issues.add(`${row} ${i + 1}: missing.`);
+      issues.add({ code: 'fileRow', at: { kind: row, id: i + 1 } });
       continue;
     }
     const before = issues.count;
     const r = f(v[i], i, issues);
     if (r) out.push(r);
-    else if (issues.count === before) issues.add(`${row} ${i + 1}: not a valid record.`);
+    else if (issues.count === before) issues.add({ code: 'fileRow', at: { kind: row, id: i + 1 } });
   }
   return out;
 }
 
-function uniqueIds(rows: readonly { id: string }[], name: string, issues: Issues): void {
+function uniqueIds(rows: readonly { id: string }[], issues: Issues): void {
   const seen = new Set<string>();
   for (const r of rows) {
-    if (seen.has(r.id)) issues.add(`Two ${name} share the id ${r.id}.`);
+    if (seen.has(r.id)) issues.add({ code: 'fileSameId', vars: { id: r.id } });
     seen.add(r.id);
   }
 }
@@ -409,42 +423,43 @@ function uniqueIds(rows: readonly { id: string }[], name: string, issues: Issues
  * invoice numbers, and the claim invariant in both directions (every invoiceId points to a live invoice
  * that lists the entry; every live invoice's entries point back to it).
  */
-export function validateBackupData(data: unknown): { ok: true; data: BackupData } | { ok: false; issues: string[] } {
+export function validateBackupData(data: unknown): { ok: true; data: BackupData } | { ok: false; issues: Issue[] } {
   const issues = new Issues();
-  if (!isObj(data)) return { ok: false, issues: ['The file has no data.'] };
-  const clients = list(data.clients, 'clients', 'Client', issues, client);
-  const projects = list(data.projects, 'projects', 'Project', issues, project);
-  const entries = list(data.entries, 'entries', 'Entry', issues, entry);
-  const invoices = list(data.invoices, 'invoices', 'Invoice', issues, invoice);
+  if (!isObj(data)) return { ok: false, issues: [{ code: 'fileEmpty' }] };
+  const clients = list(data.clients, 'clients', 'client', issues, client);
+  const projects = list(data.projects, 'projects', 'project', issues, project);
+  const entries = list(data.entries, 'entries', 'entry', issues, entry);
+  const invoices = list(data.invoices, 'invoices', 'invoice', issues, invoice);
   const s = settings(data.settings, issues);
   if (!isInt(data.highestSequence) || data.highestSequence < 0 || data.highestSequence > MAX_SEQUENCE)
-    issues.add('Invalid highest invoice number.');
+    issues.field(undefined, 'highestSequence');
   // Optional (files from before it existed load without it): every number ever issued where the file was made.
   let issuedNumbers: string[] | undefined;
   if (data.issuedNumbers !== undefined) {
     const v = data.issuedNumbers;
-    if (!isIdArray(v)) issues.add('Invalid list of issued invoice numbers.');
+    if (!isIdArray(v)) issues.field(undefined, 'issuedNumbers');
     else issuedNumbers = [...new Set(v)];
   }
   if (issues.count || !s) return { ok: false, issues: issues.list };
 
-  uniqueIds(clients, 'clients', issues);
-  uniqueIds(projects, 'projects', issues);
-  uniqueIds(entries, 'entries', issues);
-  uniqueIds(invoices, 'invoices', issues);
+  uniqueIds(clients, issues);
+  uniqueIds(projects, issues);
+  uniqueIds(entries, issues);
+  uniqueIds(invoices, issues);
 
   const clientIds = new Set(clients.map((c) => c.id));
   const projectsById = new Map(projects.map((p) => [p.id, p]));
   const invoicesById = new Map(invoices.map((i) => [i.id, i]));
   const entriesById = new Map(entries.map((e) => [e.id, e]));
 
-  for (const p of projects) if (!clientIds.has(p.clientId)) issues.add(`Project ${p.name}: its client is missing.`);
+  for (const p of projects) if (!clientIds.has(p.clientId)) issues.add({ code: 'fileClientGone', at: { kind: 'project', id: p.name } });
   for (const e of entries) {
-    if (!clientIds.has(e.clientId)) issues.add(`Entry ${e.id}: its client is missing.`);
+    const at: IssuePlace = { kind: 'entry', id: e.id };
+    if (!clientIds.has(e.clientId)) issues.add({ code: 'fileClientGone', at });
     if (e.projectId !== null) {
       const p = projectsById.get(e.projectId);
-      if (!p) issues.add(`Entry ${e.id}: its project is missing.`);
-      else if (p.clientId !== e.clientId) issues.add(`Entry ${e.id}: its project belongs to another client.`);
+      if (!p) issues.add({ code: 'fileProjectGone', at });
+      else if (p.clientId !== e.clientId) issues.add({ code: 'fileProjectElsewhere', at });
     }
   }
 
@@ -452,14 +467,14 @@ export function validateBackupData(data: unknown): { ok: true; data: BackupData 
   const sequences = new Set<number>();
   let maxSeq = 0;
   for (const inv of invoices) {
-    const name = inv.number ?? `draft ${inv.id}`;
-    if (!clientIds.has(inv.clientId)) issues.add(`Invoice ${name}: its client is missing.`);
+    const at: IssuePlace = { kind: 'invoice', id: inv.number ?? inv.id };
+    if (!clientIds.has(inv.clientId)) issues.add({ code: 'fileClientGone', at });
     if (inv.number !== undefined) {
-      if (numbers.has(inv.number)) issues.add(`Two invoices share the number ${inv.number}.`);
+      if (numbers.has(inv.number)) issues.add({ code: 'fileSameNumber', vars: { number: inv.number } });
       numbers.add(inv.number);
     }
     if (inv.sequence !== undefined) {
-      if (sequences.has(inv.sequence)) issues.add(`Two invoices share the sequence ${inv.sequence}.`);
+      if (sequences.has(inv.sequence)) issues.add({ code: 'fileSameSequence', vars: { sequence: inv.sequence } });
       sequences.add(inv.sequence);
       maxSeq = Math.max(maxSeq, inv.sequence);
     }
@@ -471,28 +486,29 @@ export function validateBackupData(data: unknown): { ok: true; data: BackupData 
       for (const l of inv.lines) {
         if (l.kind !== 'time') continue;
         for (const id of l.entryIds) {
-          if (listed.has(id)) issues.add(`Invoice ${name}: lists entry ${id} twice.`);
+          if (listed.has(id)) issues.add({ code: 'fileEntryTwice', vars: { id }, at });
           listed.add(id);
           const e = entriesById.get(id);
-          if (!e) issues.add(`Invoice ${name}: entry ${id} is missing.`);
-          else if (e.invoiceId !== inv.id) issues.add(`Invoice ${name}: entry ${id} does not point back to it.`);
+          if (!e) issues.add({ code: 'fileEntryGone', vars: { id }, at });
+          else if (e.invoiceId !== inv.id) issues.add({ code: 'fileEntryUnlinked', vars: { id }, at });
         }
       }
     }
   }
   for (const e of entries) {
     if (e.invoiceId === undefined) continue;
+    const at: IssuePlace = { kind: 'entry', id: e.id };
     const inv = invoicesById.get(e.invoiceId);
-    if (!inv) issues.add(`Entry ${e.id}: its invoice is missing.`);
-    else if (inv.status === 'void') issues.add(`Entry ${e.id}: points to a void invoice.`);
-    else if (inv.clientId !== e.clientId) issues.add(`Entry ${e.id}: its invoice is for another client.`);
-    else if (e.stoppedAt === null) issues.add(`Entry ${e.id}: an active timer is on an invoice.`);
+    if (!inv) issues.add({ code: 'fileInvoiceGone', at });
+    else if (inv.status === 'void') issues.add({ code: 'fileInvoiceVoid', at });
+    else if (inv.clientId !== e.clientId) issues.add({ code: 'fileInvoiceElsewhere', at });
+    else if (e.stoppedAt === null) issues.add({ code: 'fileInvoiceActive', at });
     else if (!inv.lines.some((l) => l.kind === 'time' && l.entryIds.includes(e.id)))
-      issues.add(`Entry ${e.id}: its invoice does not list it.`);
+      issues.add({ code: 'fileInvoiceUnlisted', at });
   }
   if (issuedNumbers) {
     const registered = new Set(issuedNumbers);
-    for (const n of numbers) if (!registered.has(n)) issues.add(`Invoice ${n}: missing from the list of issued numbers.`);
+    for (const n of numbers) if (!registered.has(n)) issues.add({ code: 'fileNumberUnlisted', at: { kind: 'invoice', id: n } });
   }
   if (issues.count) return { ok: false, issues: issues.list };
   const out: BackupData = {
@@ -508,33 +524,23 @@ export function validateBackupData(data: unknown): { ok: true; data: BackupData 
 }
 
 /** Parses a backup file's text and validates it without writing anything. */
-export function parseBackup(json: string): { ok: true; file: BackupFile } | { ok: false; issues: string[] } {
+export function parseBackup(json: string): { ok: true; file: BackupFile } | { ok: false; issues: Issue[] } {
   let raw: unknown;
   try {
     raw = JSON.parse(json);
   } catch {
-    return { ok: false, issues: ['This is not a Tocktivity backup (the file is not JSON).'] };
+    return { ok: false, issues: [{ code: 'fileNotJson' }] };
   }
-  if (!isObj(raw) || raw.format !== BACKUP_FORMAT) return { ok: false, issues: ['This is not a Tocktivity backup.'] };
+  if (!isObj(raw) || raw.format !== BACKUP_FORMAT) return { ok: false, issues: [{ code: 'fileNotBackup' }] };
   if (raw.version !== BACKUP_VERSION)
-    return { ok: false, issues: [`This backup has format version ${String(raw.version)}, which this version cannot read.`] };
-  if (!isInt(raw.exportedAt)) return { ok: false, issues: ['The backup has no export date.'] };
+    return { ok: false, issues: [{ code: 'fileVersion', vars: { version: String(raw.version) } }] };
+  if (!isInt(raw.exportedAt)) return { ok: false, issues: [{ code: 'fileField', vars: { fields: 'exportedAt' } }] };
   const v = validateBackupData(raw.data);
   if (!v.ok) return v;
   return {
     ok: true,
     file: { format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: raw.exportedAt, app: isStr(raw.app) ? raw.app : '', data: v.data },
   };
-}
-
-export function backupToJson(file: BackupFile): string {
-  return JSON.stringify(file);
-}
-
-export function backupFileName(exportedAt: number): string {
-  const d = new Date(exportedAt);
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `tocktivity-backup-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`;
 }
 
 /** What a restore of `file` over the current data would do. */

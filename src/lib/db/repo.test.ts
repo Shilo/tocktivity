@@ -4,7 +4,8 @@ import 'fake-indexeddb/auto';
 import { openDB } from 'idb';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 import { manualSpan, toLocalDate } from '../domain/dates';
-import { MAX_SEQUENCE, toInvoiceDocument } from '../domain/invoice';
+import { toInvoiceDocument } from '../domain/document';
+import { englishInvoice, MAX_SEQUENCE } from '../domain/invoice';
 import { closedMs, elapsedMs, timerState } from '../domain/time';
 import type { Err, Id, Invoice, Result, TimeEntry } from '../domain/types';
 import { MAX_MINOR } from '../domain/money';
@@ -344,7 +345,7 @@ describe('entries', () => {
     const { repo } = await fresh();
     await seed(repo);
     const night = manualSpan('2026-11-30', 22 * 60, { time: 60 });
-    if (!night.ok) throw new Error(night.issue);
+    if (!night.ok) throw new Error(night.issue.code);
     expect(night.nextDay).toBe(true);
     now = Date.UTC(2026, 11, 5);
     const e = val(await repo.createManualEntry({ id: 'n', clientId: 'c1', projectId: 'p1', start: night.start, end: night.end }));
@@ -353,7 +354,7 @@ describe('entries', () => {
     expect(await repo.queryEntries({ from: '2026-12-01', to: '2026-12-31' })).toEqual([]);
     // Fold: 01:00 → 04:00 on 25 Oct is four real hours.
     const fold = manualSpan('2026-10-25', 60, { time: 240 });
-    if (!fold.ok) throw new Error(fold.issue);
+    if (!fold.ok) throw new Error(fold.issue.code);
     const f = val(await repo.createManualEntry({ id: 'f', clientId: 'c1', projectId: 'p1', start: fold.start, end: fold.end }));
     expect(closedMs(f.segments)).toBe(4 * H);
     // Gap: 02:30 on 29 March does not exist.
@@ -881,6 +882,7 @@ describe('invoices', () => {
     const live = async () => ({
       settings: await repo.getSettings(),
       client: (await repo.listClients()).find((c) => c.id === 'c1')!,
+      language: englishInvoice('en-GB'),
     });
     const before = toInvoiceDocument(issued, await live());
     expect(before.lines[0]).toMatchObject({ hours: '0.57', rate: '£50.50', amount: '£28.79' });
@@ -900,6 +902,21 @@ describe('invoices', () => {
     expect(after).toEqual(before);
     expect(after.from.name).toBe('Ada Studio');
     expect(after.billTo.name).toBe('Acme');
+  });
+
+  test('an_issued_invoice_keeps_the_language_it_was_issued_in', async () => {
+    const english = englishInvoice('en-GB');
+    let language = { locale: 'de-DE', labels: { ...english.labels, title: 'Rechnung', hours: 'Stunden' }, fallbackDescription: 'Dienstleistungen' };
+    const { repo } = await fresh({ invoiceLanguage: () => language });
+    await seed(repo);
+    const e = await manual(repo, { ms: 2_052_000, projectId: null, description: '' });
+    const d = val(await repo.createDraft({ id: 'd', clientId: 'c1', entryIds: [e.id], grouping: 'task' }));
+    expect(d.lines[0]!.description).toBe('Dienstleistungen');
+    val(await repo.issueInvoice('d', d.rev));
+    language = english;
+    const doc = toInvoiceDocument((await repo.getInvoice('d'))!);
+    expect(doc.labels).toMatchObject({ title: 'Rechnung', hours: 'Stunden' });
+    expect(doc.lines[0]).toMatchObject({ hours: '0,57', amount: '28,50\u00A0£' });
   });
 
   test('prop_single_claim: random interleavings across two connections keep one live claim per entry', async () => {
@@ -970,7 +987,7 @@ describe('invoices', () => {
         // Invariants, read in one transaction through the backup export.
         const { file } = await a.exportBackup();
         const v = validateBackupData(file.data);
-        if (!v.ok) throw new Error(v.issues.join('\n'));
+        if (!v.ok) throw new Error(JSON.stringify(v.issues));
         const live = new Map(file.data.invoices.filter((i) => i.status !== 'void').map((i) => [i.id, i]));
         const listedBy = new Map<string, string>();
         for (const inv of live.values())
@@ -1003,7 +1020,7 @@ describe('clients, projects and settings', () => {
     expect((await repo.getEntry(e.id))!.rate).toBe(8000);
     val(await repo.createDraft({ id: 'd', clientId: 'c1', entryIds: [], grouping: 'task' }));
     const r = err(await repo.saveSettings({ currency: 'USD' }));
-    expect(r.code === 'invalid' && r.issues).toEqual(['The currency cannot change once an invoice exists.']);
+    expect(r.code === 'invalid' && r.issues).toEqual([{ code: 'currencyLocked' }]);
     expect((await repo.getSettings()).currency).toBe('EUR');
     expect(err(await repo.saveSettings({ currency: 'XYZ1' })).code).toBe('invalid');
   });
@@ -1094,7 +1111,7 @@ describe('notifications and bookkeeping', () => {
 describe('review fixes', () => {
   async function previewOf(repo: Repo, json: string) {
     const p = await repo.previewRestore(json);
-    if (!p.ok) throw new Error(p.issues.join('\n'));
+    if (!p.ok) throw new Error(JSON.stringify(p.issues));
     return p;
   }
 
@@ -1202,7 +1219,7 @@ describe('review fixes', () => {
     val(await repo.setNextSequence(11));
     const d2 = val(await repo.createDraft({ id: 'd2', clientId: 'c1', entryIds: [e.id], grouping: 'task' }));
     const r = err(await repo.issueInvoice('d2', d2.rev));
-    expect(r.code === 'invalid' && r.issues.join()).toContain('INV-11');
+    expect(r.code === 'invalid' && r.issues).toEqual([{ code: 'numberTaken', vars: { number: 'INV-11' } }]);
     expect((await repo.getInvoice('d2'))!.status).toBe('draft');
   });
 
@@ -1242,7 +1259,10 @@ describe('review fixes', () => {
     val(await repo.saveClient({ id: 'c', name: 'Acme', rate: MAX_MINOR }, null));
     val(await repo.saveProject({ id: 'p', clientId: 'c', name: 'Web', rate: MAX_MINOR }, null));
     const r = err(await repo.saveSettings({ currency: 'KWD' }));
-    expect(r.code === 'invalid' && r.issues.join(' ')).toMatch(/Acme.*Web|Web.*Acme/);
+    expect(r.code === 'invalid' && r.issues).toEqual([
+      { code: 'clientRateTooLarge', vars: { currency: 'KWD', name: 'Acme' } },
+      { code: 'projectRateTooLarge', vars: { currency: 'KWD', name: 'Web' } },
+    ]);
     expect((await repo.getSettings()).currency).toBe('GBP');
     expect((await repo.listClients())[0]!.rate).toBe(MAX_MINOR);
   });

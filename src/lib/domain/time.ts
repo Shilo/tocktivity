@@ -1,7 +1,7 @@
 // Segments, elapsed time, timer command transitions and duration formatting (D1). Pure.
 
 import { periodStart, toLocalDate, type Period } from './dates';
-import type { LocalDate, Ms, Segment, TimeEntry, WeekStart } from './types';
+import type { Issue, LocalDate, Ms, Segment, TimeEntry, WeekStart } from './types';
 
 export type TimerState = 'running' | 'paused' | 'stopped';
 
@@ -52,7 +52,7 @@ export function lastEnd(segments: readonly Segment[]): Ms | null {
 // ---------------------------------------------------------------------------
 // Command transitions. Each returns the next shape, "same" (idempotent no-op) or "invalid".
 
-export type Transition = { kind: 'same' } | { kind: 'next'; value: TimerShape } | { kind: 'invalid'; issue: string };
+export type Transition = { kind: 'same' } | { kind: 'next'; value: TimerShape } | { kind: 'invalid'; issue: Issue };
 
 const same: Transition = { kind: 'same' };
 
@@ -72,7 +72,7 @@ export function pauseShape(e: TimerShape, at: Ms): Transition {
 /** Append {start: max(at, lastEnd), end: null}. Running: no change; stopped: invalid. */
 export function resumeShape(e: TimerShape, at: Ms): Transition {
   const st = timerState(e);
-  if (st === 'stopped') return { kind: 'invalid', issue: 'A stopped entry cannot be resumed.' };
+  if (st === 'stopped') return { kind: 'invalid', issue: { code: 'resumeStopped' } };
   if (st === 'running') return same;
   const segs = copySegments(e.segments);
   const le = lastEnd(segs);
@@ -100,11 +100,11 @@ export function stopShape(e: TimerShape, at: Ms): Transition {
  * floor, so a later stop at a rolled-back clock cannot shorten it.
  */
 export function reopenShape(e: TimerShape, wasRunning: boolean): Transition {
-  if (e.stoppedAt === null) return { kind: 'invalid', issue: 'The entry is not stopped.' };
+  if (e.stoppedAt === null) return { kind: 'invalid', issue: { code: 'undoOnlyStop' } };
   const segs = copySegments(e.segments);
   if (wasRunning) {
     const last = segs[segs.length - 1];
-    if (!last || last.end === null) return { kind: 'invalid', issue: 'The entry has no closed span.' };
+    if (!last || last.end === null) return { kind: 'invalid', issue: { code: 'undoOnlyStop' } };
     segs.push({ start: last.end, end: null });
   }
   return { kind: 'next', value: { segments: segs, stoppedAt: null } };
@@ -149,28 +149,28 @@ export function buildEntryRecord(e: Omit<TimeEntry, 'startedAt' | 'open'>): Time
  * non-overlapping (touching is fine), only the last may be open and only on an active entry,
  * and nothing after `now`.
  */
-export function validateSegments(segments: readonly Segment[], opts: { active: boolean; now: Ms }): string[] {
-  const issues: string[] = [];
-  if (!Array.isArray(segments) || segments.length === 0) return ['An entry needs at least one time span.'];
+export function validateSegments(segments: readonly Segment[], opts: { active: boolean; now: Ms }): Issue[] {
+  const issues: Issue[] = [];
+  if (!Array.isArray(segments) || segments.length === 0) return [{ code: 'spanNone' }];
   let prevEnd: number | null = null;
   // An index loop, not forEach: a sparse array's holes must be reported, not skipped.
   for (let i = 0; i < segments.length; i++) {
     const s = segments[i];
-    const n = i + 1;
+    const vars = { n: i + 1 };
     if (!s || typeof s !== 'object' || !Number.isSafeInteger(s.start) || (s.end !== null && !Number.isSafeInteger(s.end))) {
-      issues.push(`Span ${n} has an invalid time.`);
+      issues.push({ code: 'spanInvalid', vars });
       prevEnd = null; // already invalid; do not compare the next span against it
       continue;
     }
     if (s.end === null) {
-      if (i !== segments.length - 1) issues.push(`Only the last span may be open (span ${n}).`);
-      if (!opts.active) issues.push('A stopped entry cannot have an open span.');
+      if (i !== segments.length - 1) issues.push({ code: 'spanOpenEarlier', vars });
+      if (!opts.active) issues.push({ code: 'spanOpenStopped' });
     } else {
-      if (s.end < s.start) issues.push(`Span ${n} ends before it starts.`);
-      if (s.end > opts.now) issues.push(`Span ${n} ends in the future.`);
+      if (s.end < s.start) issues.push({ code: 'spanBackwards', vars });
+      if (s.end > opts.now) issues.push({ code: 'spanEndsLater', vars });
     }
-    if (s.start > opts.now) issues.push(`Span ${n} starts in the future.`);
-    if (prevEnd !== null && s.start < prevEnd) issues.push(`Span ${n} overlaps the span before it.`);
+    if (s.start > opts.now) issues.push({ code: 'spanStartsLater', vars });
+    if (prevEnd !== null && s.start < prevEnd) issues.push({ code: 'spanOverlap', vars });
     prevEnd = s.end ?? Number.POSITIVE_INFINITY;
   }
   return issues;

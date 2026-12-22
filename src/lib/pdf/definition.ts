@@ -11,8 +11,9 @@ import type {
 } from 'pdfmake/interfaces';
 import type { DocLine, InvoiceDocument } from '$lib/domain/types';
 
-export const BASE_FONT = 'RedHatText';
-export const FALLBACK_FONT = 'NotoSansFallback';
+export const BASE_FONT = 'RedHatText' as const;
+/** Faces for what Red Hat Text lacks. pdfmake does not fall back per glyph, so each run of text names its own. */
+export type FallbackFont = 'NotoSansGrkCyr' | 'NotoSansSigns' | 'NotoSansJP' | 'NotoSansSC' | 'NotoSansKR';
 
 // Points. Tokens shared with the spike so the look matches what the lead approved.
 const T = {
@@ -34,12 +35,35 @@ export const rowId = (i: number) => `row-${i}`;
 // ---------------------------------------------------------------------------------------------
 // Text runs
 
-// Red Hat Text has no Greek or Cyrillic; neither does pdfmake fall back per glyph.
-const FALLBACK_CHAR = /[Ͱ-Ͽἀ-῿Ѐ-ԯ]/u;
-const FALLBACK_RUN = /([Ͱ-Ͽἀ-῿Ѐ-ԯ]+(?:[ ’'-][Ͱ-Ͽἀ-῿Ѐ-ԯ]+)*)/u;
+const GREEK_CYRILLIC = '\\u0370-\\u03FF\\u1F00-\\u1FFF\\u0400-\\u052F';
+/** Currency signs but the euro, which Red Hat Text has. */
+const SIGNS = '\\u20A0-\\u20AB\\u20AD-\\u20C0';
+const HANGUL = '\\u1100-\\u11FF\\u3130-\\u318F\\uAC00-\\uD7A3';
+/** Han, kana, and the punctuation and full-width forms written with them. */
+const EAST_ASIAN = '\\u2E80-\\u312F\\u31A0-\\u9FFF\\uF900-\\uFAFF\\uFF01-\\uFFEF\\u{20000}-\\u{3FFFF}';
+const KANA = /[\u3041-\u3096\u30A1-\u30FA\uFF66-\uFF9D]/u;
+const FALLBACK_RUN = new RegExp(`([${GREEK_CYRILLIC}]+(?:[ ’'-][${GREEK_CYRILLIC}]+)*|[${SIGNS}]+|[${HANGUL}]+|[${EAST_ASIAN}]+)`, 'u');
+const FACES = (
+  [
+    [GREEK_CYRILLIC, 'NotoSansGrkCyr'],
+    [SIGNS, 'NotoSansSigns'],
+    [HANGUL, 'NotoSansKR'],
+    [EAST_ASIAN, 'han'],
+  ] as const
+).map(([set, face]) => ({ starts: new RegExp(`^[${set}]`, 'u'), face }));
 // A token this long with no break opportunity (a bank reference, a hash) would set the minimum width of
-// the '*' Description column and push the figures off the page, so it may break anywhere.
-const LONG_TOKEN = /(\S{28,})/u;
+// the '*' Description column and push the figures off the page, so it may break anywhere. East Asian text
+// breaks between characters by itself, and by its own rules.
+const LONG_TOKEN = new RegExp(`([^\\s${HANGUL}${EAST_ASIAN}]{28,})`, 'u');
+
+/** The face a run made by FALLBACK_RUN needs, or null for the base font. */
+function faceFor(run: string, han: FallbackFont): FallbackFont | null {
+  const face = FACES.find((f) => f.starts.test(run))?.face ?? null;
+  return face === 'han' ? han : face;
+}
+
+/** Japanese and Chinese share characters and draw some differently: kana, or a Japanese invoice, settle which is meant. */
+const hanFace = (text: string, locale: string): FallbackFont => (locale.startsWith('ja') || KANA.test(text) ? 'NotoSansJP' : 'NotoSansSC');
 
 function collectStrings(value: unknown, out: string[]): string[] {
   if (typeof value === 'string') out.push(value);
@@ -48,22 +72,30 @@ function collectStrings(value: unknown, out: string[]): string[] {
   return out;
 }
 
-/** True when any printed string needs the Greek/Cyrillic fallback face (the worker then fetches it). */
-export function needsFallbackFont(doc: InvoiceDocument): boolean {
-  return collectStrings(doc, []).some((s) => FALLBACK_CHAR.test(s));
+/** The faces the printed strings need beside the base font (the worker then fetches them). */
+export function fallbackFonts(doc: InvoiceDocument): Set<FallbackFont> {
+  const out = new Set<FallbackFont>();
+  for (const s of collectStrings(doc, [])) {
+    for (const r of s.split(FALLBACK_RUN)) {
+      const face = faceFor(r, hanFace(s, doc.locale));
+      if (face) out.add(face);
+    }
+  }
+  return out;
 }
 
 /** A text value with fallback-script runs and over-long tokens marked up. */
-export function runs(text: string): string | Content[] {
+export function runs(text: string, locale: string): string | Content[] {
+  const han = hanFace(text, locale);
   const parts: (string | Content)[] = [];
   for (const piece of text.split(LONG_TOKEN)) {
     if (!piece) continue;
     const long = LONG_TOKEN.test(piece);
     for (const r of piece.split(FALLBACK_RUN)) {
       if (!r) continue;
-      const fallback = FALLBACK_CHAR.test(r);
-      if (!fallback && !long) parts.push(r);
-      else parts.push({ text: r, ...(fallback && { font: FALLBACK_FONT }), ...(long && { wordBreak: 'break-all' as const }) });
+      const font = faceFor(r, han);
+      if (!font && !long) parts.push(r);
+      else parts.push({ text: r, ...(font && { font }), ...(long && { wordBreak: 'break-all' as const }) });
     }
   }
   if (parts.length === 0) return '';
@@ -71,7 +103,7 @@ export function runs(text: string): string | Content[] {
   return parts as Content[];
 }
 
-const joined = (lines: string[]) => runs(lines.join('\n'));
+const joined = (lines: string[], locale: string) => runs(lines.join('\n'), locale);
 
 /**
  * Characters Intl emits that Red Hat Text lacks, mapped to an equivalent it has: fr-FR and others group
@@ -114,6 +146,7 @@ function metaRows(doc: InvoiceDocument): [string, string][] {
 }
 
 function header(doc: InvoiceDocument): Content {
+  const { locale } = doc;
   const f = doc.from;
   const second = f.contactName && f.contactName !== f.name ? f.contactName : '';
   const contact = [f.email].filter(Boolean); // the line under the name is drawn with the name, above
@@ -122,8 +155,8 @@ function header(doc: InvoiceDocument): Content {
     table: {
       widths: ['auto', 'auto'],
       body: metaRows(doc).map(([label, value]) => [
-        { text: label, fontSize: S.small, color: C.muted, margin: [0, 1.4, 0, 0] },
-        { text: runs(value), fontSize: S.body, alignment: 'right', fontFeatures: NUM },
+        { text: runs(label, locale), fontSize: S.small, color: C.muted, margin: [0, 1.4, 0, 0] },
+        { text: runs(value, locale), fontSize: S.body, alignment: 'right', fontFeatures: NUM },
       ]),
     },
     layout: { ...noRules, paddingLeft: (i) => (i === 0 ? 0 : 18), paddingBottom: () => 3.5 },
@@ -136,23 +169,23 @@ function header(doc: InvoiceDocument): Content {
         width: '*',
         stack: [
           // Baseline-aligned with the 26 pt title.
-          { text: runs(f.name), fontSize: S.business, bold: true, color: C.accent, margin: [0, 6.2, 0, second ? 1.5 : 8] },
+          { text: runs(f.name, locale), fontSize: S.business, bold: true, color: C.accent, margin: [0, 6.2, 0, second ? 1.5 : 8] },
           // The line under the business name: a person's name or what the business does.
-          ...(second ? [{ text: runs(second), fontSize: S.body, color: C.ink, margin: [0, 0, 0, 7] as [number, number, number, number] }] : []),
+          ...(second ? [{ text: runs(second, locale), fontSize: S.body, color: C.ink, margin: [0, 0, 0, 7] as [number, number, number, number] }] : []),
           ...(f.addressLines.length
-            ? [{ text: joined(f.addressLines), fontSize: S.small + 0.5, color: C.muted, lineHeight: 1.12 }]
+            ? [{ text: joined(f.addressLines, locale), fontSize: S.small + 0.5, color: C.muted, lineHeight: 1.12 }]
             : []),
           ...(contact.length
-            ? [{ text: joined(contact), fontSize: S.small + 0.5, color: C.muted, lineHeight: 1.12, margin: [0, 5, 0, 0] }]
+            ? [{ text: joined(contact, locale), fontSize: S.small + 0.5, color: C.muted, lineHeight: 1.12, margin: [0, 5, 0, 0] }]
             : []),
         ] as Content[],
       },
       {
         width: 'auto',
         stack: [
-          { text: doc.labels.title, fontSize: S.title, bold: true, alignment: 'right', characterSpacing: -0.3, margin: [0, -6, 0, mark ? 0 : 12] },
+          { text: runs(doc.labels.title, locale), fontSize: S.title, bold: true, alignment: 'right', characterSpacing: -0.3, margin: [0, -6, 0, mark ? 0 : 12] },
           ...(mark
-            ? [{ text: mark, fontSize: 12, bold: true, color: C.muted, alignment: 'right', characterSpacing: 0.4, margin: [0, 0, 0, 10] }]
+            ? [{ text: runs(mark, locale), fontSize: 12, bold: true, color: C.muted, alignment: 'right', characterSpacing: 0.4, margin: [0, 0, 0, 10] }]
             : []),
           { columns: [{ width: '*', text: '' }, { width: 'auto', ...meta }] },
         ] as Content[],
@@ -163,18 +196,19 @@ function header(doc: InvoiceDocument): Content {
 
 function parties(doc: InvoiceDocument): Content {
   const c = doc.billTo;
+  const { locale } = doc;
   const paid = doc.status === 'paid';
   const summary: Content[] =
     doc.status === 'void'
       ? [
-          { text: doc.labels.total, fontSize: S.small, bold: true, color: C.muted, margin: [0, 0, 0, 2] },
-          { text: doc.total, fontSize: S.amountDue, bold: true, fontFeatures: NUM, color: C.muted },
+          { text: runs(doc.labels.total, locale), fontSize: S.small, bold: true, color: C.muted, margin: [0, 0, 0, 2] },
+          { text: runs(doc.total, locale), fontSize: S.amountDue, bold: true, fontFeatures: NUM, color: C.muted },
         ]
       : [
-          { text: paid ? doc.labels.total : 'Amount due', fontSize: S.small, bold: true, color: C.muted, margin: [0, 0, 0, 2] },
-          { text: doc.total, fontSize: S.amountDue, bold: true, fontFeatures: NUM },
+          { text: runs(paid ? doc.labels.total : doc.labels.amountDue, locale), fontSize: S.small, bold: true, color: C.muted, margin: [0, 0, 0, 2] },
+          { text: runs(doc.total, locale), fontSize: S.amountDue, bold: true, fontFeatures: NUM },
           {
-            text: paid && doc.paidOn ? `${doc.labels.paidOn} ${doc.paidOn}` : `${doc.labels.dueDate} ${doc.dueDate}`,
+            text: runs(paid && doc.paidOn ? `${doc.labels.paidOn} ${doc.paidOn}` : `${doc.labels.dueDate} ${doc.dueDate}`, locale),
             fontSize: S.small + 0.5,
             color: C.muted,
             margin: [0, 2, 0, 0],
@@ -187,13 +221,13 @@ function parties(doc: InvoiceDocument): Content {
       {
         width: '*',
         stack: [
-          { text: doc.labels.billTo, fontSize: S.small, bold: true, color: C.muted, margin: [0, 0, 0, 4] },
-          { text: runs(c.name), fontSize: S.clientName, bold: true, margin: [0, 0, 0, 3] },
-          ...(c.contactName && c.contactName !== c.name ? [{ text: runs(c.contactName), fontSize: S.body, margin: [0, 0, 0, 2] }] : []),
-          ...(c.addressLines.length ? [{ text: joined(c.addressLines), fontSize: S.body, lineHeight: 1.12 }] : []),
-          ...(c.email ? [{ text: runs(c.email), fontSize: S.small + 0.5, color: C.muted, margin: [0, 4, 0, 0] }] : []),
+          { text: runs(doc.labels.billTo, locale), fontSize: S.small, bold: true, color: C.muted, margin: [0, 0, 0, 4] },
+          { text: runs(c.name, locale), fontSize: S.clientName, bold: true, margin: [0, 0, 0, 3] },
+          ...(c.contactName && c.contactName !== c.name ? [{ text: runs(c.contactName, locale), fontSize: S.body, margin: [0, 0, 0, 2] }] : []),
+          ...(c.addressLines.length ? [{ text: joined(c.addressLines, locale), fontSize: S.body, lineHeight: 1.12 }] : []),
+          ...(c.email ? [{ text: runs(c.email, locale), fontSize: S.small + 0.5, color: C.muted, margin: [0, 4, 0, 0] }] : []),
           ...(doc.period
-            ? [{ text: runs(`${doc.labels.period} ${doc.period}`), fontSize: S.small + 0.5, color: C.muted, margin: [0, 10, 0, 0] }]
+            ? [{ text: runs(`${doc.labels.period} ${doc.period}`, locale), fontSize: S.small + 0.5, color: C.muted, margin: [0, 10, 0, 0] }]
             : []),
         ] as Content[],
       },
@@ -215,20 +249,21 @@ export function headerLabels(doc: InvoiceDocument): [string, string, string, str
 /** The line table, or rows [from, to) of it. Every part repeats the header row on each page. */
 function lineTable(doc: InvoiceDocument, from: number, to: number, opts: { marginTop?: number; pageBreak?: boolean } = {}): ContentTable {
   const [hDesc, hHours, hRate, hAmount] = headerLabels(doc);
+  const { locale } = doc;
   const th = (text: string, right = false): Content => ({
-    text,
+    text: runs(text, locale),
     fontSize: S.small,
     bold: true,
     color: C.muted,
     alignment: right ? 'right' : 'left',
   });
-  const num = (text: string): Content => ({ text, fontSize: S.body, alignment: 'right', fontFeatures: NUM, noWrap: true });
+  const num = (text: string): Content => ({ text: runs(text, locale), fontSize: S.body, alignment: 'right', fontFeatures: NUM, noWrap: true });
   const body: Content[][] = [
     [th(hDesc), th(hHours, true), th(hRate, true), th(hAmount, true)],
     ...doc.lines.slice(from, to).map((l, k) => {
       const cells = lineCells(l);
       return [
-        { id: rowId(from + k), stack: [{ text: runs(cells.description), fontSize: S.body, lineHeight: 1.1 }] },
+        { id: rowId(from + k), stack: [{ text: runs(cells.description, locale), fontSize: S.body, lineHeight: 1.1 }] },
         num(cells.hours),
         num(cells.rate),
         num(cells.amount),
@@ -263,17 +298,18 @@ export function totalRows(doc: InvoiceDocument): { label: string; value: string;
 }
 
 function totals(doc: InvoiceDocument): Content {
+  const { locale } = doc;
   const rows = totalRows(doc);
   const totalIdx = rows.length - 1;
   const body: Content[][] = rows.map((r) =>
     r.total
       ? [
-          { text: r.label, fontSize: S.body + 0.5, bold: true, margin: [0, 3.6, 0, 0] },
-          { text: r.value, fontSize: S.total, bold: true, alignment: 'right', fontFeatures: NUM, noWrap: true },
+          { text: runs(r.label, locale), fontSize: S.body + 0.5, bold: true, margin: [0, 3.6, 0, 0] },
+          { text: runs(r.value, locale), fontSize: S.total, bold: true, alignment: 'right', fontFeatures: NUM, noWrap: true },
         ]
       : [
-          { text: runs(r.label), fontSize: S.body, color: C.muted },
-          { text: r.value, fontSize: S.body, alignment: 'right', fontFeatures: NUM, noWrap: true },
+          { text: runs(r.label, locale), fontSize: S.body, color: C.muted },
+          { text: runs(r.value, locale), fontSize: S.body, alignment: 'right', fontFeatures: NUM, noWrap: true },
         ],
   );
   return {
@@ -304,14 +340,14 @@ function closing(doc: InvoiceDocument): Content[] {
     block.push({
       margin: [0, 28, 0, 0],
       stack: [
-        { text: doc.labels.paymentInstructions, fontSize: S.small + 0.5, bold: true, margin: [0, 0, 0, 4] },
-        { text: joined(doc.paymentInstructions), fontSize: S.body - 0.5, lineHeight: 1.18 },
+        { text: runs(doc.labels.paymentInstructions, doc.locale), fontSize: S.small + 0.5, bold: true, margin: [0, 0, 0, 4] },
+        { text: joined(doc.paymentInstructions, doc.locale), fontSize: S.body - 0.5, lineHeight: 1.18 },
       ],
     });
   }
   // `id` is honoured by pdfmake on any node (it reaches pageBreakBefore); the typings omit it on stacks.
   const out: Content[] = [{ id: TOTALS_ID, unbreakable: true, stack: block } as Content];
-  if (doc.notes.length) out.push({ text: joined(doc.notes), fontSize: S.notes, color: C.muted, margin: [0, 18, 0, 0] });
+  if (doc.notes.length) out.push({ text: joined(doc.notes, doc.locale), fontSize: S.notes, color: C.muted, margin: [0, 18, 0, 0] });
   return out;
 }
 
@@ -357,14 +393,14 @@ export function invoiceDefinition(source: InvoiceDocument, opts: LayoutOptions =
         ? null
         : {
             margin: [T.margin.side, 38, T.margin.side, 0],
-            table: { widths: ['*'], body: [[{ text: runs(`${ref} · ${doc.billTo.name}`), fontSize: S.small, color: C.muted }]] },
+            table: { widths: ['*'], body: [[{ text: runs(`${ref} · ${doc.billTo.name}`, doc.locale), fontSize: S.small, color: C.muted }]] },
             layout: { ...noRules, hLineWidth: (i) => (i === 1 ? 0.4 : 0), hLineColor: () => C.rule, paddingBottom: () => 6 },
           },
     footer: (page, count) => ({
       margin: [T.margin.side, 30, T.margin.side, 0],
       columns: [
-        { text: runs(footerLeft), fontSize: S.footer, color: C.muted },
-        { width: 'auto', text: `${ref}  ·  Page ${page} of ${count}`, fontSize: S.footer, color: C.muted, alignment: 'right' },
+        { text: runs(footerLeft, doc.locale), fontSize: S.footer, color: C.muted },
+        { width: 'auto', text: runs(`${ref}  ·  ${doc.labels.page.replace('{page}', String(page)).replace('{count}', String(count))}`, doc.locale), fontSize: S.footer, color: C.muted, alignment: 'right' },
       ],
     }),
     pageBreakBefore: (node: Node, _q: NodeQueries) => {

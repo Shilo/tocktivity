@@ -5,7 +5,10 @@
     of the current data, so the step can be undone by restoring that copy.
   */
   import Dialog from './Dialog.svelte';
-  import { app, describe, repo } from '$lib/state/app.svelte';
+  import { formatNumber, getLocale, t } from 'whisper-i18n/svelte';
+  import { intl } from 'whisper-i18n';
+  import { app, describe, formatLocale, repo } from '$lib/state/app.svelte';
+  import { issueText } from '$lib/ui/issues';
   import { download } from '$lib/ui/download';
   import { BACKUP_FORMAT, BACKUP_VERSION, backupFileName, backupToJson } from '$lib/db/backup';
   import { localDayStart } from '$lib/domain/dates';
@@ -29,7 +32,7 @@
   let outdated = $state(false);
   const cur = $derived(rechecked ?? pending);
 
-  const locale = $derived(app.settings?.locale);
+  const locale = $derived(formatLocale());
   const stamp = $derived(new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }));
   const day = $derived(new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }));
 
@@ -46,20 +49,18 @@
     return day.format(localDayStart(d) + 12 * 3600e3);
   }
 
-  function plural(n: number, one: string, many: string): string {
-    return `${n.toLocaleString(locale)} ${n === 1 ? one : many}`;
-  }
-
-  const counts = $derived.by(() => {
+  const holds = $derived.by(() => {
     if (!cur) return '';
     const c = cur.preview.counts;
-    const parts = [
-      plural(c.clients, 'client', 'clients'),
-      plural(c.projects, 'project', 'projects'),
-      plural(c.entries, 'time entry', 'time entries'),
-      plural(c.invoices, 'invoice', 'invoices'),
-    ];
-    return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+    const items = intl('ListFormat', { type: 'conjunction' }, getLocale()).format([
+      t('restore.clients', { count: c.clients, n: formatNumber(c.clients) }),
+      t('restore.projects', { count: c.projects, n: formatNumber(c.projects) }),
+      t('restore.entries', { count: c.entries, n: formatNumber(c.entries) }),
+      t('restore.invoices', { count: c.invoices, n: formatNumber(c.invoices) }),
+    ]);
+    return c.activeTimers
+      ? t('restore.holdsTimers', { items, count: c.activeTimers, n: formatNumber(c.activeTimers) })
+      : t('restore.holds', { items });
   });
 
   const nextNumber = $derived(
@@ -73,14 +74,14 @@
       const file: BackupFile = { format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: cur.exportedAt, app: cur.preview.app, data: cur.data };
       const p = await repo().previewRestore(backupToJson(file));
       if (!p.ok) {
-        problem = `This backup cannot be restored. ${p.issues[0] ?? ''}`;
+        problem = `${t('restore.cannot')} ${p.issues[0] ? issueText(p.issues[0]) : ''}`;
         return;
       }
       rechecked = { preview: p.preview, data: p.data, exportedAt: p.exportedAt, fileName: cur.fileName };
       outdated = false;
       problem = '';
     } catch {
-      problem = 'The browser could not read the current data to check the preview again.';
+      problem = t('restore.recheckFailed');
     } finally {
       busy = false;
     }
@@ -99,11 +100,11 @@
       if (!res.ok) {
         if (res.error.code === 'stale') {
           outdated = true;
-          problem = 'Nothing was restored. Your data changed since the preview. Check the preview again.';
+          problem = t('restore.outdated');
           return;
         }
         if (res.error.code === 'generation') app.mustReload = true;
-        problem = `Nothing was restored. ${describe(res.error)}`;
+        problem = `${t('restore.nothing')} ${describe(res.error)}`;
         return;
       }
       done = true;
@@ -114,30 +115,30 @@
         location.reload();
       }, 1200);
     } catch {
-      problem = 'Nothing was restored. The browser could not read the current data to make a safety copy.';
+      problem = t('restore.copyFailed');
     } finally {
       if (!done) busy = false;
     }
   }
 </script>
 
-<Dialog open={pending !== null} kind="modal" label="Restore from a backup" onclose={() => !busy && onclose()}>
+<Dialog open={pending !== null} kind="modal" label={t('restore.title')} onclose={() => !busy && onclose()}>
   {#if cur}
     {@const p = cur.preview}
     <div class="modal-body">
-      <h2>Replace everything with this backup?</h2>
+      <h2>{t('restore.ask')}</h2>
 
       <div class="facts">
         <p>
           <span class="muted">{cur.fileName}</span><br />
-          Made {stamp.format(p.exportedAt)}{p.app ? ` by Tocktivity ${p.app}` : ''}.
+          {p.app ? t('restore.made', { date: stamp.format(p.exportedAt), version: p.app }) : t('restore.madeOnly', { date: stamp.format(p.exportedAt) })}
         </p>
         <p>
-          It holds {counts}{#if p.counts.activeTimers}, including {plural(p.counts.activeTimers, 'timer', 'timers')} still going{/if}.
-          {#if p.lastInvoiceNumber}
-            Its last invoice is {p.lastInvoiceNumber}{p.lastInvoiceDate ? `, dated ${onDay(p.lastInvoiceDate)}` : ''}.
-          {:else}
-            It has no issued invoices.
+          {holds}
+          {#if p.lastInvoiceNumber && p.lastInvoiceDate}
+            {t('restore.lastInvoice', { number: p.lastInvoiceNumber, date: onDay(p.lastInvoiceDate) })}
+          {:else if !p.lastInvoiceNumber}
+            {t('restore.noInvoices')}
           {/if}
         </p>
       </div>
@@ -146,33 +147,32 @@
         <div class="banner" data-tone="alarm" role="note">
           <div class="later">
             <p>
-              <strong>{p.laterInvoices.length === 1 ? 'One invoice you have here is' : `${p.laterInvoices.length} invoices you have here are`} not in this file.</strong>
-              After restoring, the time on {p.laterInvoices.length === 1 ? 'it' : 'them'} will look uninvoiced again, so it could be billed twice.
+              <strong>{t('restore.missing', { count: p.laterInvoices.length })}</strong>
+              {t('restore.missingText', { count: p.laterInvoices.length })}
             </p>
             <ul>
               {#each p.laterInvoices as inv (inv.number)}
                 <li><span class="num">{inv.number}</span>, {inv.clientName}, {onDay(inv.issueDate)}</li>
               {/each}
             </ul>
-            <p>Those numbers stay used. The next invoice will be <span class="num">{nextNumber}</span>.</p>
+            <p>{t('restore.nextNumber', { number: nextNumber })}</p>
           </div>
         </div>
       {/if}
 
       <p class="muted">
-        Everything in this browser is replaced, including settings. A copy of your current data downloads first, so you can restore it if
-        this was a mistake.
+        {t('restore.replaced')}
       </p>
 
       {#if problem}<p class="error-text" role="alert">{problem}</p>{/if}
-      {#if done}<p role="status">Restored. Reloading.</p>{/if}
+      {#if done}<p role="status">{t('restore.done')}</p>{/if}
 
       <div class="modal-actions">
-        <button type="button" class="btn quiet" onclick={onclose} disabled={busy}>Cancel</button>
+        <button type="button" class="btn quiet" onclick={onclose} disabled={busy}>{t('common.cancel')}</button>
         {#if outdated}
-          <button type="button" class="btn primary" onclick={checkAgain} disabled={busy} aria-busy={busy}>Check the preview again</button>
+          <button type="button" class="btn primary" onclick={checkAgain} disabled={busy} aria-busy={busy}>{t('restore.checkAgain')}</button>
         {:else}
-          <button type="button" class="btn primary" onclick={confirm} disabled={busy} aria-busy={busy}>Save a copy and restore</button>
+          <button type="button" class="btn primary" onclick={confirm} disabled={busy} aria-busy={busy}>{t('restore.confirm')}</button>
         {/if}
       </div>
     </div>

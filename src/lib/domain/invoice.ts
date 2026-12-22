@@ -1,14 +1,11 @@
-// Invoice rules (D8, D10, D16): eligibility, grouping, lines, totals, overlap, snapshot and the
-// document projection. Pure.
+// Invoice rules (D8, D10, D16): eligibility, grouping, lines, totals, overlap and snapshot. Pure.
+// What a renderer prints of an invoice is in `document.ts`.
 
-import { parseLocalDate, toLocalDate } from './dates';
+import { toLocalDate } from './dates';
 import {
   amountFor,
   computeTotals,
   currencyDigits,
-  formatHours,
-  formatMoney,
-  formatPercent,
   hundredthsFromSeconds,
   isMoney,
 } from './money';
@@ -17,17 +14,17 @@ import type {
   ChargeLine,
   Client,
   Discount,
-  DocLine,
-  DocParty,
   Grouping,
   Id,
+  IneligibleReason,
   Invoice,
-  InvoiceDocument,
+  InvoiceLabels,
+  InvoiceLanguage,
   InvoiceSnapshot,
   InvoiceStatus,
+  Issue,
   Line,
   LineEdit,
-  LiveInvoiceContext,
   LocalDate,
   Ms,
   Party,
@@ -39,6 +36,52 @@ import type {
 } from './types';
 
 export const TEMPLATE_VERSION = 1;
+
+/**
+ * The words of an invoice that carries none of its own: every invoice issued before the app had languages.
+ * They are part of those documents, so they never change, whatever the interface says today.
+ */
+export const ENGLISH_LABELS: InvoiceLabels = {
+  title: 'Invoice',
+  number: 'Invoice number',
+  issueDate: 'Invoice date',
+  dueDate: 'Due date',
+  period: 'Service period',
+  from: 'From',
+  billTo: 'Bill to',
+  description: 'Description',
+  hours: 'Hours',
+  rate: 'Hourly Rate',
+  amount: 'Amount',
+  subtotal: 'Subtotal',
+  discount: 'Discount',
+  tax: 'Tax',
+  total: 'Total',
+  amountDue: 'Amount due',
+  paymentInstructions: 'Payment instructions',
+  notes: 'Notes',
+  taxId: 'Tax ID',
+  paidOn: 'Paid on',
+  void: 'Void',
+  draft: 'Draft',
+  page: 'Page {page} of {count}',
+};
+
+/** English, with the numbers and dates of `locale`. */
+export function englishInvoice(locale: string): InvoiceLanguage {
+  return { locale, labels: ENGLISH_LABELS, fallbackDescription: 'Professional services' };
+}
+
+/** A copy of exactly the known labels, or null when one is missing or not text. */
+export function copyLabels(o: Readonly<Record<string, unknown>>): InvoiceLabels | null {
+  const out = {} as InvoiceLabels;
+  for (const k of Object.keys(ENGLISH_LABELS) as (keyof InvoiceLabels)[]) {
+    const v = o[k];
+    if (typeof v !== 'string') return null;
+    out[k] = v;
+  }
+  return out;
+}
 
 /** True when both lists hold the same ids, each once. */
 export function sameIdSet(a: readonly Id[], b: readonly Id[]): boolean {
@@ -58,12 +101,12 @@ export const MAX_SEQUENCE = 999_999_999;
  * Why an entry cannot go on a draft for `clientId`, or null when it can: it must be stopped, billable,
  * have at least one whole second, belong to the client and be unclaimed.
  */
-export function ineligibleReason(entry: TimeEntry, clientId: Id): string | null {
-  if (entry.clientId !== clientId) return 'belongs to another client';
-  if (entry.invoiceId !== undefined) return 'is already on an invoice';
-  if (entry.stoppedAt === null) return 'is still running or paused';
-  if (!entry.billable) return 'is not billable';
-  if (entrySeconds(entry) <= 0) return 'has no recorded time';
+export function ineligibleReason(entry: TimeEntry, clientId: Id): IneligibleReason | null {
+  if (entry.clientId !== clientId) return 'otherClient';
+  if (entry.invoiceId !== undefined) return 'invoiced';
+  if (entry.stoppedAt === null) return 'active';
+  if (!entry.billable) return 'notBillable';
+  if (entrySeconds(entry) <= 0) return 'noTime';
   return null;
 }
 
@@ -83,8 +126,6 @@ function tidy(s: string): string {
   return s.trim().replace(/\s+/g, ' ');
 }
 
-const FALLBACK_DESCRIPTION = 'Professional services';
-
 export function lineKey(grouping: Grouping, entry: Pick<TimeEntry, 'id' | 'projectId' | 'description' | 'rate'>): string {
   const p = entry.projectId ?? '-';
   if (grouping === 'entry') return `entry:${entry.id}`;
@@ -92,12 +133,13 @@ export function lineKey(grouping: Grouping, entry: Pick<TimeEntry, 'id' | 'proje
   return `task:${p}:${entry.rate}:${normalizeDescription(entry.description)}`;
 }
 
-export function lineDescription(grouping: Grouping, description: string, projectName: string | undefined): string {
+/** `fallback` names a line that has neither a description nor a project. */
+export function lineDescription(grouping: Grouping, description: string, projectName: string | undefined, fallback: string): string {
   const pn = projectName ? tidy(projectName) : '';
-  if (grouping === 'project') return pn || FALLBACK_DESCRIPTION;
+  if (grouping === 'project') return pn || fallback;
   const d = tidy(description);
   if (pn && d) return `${pn} — ${d}`;
-  return d || pn || FALLBACK_DESCRIPTION;
+  return d || pn || fallback;
 }
 
 /**
@@ -108,6 +150,7 @@ export function buildTimeLines(
   entries: readonly TimeEntry[],
   grouping: Grouping,
   projectName: (projectId: Id) => string | undefined,
+  fallbackDescription: string,
 ): TimeLine[] {
   const sorted = [...entries].sort((a, b) => a.startedAt - b.startedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const groups = new Map<string, { entries: TimeEntry[]; seconds: number }>();
@@ -130,7 +173,7 @@ export function buildTimeLines(
     lines.push({
       kind: 'time',
       key,
-      description: lineDescription(grouping, first.description, first.projectId ? projectName(first.projectId) : undefined),
+      description: lineDescription(grouping, first.description, first.projectId ? projectName(first.projectId) : undefined, fallbackDescription),
       entryIds: g.entries.map((e) => e.id),
       trackedHundredths: tracked,
       hundredths: tracked,
@@ -180,23 +223,23 @@ export function applyLineEdits(
   lines: readonly Line[],
   edits: readonly LineEdit[],
   generated: ReadonlyMap<string, string>,
-): { lines: Line[]; issues: string[] } {
-  const issues: string[] = [];
+): { lines: Line[]; issues: Issue[] } {
+  const issues: Issue[] = [];
   const byKey = new Map<string, LineEdit>();
   for (const e of edits) {
     if (!e || typeof e.key !== 'string') {
-      issues.push('A line edit has no key.');
+      issues.push({ code: 'internal', vars: { detail: 'a line edit has no key' } });
       continue;
     }
     byKey.set(e.key, e);
   }
   const keys = new Set(lines.map((l) => l.key));
-  for (const k of byKey.keys()) if (!keys.has(k)) issues.push(`No line with key ${k}.`);
+  for (const k of byKey.keys()) if (!keys.has(k)) issues.push({ code: 'internal', vars: { detail: `no line with key ${k}` } });
   const out = lines.map((l): Line => {
     const e = byKey.get(l.key);
     if (!e) return l;
     if (l.kind !== 'time') {
-      issues.push(`Line ${l.key} is a charge; edit charges with "charges".`);
+      issues.push({ code: 'internal', vars: { detail: `line ${l.key} is a charge; edit charges with "charges"` } });
       return l;
     }
     const gen = generated.get(l.key) ?? l.description;
@@ -207,13 +250,13 @@ export function applyLineEdits(
       hundredths = l.trackedHundredths;
     } else {
       if (e.description !== undefined) {
-        if (typeof e.description !== 'string' || tidy(e.description) === '') issues.push('A line needs a description.');
+        if (typeof e.description !== 'string' || tidy(e.description) === '') issues.push({ code: 'lineDescription' });
         else description = e.description.trim();
       }
       if (e.hundredths === null) hundredths = l.trackedHundredths;
       else if (e.hundredths !== undefined) {
         if (!Number.isSafeInteger(e.hundredths) || e.hundredths < 0 || e.hundredths > 100_000_000)
-          issues.push('Hours must be zero or more, to two decimals.');
+          issues.push({ code: 'lineHours' });
         else hundredths = e.hundredths;
       }
     }
@@ -233,21 +276,21 @@ export function applyLineEdits(
 export function buildChargeLines(
   input: readonly { key?: string; description: string; amount: number }[],
   makeKey: () => string,
-): { lines: ChargeLine[]; issues: string[] } {
-  const issues: string[] = [];
+): { lines: ChargeLine[]; issues: Issue[] } {
+  const issues: Issue[] = [];
   const lines: ChargeLine[] = [];
   const seen = new Set<string>();
   for (const c of input) {
     if (!c || typeof c.description !== 'string' || tidy(c.description) === '') {
-      issues.push('A charge needs a description.');
+      issues.push({ code: 'chargeDescription' });
       continue;
     }
     if (typeof c.amount !== 'number' || !Number.isSafeInteger(c.amount) || c.amount < 0) {
-      issues.push('A charge amount must be zero or more.');
+      issues.push({ code: 'chargeAmount' });
       continue;
     }
     if (!isMoney(c.amount)) {
-      issues.push('A charge amount is too large.');
+      issues.push({ code: 'chargeTooLarge' });
       continue;
     }
     let key = typeof c.key === 'string' && c.key.startsWith('charge:') ? c.key : `charge:${makeKey()}`;
@@ -338,7 +381,7 @@ function copyParty(p: Party): Party {
   return { name: p.name, contactName: p.contactName, email: p.email, address: p.address };
 }
 
-export function buildSnapshot(settings: Settings, client: Party, entryIds: readonly Id[]): InvoiceSnapshot {
+export function buildSnapshot(settings: Settings, client: Party, entryIds: readonly Id[], language: InvoiceLanguage): InvoiceSnapshot {
   return {
     business: {
       ...copyParty(settings.business),
@@ -348,9 +391,10 @@ export function buildSnapshot(settings: Settings, client: Party, entryIds: reado
     client: copyParty(client),
     currency: settings.currency,
     currencyDigits: currencyDigits(settings.currency),
-    locale: settings.locale,
+    locale: language.locale,
     paper: settings.paper,
     template: TEMPLATE_VERSION,
+    labels: { ...language.labels },
     entryIds: [...entryIds],
   };
 }
@@ -430,135 +474,9 @@ export function buildInvoiceRecord(i: Invoice): Invoice {
       template: s.template,
       entryIds: [...s.entryIds],
     };
+    if (s.labels !== undefined) rec.snapshot.labels = { ...s.labels };
   }
   if (i.replacedBy !== undefined) rec.replacedBy = i.replacedBy;
   if (i.replaces !== undefined) rec.replaces = i.replaces;
   return rec;
-}
-
-// ---------------------------------------------------------------------------
-// Document projection (D8)
-
-const dfCache = new Map<string, Intl.DateTimeFormat>();
-function formatLocalDateFor(date: LocalDate, locale: string): string {
-  const p = parseLocalDate(date);
-  if (!p) return date;
-  let f = dfCache.get(locale);
-  if (!f) {
-    try {
-      f = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
-    } catch {
-      f = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
-    }
-    dfCache.set(locale, f);
-  }
-  // A calendar date is formatted in UTC so the device's zone cannot move it.
-  return f.format(new Date(Date.UTC(p.y, p.m - 1, p.d, 12)));
-}
-
-function lines(text: string): string[] {
-  return text
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter((l) => l !== '');
-}
-
-function docParty(p: Party): DocParty {
-  return { name: p.name.trim(), contactName: p.contactName.trim(), email: p.email.trim(), addressLines: lines(p.address) };
-}
-
-/**
- * Everything a renderer prints, already formatted. Issued, paid and void invoices read only their
- * frozen snapshot (any live context is ignored); a draft needs the live settings and client.
- */
-export function toInvoiceDocument(invoice: Invoice, live?: LiveInvoiceContext): InvoiceDocument {
-  const isDraft = invoice.status === 'draft';
-  let snap: Omit<InvoiceSnapshot, 'entryIds'>;
-  if (isDraft) {
-    if (!live) throw new Error('A draft invoice needs the live settings and client to be rendered');
-    snap = buildSnapshot(live.settings, live.client, []);
-  } else {
-    if (!invoice.snapshot) throw new Error(`Invoice ${invoice.id} has no snapshot`);
-    snap = invoice.snapshot;
-  }
-  const { currency, currencyDigits: digits, locale } = snap;
-  const money = (m: number) => formatMoney(m, currency, digits, locale);
-
-  const docLines: DocLine[] = invoice.lines.map((l) =>
-    l.kind === 'time'
-      ? {
-          kind: 'time',
-          description: l.description,
-          hours: formatHours(l.hundredths, locale),
-          rate: money(l.rate),
-          amount: money(l.amount),
-          trackedHours: isDraft && l.hundredths !== l.trackedHundredths ? formatHours(l.trackedHundredths, locale) : null,
-        }
-      : { kind: 'charge', description: l.description, hours: '—', rate: '—', amount: money(l.amount), trackedHours: null },
-  );
-
-  const t = invoice.totals;
-  let discount: InvoiceDocument['discount'] = null;
-  if (invoice.discount && t.discount > 0) {
-    discount = {
-      label: invoice.discount.kind === 'percent' ? `Discount (${formatPercent(invoice.discount.bps, locale)})` : 'Discount',
-      amount: money(-t.discount),
-    };
-  }
-  let tax: InvoiceDocument['tax'] = null;
-  if (invoice.tax) {
-    const label = invoice.tax.label.trim() || 'Tax';
-    tax = { label: `${label} (${formatPercent(invoice.tax.bps, locale)})`, amount: money(t.tax) };
-  }
-
-  let period: string | null = null;
-  if (invoice.periodFrom && invoice.periodTo) {
-    const a = formatLocalDateFor(invoice.periodFrom, locale);
-    const b = formatLocalDateFor(invoice.periodTo, locale);
-    period = a === b ? a : `${a} – ${b}`;
-  }
-
-  return {
-    template: snap.template,
-    paper: snap.paper,
-    locale,
-    currency,
-    status: invoice.status,
-    isDraft,
-    number: isDraft ? null : (invoice.number ?? null),
-    labels: {
-      title: 'Invoice',
-      number: 'Invoice number',
-      issueDate: 'Invoice date',
-      dueDate: 'Due date',
-      period: 'Service period',
-      from: 'From',
-      billTo: 'Bill to',
-      description: 'Description',
-      hours: 'Hours',
-      rate: 'Hourly Rate',
-      amount: 'Amount',
-      subtotal: 'Subtotal',
-      total: 'Total',
-      paymentInstructions: 'Payment instructions',
-      notes: 'Notes',
-      taxId: 'Tax ID',
-      paidOn: 'Paid on',
-      void: 'Void',
-      draft: 'Draft',
-    },
-    issueDate: formatLocalDateFor(invoice.issueDate, locale),
-    dueDate: formatLocalDateFor(invoice.dueDate, locale),
-    period,
-    paidOn: invoice.paidOn ? formatLocalDateFor(invoice.paidOn, locale) : null,
-    from: { ...docParty(snap.business), taxId: snap.business.taxId.trim() },
-    billTo: docParty(snap.client),
-    lines: docLines,
-    subtotal: money(t.subtotal),
-    discount,
-    tax,
-    total: money(t.total),
-    paymentInstructions: lines(snap.business.paymentInstructions),
-    notes: lines(invoice.notes),
-  };
 }

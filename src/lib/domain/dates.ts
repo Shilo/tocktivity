@@ -3,7 +3,7 @@
 // rule the app uses everywhere ("an entry belongs to the local day on which it started").
 // LocalDate arithmetic itself is zone-free (done on UTC fields).
 
-import type { LocalDate, Ms, WeekStart } from './types';
+import type { Issue, LocalDate, Ms, WeekStart } from './types';
 
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MINUTE = 60_000;
@@ -165,7 +165,7 @@ export function wallClockToMs(date: LocalDate, minutes: number): WallClockResult
 
 export type ManualSpanResult =
   | { ok: true; start: Ms; end: Ms; nextDay: boolean }
-  | { ok: false; issue: string };
+  | { ok: false; issue: Issue };
 
 /**
  * A manual entry from a date, a start time and either an end time or a duration in minutes.
@@ -180,11 +180,11 @@ export function manualSpan(
   if (!s.ok) {
     return {
       ok: false,
-      issue: s.reason === 'nonexistent' ? 'The start time does not exist on that day (clock change).' : 'Invalid start.',
+      issue: { code: s.reason === 'nonexistent' ? 'startSkipped' : 'timeInvalid' },
     };
   }
   if ('minutes' in end) {
-    if (!Number.isInteger(end.minutes) || end.minutes <= 0) return { ok: false, issue: 'Duration must be positive.' };
+    if (!Number.isInteger(end.minutes) || end.minutes <= 0) return { ok: false, issue: { code: 'timeInvalid' } };
     const e = s.ms + end.minutes * MINUTE;
     return { ok: true, start: s.ms, end: e, nextDay: toLocalDate(e) !== date };
   }
@@ -194,10 +194,10 @@ export function manualSpan(
   if (!e.ok) {
     return {
       ok: false,
-      issue: e.reason === 'nonexistent' ? 'The end time does not exist on that day (clock change).' : 'Invalid end.',
+      issue: { code: e.reason === 'nonexistent' ? 'endSkipped' : 'timeInvalid' },
     };
   }
-  if (e.ms < s.ms) return { ok: false, issue: 'The end is before the start.' };
+  if (e.ms < s.ms) return { ok: false, issue: { code: 'spanBackwards', vars: { n: 1 } } };
   return { ok: true, start: s.ms, end: e.ms, nextDay };
 }
 

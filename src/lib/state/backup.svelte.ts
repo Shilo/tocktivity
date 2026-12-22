@@ -2,8 +2,9 @@
  * The backup reminder and the one action behind it. Data lives only in this browser, so after a week of
  * unsaved changes the app asks for a backup, and goes on asking until one is made.
  */
+import { t } from 'whisper-i18n/svelte';
 import { app, repo, run } from './app.svelte';
-import { backupFileName, backupToJson } from '$lib/db/backup';
+import { backupFileName, backupToJson } from '$lib/db/backup-file';
 import { download } from '$lib/ui/download';
 import { toast } from '$lib/ui/toasts.svelte';
 
@@ -33,10 +34,10 @@ export async function downloadBackup(): Promise<void> {
   try {
     const { file, changeCount, generation } = await repo().exportBackup();
     download(backupFileName(file.exportedAt), backupToJson(file), 'application/json');
-    const marked = await run('Recording the backup', (r) => r.markBackedUp(changeCount, generation));
-    if (marked) toast('Backup saved. Keep a copy off this device.');
+    const marked = await run(t('unsaved.backup'), (r) => r.markBackedUp(changeCount, generation));
+    if (marked) toast(t('backup.saved'));
   } catch {
-    app.error = { text: 'The backup could not be made: the browser did not let Tocktivity read its data. Nothing was changed.' };
+    app.error = { text: t('backup.failed') };
   } finally {
     state.saving = false;
   }

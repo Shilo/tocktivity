@@ -6,6 +6,7 @@ import {
   buildTimeLines,
   carryEdits,
   displayStatus,
+  englishInvoice,
   formatInvoiceNumber,
   ineligibleReason,
   invoicePeriod,
@@ -13,8 +14,8 @@ import {
   nextInvoiceSequence,
   normalizeDescription,
   overlapSeconds,
-  toInvoiceDocument,
 } from './invoice';
+import { toInvoiceDocument } from './document';
 import type { Grouping, Invoice, Settings, TimeEntry, TimeLine } from './types';
 
 function mulberry32(seed: number) {
@@ -52,17 +53,18 @@ function entry(p: Partial<TimeEntry> & { ms?: number }): TimeEntry {
   };
 }
 
+const FALLBACK = 'Professional services';
 const names = (id: string) => ({ p1: 'Website', p2: 'Backend' })[id];
 
 describe('eligibility', () => {
   test.each([
     ['ok', {}, null],
-    ['other client', { clientId: 'c2' }, 'belongs to another client'],
-    ['claimed', { invoiceId: 'i1' }, 'is already on an invoice'],
-    ['running', { segments: [{ start: T0, end: null }], stoppedAt: null }, 'is still running or paused'],
-    ['paused', { segments: [{ start: T0, end: T0 + 5000 }], stoppedAt: null }, 'is still running or paused'],
-    ['unbillable', { billable: false }, 'is not billable'],
-    ['under a second', { ms: 999 }, 'has no recorded time'],
+    ['other client', { clientId: 'c2' }, 'otherClient'],
+    ['claimed', { invoiceId: 'i1' }, 'invoiced'],
+    ['running', { segments: [{ start: T0, end: null }], stoppedAt: null }, 'active'],
+    ['paused', { segments: [{ start: T0, end: T0 + 5000 }], stoppedAt: null }, 'active'],
+    ['unbillable', { billable: false }, 'notBillable'],
+    ['under a second', { ms: 999 }, 'noTime'],
   ] as const)('%s', (_n, p, reason) => {
     expect(ineligibleReason(entry(p as Partial<TimeEntry>), 'c1')).toBe(reason);
   });
@@ -77,7 +79,7 @@ describe('grouping', () => {
       entry({ description: 'fix login bug', rate: 6000 }), // another rate never shares a line
       entry({ description: 'fix login bug', projectId: 'p2' }),
     ];
-    const lines = buildTimeLines(es, 'task', names);
+    const lines = buildTimeLines(es, 'task', names, FALLBACK);
     expect(lines.map((l) => [l.description, l.entryIds.length, l.rate])).toEqual([
       ['Website — Fix login bug', 2, 5000],
       ['Website — Deploy', 1, 5000],
@@ -89,22 +91,22 @@ describe('grouping', () => {
 
   test('project and entry grouping', () => {
     const es = [entry({ description: 'a' }), entry({ description: 'b' }), entry({ projectId: null, description: '' })];
-    expect(buildTimeLines(es, 'project', names).map((l) => [l.description, l.entryIds.length])).toEqual([
+    expect(buildTimeLines(es, 'project', names, FALLBACK).map((l) => [l.description, l.entryIds.length])).toEqual([
       ['Website', 2],
       ['Professional services', 1],
     ]);
-    expect(buildTimeLines(es, 'entry', names)).toHaveLength(3);
+    expect(buildTimeLines(es, 'entry', names, FALLBACK)).toHaveLength(3);
   });
 
   test('a line sums seconds before rounding: 17 + 18 + 19 s', () => {
     const es = [17, 18, 19].map((s) => entry({ ms: s * 1000, description: 'x' }));
-    const [line] = buildTimeLines(es, 'task', names);
+    const [line] = buildTimeLines(es, 'task', names, FALLBACK);
     expect(line!.trackedHundredths).toBe(2);
-    expect(buildTimeLines(es, 'entry', names).map((l) => l.trackedHundredths)).toEqual([0, 1, 1]);
+    expect(buildTimeLines(es, 'entry', names, FALLBACK).map((l) => l.trackedHundredths)).toEqual([0, 1, 1]);
   });
 
   test('0.57 h at 50.50 bills 28.79', () => {
-    const [line] = buildTimeLines([entry({ ms: 2052_000, rate: 5050 })], 'task', names);
+    const [line] = buildTimeLines([entry({ ms: 2052_000, rate: 5050 })], 'task', names, FALLBACK);
     expect(line).toMatchObject({ trackedHundredths: 57, hundredths: 57, amount: 2879 });
   });
 });
@@ -135,7 +137,7 @@ describe('prop_line_arithmetic_integer', () => {
         );
       }
       const g = groupings[Math.floor(rnd() * 3)]!;
-      const lines = buildTimeLines(es, g, names);
+      const lines = buildTimeLines(es, g, names, FALLBACK);
       expect(lines.flatMap((l) => l.entryIds).sort()).toEqual(es.map((e) => e.id).sort());
       let sub = 0n;
       for (const l of lines) {
@@ -163,7 +165,7 @@ describe('prop_line_arithmetic_integer', () => {
 
 describe('line edits', () => {
   const es = [entry({ description: 'a' }), entry({ description: 'b' })];
-  const lines = buildTimeLines(es, 'task', names);
+  const lines = buildTimeLines(es, 'task', names, FALLBACK);
   const generated = new Map(lines.map((l) => [l.key, l.description]));
 
   test('editing hours recomputes the amount and marks the line', () => {
@@ -182,10 +184,10 @@ describe('line edits', () => {
 
   test('carryEdits keeps hours only when the line still covers the same entries', () => {
     const edited = applyLineEdits(lines, [{ key: lines[0]!.key, hundredths: 50, description: 'Design' }], generated).lines;
-    const same = carryEdits(buildTimeLines(es, 'task', names), edited);
+    const same = carryEdits(buildTimeLines(es, 'task', names, FALLBACK), edited);
     expect(same[0]).toMatchObject({ hundredths: 50, description: 'Design', edited: true });
     const more = [...es, entry({ description: 'a' })];
-    const grown = carryEdits(buildTimeLines(more, 'task', names), edited);
+    const grown = carryEdits(buildTimeLines(more, 'task', names, FALLBACK), edited);
     expect(grown[0]).toMatchObject({ hundredths: 200, trackedHundredths: 200, description: 'Design', edited: true });
   });
 
@@ -274,7 +276,7 @@ describe('toInvoiceDocument', () => {
   };
   const client = { name: 'Acme', contactName: 'Bob', email: 'bob@acme.test', address: 'Acme Road 5' };
   const lines: (TimeLine | { kind: 'charge'; key: string; description: string; amount: number })[] = [
-    { ...buildTimeLines([entry({ ms: 2052_000, rate: 5050, description: 'Fix' })], 'task', names)[0]! },
+    { ...buildTimeLines([entry({ ms: 2052_000, rate: 5050, description: 'Fix' })], 'task', names, FALLBACK)[0]! },
     { kind: 'charge', key: 'charge:1', description: 'Hosting', amount: 1000 },
   ];
   const draft: Invoice = {
@@ -302,7 +304,7 @@ describe('toInvoiceDocument', () => {
   });
 
   test('prints formatted strings with Hours / Hourly Rate / Amount labels', () => {
-    const doc = toInvoiceDocument(draft, { settings, client });
+    const doc = toInvoiceDocument(draft, { settings, client, language: englishInvoice(settings.locale) });
     expect(doc.labels).toMatchObject({ hours: 'Hours', rate: 'Hourly Rate', amount: 'Amount' });
     expect(JSON.stringify(doc)).not.toMatch(/Quantity|Unit Price/i);
     expect(doc.isDraft).toBe(true);
@@ -329,22 +331,30 @@ describe('toInvoiceDocument', () => {
       status: 'issued',
       number: 'INV-0001',
       sequence: 1,
-      snapshot: buildSnapshot(settings, client, ['e1']),
+      snapshot: buildSnapshot(settings, client, ['e1'], englishInvoice(settings.locale)),
     };
     const a = toInvoiceDocument(issued);
     const b = toInvoiceDocument(issued, {
       settings: { ...settings, locale: 'de-DE', currency: 'USD', paper: 'Letter', business: { ...settings.business, name: 'Other' } },
       client: { ...client, name: 'Renamed' },
+      language: { ...englishInvoice('de-DE'), labels: { ...englishInvoice('de-DE').labels, title: 'Rechnung' } },
     });
     expect(b).toEqual(a);
     expect(a.number).toBe('INV-0001');
     expect(a.from.name).toBe('Ada Studio');
   });
 
+  test('an invoice issued before its labels were kept prints them in English', () => {
+    const snapshot = buildSnapshot(settings, client, ['e1'], englishInvoice(settings.locale));
+    delete snapshot.labels;
+    const doc = toInvoiceDocument({ ...draft, status: 'issued', number: 'INV-0001', sequence: 1, snapshot });
+    expect(doc.labels).toEqual(englishInvoice(settings.locale).labels);
+  });
+
   test('edited hours show the tracked figure on drafts only', () => {
     const l = lines[0] as TimeLine;
     const edited: Invoice = { ...draft, lines: [{ ...l, hundredths: 50, amount: 2525, edited: true }] };
     edited.totals = invoiceTotals(edited);
-    expect(toInvoiceDocument(edited, { settings, client }).lines[0]!.trackedHours).toBe('0.57');
+    expect(toInvoiceDocument(edited, { settings, client, language: englishInvoice(settings.locale) }).lines[0]!.trackedHours).toBe('0.57');
   });
 });
