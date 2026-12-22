@@ -5,12 +5,13 @@
     Every control saves as you go, so the page can be left at any moment without losing anything.
   */
   import { onDestroy, untrack } from 'svelte';
-  import { formatNumber, getChoice, getLocales, localeName, t } from 'whisper-i18n/svelte';
+  import { detectLocale, formatNumber, getChoice, getLocales, localeName, t } from 'whisper-i18n/svelte';
   import type { WhisperKey } from 'whisper-i18n';
   import Icon from '../components/Icon.svelte';
   import Dialog from '../components/Dialog.svelte';
   import RestoreDialog from '../components/RestoreDialog.svelte';
   import { chooseLanguage } from '$lib/area-words';
+  import { SOURCE_LANGUAGE } from '$lib/i18n';
   import { app, describe, formatLocale, refresh, repo, run } from '$lib/state/app.svelte';
   import { issueText } from '$lib/ui/issues';
   import { toast } from '$lib/ui/toasts.svelte';
@@ -623,7 +624,8 @@
           <div class="srow-ctl">
             <!-- Each language by its own name, so it can be found from any of the others. -->
             <select id="p-language" class="select language" onchange={(e) => void pickLanguage(e.currentTarget)}>
-              <option value="" selected={!getChoice()}>{t('settings.automatic')}</option>
+              <option value="" selected={!getChoice()}>{t('settings.automatic')} · {localeName(detectLocale() || SOURCE_LANGUAGE)}</option>
+              <hr />
               {#each getLocales() as id (id)}<option value={id} lang={id} selected={getChoice() === id}>{localeName(id)}</option>{/each}
             </select>
           </div>

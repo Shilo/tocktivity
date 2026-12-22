@@ -1149,7 +1149,7 @@
       "name": "Field",
       "kind": "input",
       "refersTo": "input",
-      "description": "Label above, outlined field on the surface colour, hint or error beneath. Focus turns the border to the accent with a flush ring.",
+      "description": "Label above, outlined field on the surface colour, hint or error beneath. Focus turns the border to the accent with a flush ring. A select's open list looks like a menu: surface ground, rule border, sunk hover, a tick column, a rule line between groups (Chrome and Edge; other browsers show the system's list).",
       "html": "<div class=\"ds-field\"><label class=\"ds-label\" for=\"ds-rate\">Hourly rate</label><input class=\"ds-input\" id=\"ds-rate\" type=\"text\" placeholder=\"0.00\"><span class=\"ds-hint\">Used when a project has no rate of its own.</span></div>",
       "css": ".ds-field { display: grid; gap: var(--s1); max-width: 16rem; font-family: 'Red Hat Text Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; } .ds-label { font-size: var(--t-xs); font-weight: 500; color: var(--ink-2); } .ds-hint { font-size: var(--t-xs); color: var(--ink-3); } .ds-input { width: 100%; min-height: var(--hit); padding: 0 0.625rem; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--t-md); transition: border-color var(--dur) var(--ease); } .ds-input::placeholder { color: var(--ink-3); opacity: 1; } .ds-input:hover { border-color: var(--ink-2); } .ds-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); } .ds-input[aria-invalid='true'] { border-color: var(--alarm); }"
     },

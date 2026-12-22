@@ -51,6 +51,8 @@ Stated plainly so nobody discovers them the hard way.
 - English in every language: the headings and names of exported files, the name and description of the installed app,
   and the demonstration data.
 - Text you typed is never translated.
+- The open list of a drop-down has the app's look in Chrome and Edge. Browsers that do not let a page draw it, among them
+  Firefox, show the system's list.
 - Date and time fields are the browser's own, so they show dates in the browser's language, not in the one chosen in Settings.
 - Words that need space, in German and Indonesian above all, are cut short with "…" in the narrowest windows, in the places
   where long English is too.

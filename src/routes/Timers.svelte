@@ -66,7 +66,8 @@
     // "N" focuses the start field, unless you are typing somewhere or have switched shortcuts off.
     if (!app.settings?.shortcuts || e.ctrlKey || e.metaKey || e.altKey) return;
     const el = e.target as HTMLElement | null;
-    if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+    // An open select finds an option by the letters typed; the focus is then on the option.
+    if (el?.isContentEditable || el?.closest('input, textarea, select')) return;
     if (document.querySelector('dialog[open]')) return;
     if (e.key === 'n' || e.key === 'N') {
       e.preventDefault();

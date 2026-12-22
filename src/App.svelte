@@ -41,7 +41,8 @@
   function onkey(e: KeyboardEvent): void {
     if (e.key !== 'Escape' || e.defaultPrevented || !area || isDocument) return;
     const el = e.target as HTMLElement | null;
-    if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+    // In an open select the focus is on one of its options.
+    if (el?.isContentEditable || el?.closest('input, textarea, select')) return;
     if (document.querySelector('dialog[open], [role="menu"], [role="listbox"]')) return;
     go('/');
   }

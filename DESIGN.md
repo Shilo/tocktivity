@@ -560,7 +560,7 @@ in a board narrower than 40rem). Segmented buttons are `--hit` minus 6px.
 - **Style:** `--surface` ground, 1px `--edge`, `--r-sm`, `--hit` tall, padding `0 0.625rem`. Label above at `--t-xs` 500 `--ink-2`; `.hint` in `--ink-3`; `.error-text` in `--alarm`.
 - **Hover / focus:** border `--ink-2`; on focus the border turns `--accent` and the ring sits flush (`outline-offset: 0`).
 - **Invalid:** `aria-invalid='true'` turns the border `--alarm`, with the message tied by `aria-describedby`.
-- **Select:** native, `appearance: none`, with an inline SVG chevron. **Textarea:** min 5rem, vertical resize. **Checkbox:** native 1rem box tinted by `accent-color: var(--ink)`, in a `--hit`-tall label.
+- **Select:** native, with an inline SVG chevron. Its open list looks like a menu: `--surface`, 1px `--rule`, `--r-md`, `--shadow-pop`, 2rem options (2.75rem on touch) at `--t-sm` with a `--sunk` ground on hover or focus, a tick column (`--tick`), and `hr` as a `--rule` line. In a setting row the list lines up with the control's right edge. This needs `appearance: base-select` (Chrome and Edge 135); other browsers show the system's list. **Textarea:** min 5rem, vertical resize. **Checkbox:** native 1rem box tinted by `accent-color: var(--ink)`, in a `--hit`-tall label.
 - **Letter blocks:** where two fields print as one block (your name over the lines under it in Settings; contact name over address in a client's "Bill to"), they share one bordered box and the focus ring is drawn on the box.
 - **Touch:** under `pointer: coarse`, fields and the lane note input are 1rem so iOS does not zoom on focus.
 
@@ -729,7 +729,7 @@ when you leave it; switches and choices save at once; leaving the page or hiding
 whatever was typed. A small "Saved" mark with a tick appears by the field. It opens on the backup
 block (a `--bg` box with a 1px `--rule` border, `--edge` when a backup is due, `--r-md`; never folded
 away), then "On your invoices" (your name and the lines under it, as one letter block), then the language (a
-`.select` in a setting row: "Automatic", then each language by its own name) and the theme; the rest sits in disclosure rows that show their current value. Changing to a currency with different
+`.select` in a setting row: "Automatic · English", naming the language that gives, a line, then each language by its own name) and the theme; the rest sits in disclosure rows that show their current value. Changing to a currency with different
 decimals still asks in a dialog.
 
 ### Empty states

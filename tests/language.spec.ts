@@ -16,7 +16,13 @@ test('a chosen language changes words and figures, is remembered, and leaves iss
   await expect(page.getByRole('heading', { name: /INV-0001/ })).toBeVisible();
 
   const settings = await openSettings(page);
-  await settings.getByLabel('Language').selectOption('de');
+  const language = settings.getByLabel('Language');
+  // Automatic says which language it is, and an open list takes Escape for itself: Settings stays.
+  await expect(language.locator('option').first()).toHaveText('Automatic · English');
+  await language.click();
+  await page.keyboard.press('Escape');
+  await expect(settings).toBeVisible();
+  await language.selectOption('de');
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
   await page.reload();
   await expect(page.getByLabel('Sprache')).toHaveValue('de');
