@@ -42,7 +42,7 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,ttf,txt}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,ttf,txt}', 'assets/NotoSans-LatinExt-*.woff'],
         // The rail's logo is precached explicitly. The remaining brand downloads are public assets.
         globIgnores: ['**/node_modules/**/*', 'brand/**', 'og.png'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,

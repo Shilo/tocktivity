@@ -1,45 +1,68 @@
 {
-  "measuredAt": "2026-12-14T10:11:01.181Z",
+  "measuredAt": "2026-12-22T10:39:02.632Z",
   "browser": "Microsoft Edge (Chromium), headless",
   "budgets": {
     "firstLoadJs": {
       "budgetBytesGzip": 60000,
-      "measuredBytesGzip": 56088,
+      "measuredBytesGzip": 59593,
       "pass": true,
       "files": {
-        "assets/index-ShX6zjPM.js": 56088,
-        "assets/index-B6mRSCu_.css": 8837
+        "assets/index-DNtD_VVS.js": 12128,
+        "assets/index.svelte-DrBKG5kV.js": 22488,
+        "assets/preload-helper-DdBB-4Xk.js": 883,
+        "assets/i18n-CaeaY8ot.js": 563,
+        "assets/rates-OxotPisY.js": 5028,
+        "assets/app.svelte-CpZxdROu.js": 15024,
+        "assets/router.svelte-DYHfJa7D.js": 257,
+        "assets/backup-file-C1-WeWFl.js": 213,
+        "assets/download-DAz2dKDi.js": 233,
+        "assets/backup.svelte-DWGF5xOs.js": 487,
+        "assets/layout.svelte-Bb0aR7n6.js": 223,
+        "assets/app-YCR5S4hc.css": 64,
+        "assets/index-C3IrFFni.css": 8747
       },
-      "cssBytesGzip": 8837
+      "wordsBytesGzip": {
+        "de": 1867,
+        "en": 1642,
+        "es": 1850,
+        "fr": 1983,
+        "id": 1687,
+        "ja": 2066,
+        "ko": 2013,
+        "pt-BR": 1827,
+        "tr": 1867,
+        "zh-Hans": 1906
+      },
+      "cssBytesGzip": 8811
     },
     "fiftyTimers": {
       "budget": "no task over 50 ms in 10 s of ticking",
       "seconds": 10,
       "timers": 50,
       "longTasks": [],
-      "frames": 602,
-      "worstFrameMs": 17,
+      "frames": 595,
+      "worstFrameMs": 67,
       "pass": true
     },
     "history10k": {
       "budgetMs": 200,
-      "openThisMonthMs": 40,
-      "searchAllTimeMs": 62,
-      "regroupMs": 51,
-      "readAllTimeMs": 794,
+      "openThisMonthMs": 49,
+      "searchAllTimeMs": 55,
+      "regroupMs": 39,
+      "readAllTimeMs": 417,
       "pass": true,
       "note": "readAllTimeMs is the one read of all 10,000 entries from IndexedDB; it runs off the main thread and is outside the budget (see docs/test-results.md)."
     },
     "pdf100Lines": {
       "budgetMs": 2000,
       "lines": 102,
-      "firstMs": 1433,
+      "firstMs": 440,
       "laterMs": [
-        216,
-        318
+        103,
+        93
       ],
       "pass": true
     }
   },
-  "pdfWorkerBytesGzip": 316284
+  "pdfWorkerBytesGzip": 316797
 }

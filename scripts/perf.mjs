@@ -14,7 +14,8 @@ import { join } from 'node:path';
 const base = process.env.PERF_URL ?? 'http://localhost:5191';
 const report = { measuredAt: new Date().toISOString(), browser: 'Microsoft Edge (Chromium), headless', budgets: {} };
 
-// 1. First-load bytes: what index.html itself pulls in (entry script and stylesheet), gzip level 9.
+// 1. First-load bytes: what index.html itself pulls in (entry script and stylesheet) and the words of the timers in
+//    the language that needs most, gzip level 9.
 {
   const html = await readFile('dist/index.html', 'utf8');
   const refs = [...html.matchAll(/(?:src|href)="\/(assets\/[^"]+\.(?:js|css))"/g)].map((m) => m[1]);
@@ -24,7 +25,19 @@ const report = { measuredAt: new Date().toISOString(), browser: 'Microsoft Edge 
   const css = Object.entries(sizes).filter(([k]) => k.endsWith('.css')).reduce((n, [, v]) => n + v, 0);
   const all = await readdir('dist/assets');
   const worker = all.find((f) => f.startsWith('worker-'));
-  report.budgets.firstLoadJs = { budgetBytesGzip: 60_000, measuredBytesGzip: js, pass: js <= 60_000, files: sizes, cssBytesGzip: css };
+  const words = {};
+  for (const file of (await readdir('src/locales')).filter((f) => f.endsWith('.json'))) {
+    const id = file.slice(0, -'.json'.length);
+    // Two chunks carry a language's name: the words of the timers, read before the first paint, and of the other areas.
+    const { nav } = JSON.parse(await readFile(join('src/locales', file), 'utf8'));
+    for (const chunk of all.filter((f) => f.startsWith(`${id}-`) && f.endsWith('.js'))) {
+      const code = await readFile(join('dist/assets', chunk));
+      if (code.includes(nav.dividerDrag)) words[id] = gzipSync(code, { level: 9 }).length;
+    }
+    if (!words[id]) throw new Error(`The build has no words of the timers for ${id}`);
+  }
+  const total = js + Math.max(...Object.values(words));
+  report.budgets.firstLoadJs = { budgetBytesGzip: 60_000, measuredBytesGzip: total, pass: total <= 60_000, files: sizes, wordsBytesGzip: words, cssBytesGzip: css };
   if (worker) report.pdfWorkerBytesGzip = gzipSync(await readFile(join('dist/assets', worker)), { level: 9 }).length;
 }
 
